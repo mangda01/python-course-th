@@ -1,13 +1,18 @@
 """รันโค้ดของผู้เรียนในโปรเซสแยก รับงานเป็น JSON ทาง stdin ส่งผลเป็น JSON บรรทัดสุดท้าย"""
 import builtins
+import importlib
 import io
 import json
+import linecache
 import math
+import os
 import sys
+import tempfile
 import traceback
 import types
 
 MAX_OUTPUT = 20000
+REAL_INPUT = builtins.input
 HINTS = {
     "SyntaxError": "เขียนผิดรูปแบบภาษา ดูบรรทัดที่บอกและบรรทัดก่อนหน้า มักลืม : หรือวงเล็บหรือเครื่องหมายคำพูด",
     "IndentationError": "ย่อหน้าไม่ตรงกัน โค้ดในบล็อกเดียวกันต้องเว้นหน้าเท่ากัน (ใช้ 4 ช่อง)",
@@ -127,17 +132,35 @@ def grade(code, check):
     return {"passed": True}
 
 
-def main():
-    job = json.loads(sys.stdin.read())
+def work(job):
     sys.path[0] = ""  # ให้ import หาไฟล์ในโฟลเดอร์งานของผู้เรียน ไม่ใช่โฟลเดอร์คอร์ส
     with open("main.py", "w", encoding="utf-8") as f:
         f.write(job["code"])
     if job["check"]:
-        result = grade(job["code"], job["check"])
-    else:
-        builtins.input = echo_input
-        out, _, error = execute(job["code"], job["stdin"])
-        result = {"out": out, "error": explain(error) if error else None}
+        builtins.input = REAL_INPUT
+        return grade(job["code"], job["check"])
+    builtins.input = echo_input
+    out, _, error = execute(job["code"], job["stdin"])
+    return {"out": out, "error": explain(error) if error else None}
+
+
+def web(text):
+    """worker.js เรียกซ้ำใน Python ตัวเดิม จึงต้องล้างไฟล์และโมดูลของรอบก่อนเอง"""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        os.chdir(folder)
+        importlib.invalidate_caches()
+        linecache.clearcache()
+        try:
+            return json.dumps(work(json.loads(text)))
+        finally:
+            os.chdir("/")
+            for name, module in list(sys.modules.items()):
+                if (getattr(module, "__file__", None) or "").startswith(folder):
+                    del sys.modules[name]
+
+
+def main():
+    result = work(json.loads(sys.stdin.read()))
     print("\n" + json.dumps(result), file=sys.__stdout__)
 
 

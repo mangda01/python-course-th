@@ -1,9 +1,13 @@
-"""ตรวจคอร์สทั้งหมด: เฉลยต้องผ่าน โค้ดตั้งต้นต้องไม่ผ่าน ตัวอย่างต้องรันได้  (python test_course.py)"""
+"""ตรวจคอร์สทั้งหมด: เฉลยต้องผ่าน โค้ดตั้งต้นต้องไม่ผ่าน ตัวอย่างต้องรันได้  (python test_course.py)
+
+ถ้าไม่พบปัญหา จะเขียน lessons.json ที่เว็บ GitHub Pages ใช้ให้ใหม่
+"""
+import json
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from course import load_lessons, run_code
+from course import ROOT, load_lessons, run_code
 
 jobs = []
 problems = []
@@ -30,4 +34,6 @@ with ThreadPoolExecutor(8) as pool:
     problems += filter(None, pool.map(test, jobs))
 print("\n".join(problems))
 print(f"ตรวจ {len(jobs)} รายการ พบปัญหา {len(problems)}")
+if not problems:
+    (ROOT / "lessons.json").write_text(json.dumps(load_lessons(), ensure_ascii=False), encoding="utf-8")
 sys.exit(bool(problems))

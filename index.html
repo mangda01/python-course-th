@@ -139,7 +139,48 @@ function md(text) {
   return root;
 }
 
+// เปิดจาก course.py ใช้ Python ในเครื่อง เปิดจากเว็บใช้ Python ในเบราว์เซอร์ (worker.js)
+const LOCAL = location.host === "127.0.0.1:8765";
+const TIMEOUT = 10;
+let python, queue = Promise.resolve();
+
+function startPython() {
+  const worker = new Worker("worker.js", { type: "module" });
+  const next = () => new Promise((resolve, reject) => {
+    worker.onmessage = e => resolve(e.data);
+    worker.onerror = reject;
+  });
+  const me = { loaded: false, stop: () => worker.terminate() };
+  me.ready = next().then(m => { if (m !== "ready") throw new Error(m); me.loaded = true; });
+  me.ready.catch(console.error);
+  me.run = job => { const answer = next(); worker.postMessage(JSON.stringify(job)); return answer; };
+  python = me;
+}
+
+async function runInBrowser({ code, stdin = "", lesson, task }) {
+  if (!python) startPython();
+  try {
+    await python.ready;
+  } catch {
+    python.stop();
+    python = null;
+    return { error: "โหลด Python ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดใหม่อีกครั้ง" };
+  }
+  const check = task === undefined ? null : lessons[lesson].tasks[task].check;
+  let timer;
+  const late = new Promise(resolve => { timer = setTimeout(resolve, TIMEOUT * 1000, "late"); });
+  const answer = await Promise.race([python.run({ code, stdin, check }), late]).catch(() => "crash");
+  clearTimeout(timer);
+  if (answer !== "late" && answer !== "crash") return JSON.parse(answer);
+  python.stop();
+  startPython();
+  return { error: answer === "late"
+    ? `โค้ดรันเกิน ${TIMEOUT} วินาทีจึงถูกหยุด มักเกิดจากลูปที่ไม่มีวันจบ`
+    : "โค้ดนี้ทำให้ Python หยุดทำงาน อาจใช้หน่วยความจำมากเกินไปหรือเรียกตัวเองไม่หยุด" };
+}
+
 async function ask(job) {
+  if (!LOCAL) return queue = queue.then(() => runInBrowser(job));
   try {
     const reply = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job) });
     if (!reply.ok) throw new Error(reply.status);
@@ -163,7 +204,7 @@ function editor(start, { stdin = "", key, onCheck } = {}) {
   };
   const busy = async (button, job, show) => {
     button.disabled = true;
-    out.replaceChildren("กำลังรัน…");
+    out.replaceChildren(LOCAL || python?.loaded ? "กำลังรัน…" : "กำลังโหลด Python ครั้งแรก รอสักครู่…");
     const result = await ask({ code: code.value, ...job });
     button.disabled = false;
     out.replaceChildren(...show(result));
@@ -270,8 +311,9 @@ function show() {
 }
 
 onhashchange = () => { show(); byId("main").focus({ preventScroll: true }); };
-fetch("/lessons.json").then(r => r.json()).then(data => { lessons = data; show(); })
-  .catch(() => { byId("main").textContent = "โหลดบทเรียนไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วเปิดใหม่"; });
+if (!LOCAL) startPython();
+fetch("lessons.json").then(r => r.json()).then(data => { lessons = data; show(); })
+  .catch(() => { byId("main").textContent = LOCAL ? "โหลดบทเรียนไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วเปิดใหม่" : "โหลดบทเรียนไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่"; });
 </script>
 </body>
 </html>
