@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เรียน Python 0–100</title>
+<title>เรียนเขียนโปรแกรม 0–100</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -66,6 +66,23 @@ legend + * { clear: both; }
 fieldset label { display: flex; gap: 10px; align-items: baseline; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
 fieldset label:hover { background: var(--tint); }
 summary { cursor: pointer; color: var(--accent); }
+nav a.home { color: var(--accent); font-size: 14px; margin-bottom: 8px; }
+.out table { margin: 0 0 14px; font-size: 14px; }
+.out th, .out td { padding: 3px 16px 3px 0; }
+.view { border-top: 1px solid var(--line); background: #fff; resize: horizontal; overflow: hidden; min-width: 240px; max-width: 100%; }
+.view iframe { display: block; width: 100%; height: 160px; border: 0; }
+iframe.offstage { position: fixed; left: 0; top: 0; width: 800px; height: 600px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
+.size { display: flex; gap: 10px; align-items: center; }
+.size input { flex: 1; accent-color: var(--accent); }
+body.home { display: block; }
+body.home > nav { display: none; }
+.courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 20px 0; }
+.courses a { display: block; height: 100%; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
+.courses a:hover { border-color: var(--accent); }
+.courses h3 { margin: 0; font-size: 20px; }
+.courses p { margin: 4px 0 10px; font-size: 15px; line-height: 1.6; }
+.courses progress { width: 100%; margin: 0; }
+.courses small { color: var(--soft); }
 .next { display: flex; justify-content: space-between; margin-top: 40px; }
 .next a { color: var(--accent); font-weight: 700; }
 @media (max-width: 860px) {
@@ -76,18 +93,40 @@ summary { cursor: pointer; color: var(--accent); }
 }
 </style>
 </head>
-<body>
+<body class="home">
 <nav aria-label="บทเรียน">
-  <h1>เรียน Python 0–100</h1>
+  <a class="home" href="#">← คอร์สทั้งหมด</a>
+  <h1 id="course"></h1>
   <progress id="bar" max="100" aria-label="ความคืบหน้า"></progress>
   <p id="percent"></p>
   <ol id="list"></ol>
 </nav>
 <main id="main" tabindex="-1">กำลังโหลดบทเรียน…</main>
+<script src="node-sim.js"></script>
+<script src="engines.js"></script>
 <script>
 const PASS = 0.8;
-const saved = JSON.parse(localStorage.getItem("python-course") || '{"quiz":{},"done":{},"code":{}}');
-const save = () => localStorage.setItem("python-course", JSON.stringify(saved));
+const SHOP = `ทุกครั้งที่กดรัน ฐานข้อมูลเริ่มจากข้อมูลชุดเดิมเสมอ
+- \`customers\` ลูกค้า: id, name, city, email (บางคนไม่มี), joined
+- \`products\` สินค้า: id, name, category, price, stock
+- \`orders\` คำสั่งซื้อ: id, customer_id, ordered_on, status
+- \`order_items\` รายการในคำสั่งซื้อ: order_id, product_id, quantity, price (ราคาตอนขาย)
+- \`employees\` พนักงาน: id, name, department, salary, manager_id`;
+// lang คือภาษาของโจทย์ถ้าโจทย์ไม่ได้ระบุเอง
+const COURSES = {
+  python: { title: "Python", file: "lessons.json", lang: "python", about: "ภาษาแรกที่อ่านง่าย ใช้ทำงานอัตโนมัติ วิเคราะห์ข้อมูล และงาน AI" },
+  html: { title: "HTML และ CSS", lang: "html", about: "สร้างและตกแต่งหน้าเว็บ ให้ดูดีทั้งบนคอมและมือถือ" },
+  js: { title: "JavaScript", lang: "js", about: "ภาษาเดียวที่ทำงานในเบราว์เซอร์ ทำให้หน้าเว็บโต้ตอบได้" },
+  ts: { title: "TypeScript", lang: "ts", about: "JavaScript ที่ตรวจชนิดข้อมูลให้ก่อนรัน งานจริงส่วนใหญ่ใช้ตัวนี้" },
+  react: { title: "React", lang: "jsx", about: "สร้างหน้าเว็บจากชิ้นส่วนที่ใช้ซ้ำได้ นิยมที่สุดในงานหน้าเว็บ" },
+  node: { title: "Node.js", lang: "node", about: "ใช้ JavaScript ทำหลังบ้าน: ไฟล์ เซิร์ฟเวอร์ และ API ด้วย Express" },
+  sql: { title: "SQL", lang: "sql", about: "ถามและจัดการข้อมูลในฐานข้อมูล ใช้คู่กับทุกภาษา", aside: ["ดูตารางของร้านที่ใช้ในคอร์สนี้", SHOP] },
+  git: { title: "Git และ Terminal", lang: "sh", about: "เก็บประวัติโค้ด ทำงานเป็นทีม และสั่งงานด้วยคำสั่ง" },
+};
+const EMPTY = '{"quiz":{},"done":{},"code":{}}';
+const progressOf = id => JSON.parse(localStorage.getItem(id + "-course") || EMPTY);
+let course, saved;
+const save = () => localStorage.setItem(course + "-course", JSON.stringify(saved));
 const byId = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -114,8 +153,8 @@ function md(text) {
       const code = take(l => l !== "```").join("\n");
       i++;
       const arg = rest.join(" ");
-      root.append(kind === "python"
-        ? editor(code, { stdin: (arg.split("in=")[1] ?? "").replaceAll("|", "\n") })
+      root.append(RUNNABLE.includes(kind)
+        ? editor(code, { lang: kind, stdin: (arg.split("in=")[1] ?? "").replaceAll("|", "\n") })
         : make("pre", { textContent: code }));
     } else if (/^##+ /.test(line)) {
       const level = line.indexOf(" ");
@@ -139,84 +178,71 @@ function md(text) {
   return root;
 }
 
-// เปิดจาก course.py ใช้ Python ในเครื่อง เปิดจากเว็บใช้ Python ในเบราว์เซอร์ (worker.js)
-const LOCAL = location.host === "127.0.0.1:8765";
-const TIMEOUT = 10;
-let python, queue = Promise.resolve();
+const RUNNABLE = ["python", "html", "js", "ts", "jsx", "node", "sql", "sh"];
+const ENGINE_OF = { python: "python", ts: "ts", jsx: "ts", sql: "sql", sh: "sh" };
+const engineOf = lang => LOCAL && lang === "python" ? undefined : ENGINES[ENGINE_OF[lang]];
 
-function startPython() {
-  const worker = new Worker("worker.js", { type: "module" });
-  const next = () => new Promise((resolve, reject) => {
-    worker.onmessage = e => resolve(e.data);
-    worker.onerror = reject;
-  });
-  const me = { loaded: false, stop: () => worker.terminate() };
-  me.ready = next().then(m => { if (m !== "ready") throw new Error(m); me.loaded = true; });
-  me.ready.catch(console.error);
-  me.run = job => { const answer = next(); worker.postMessage(JSON.stringify(job)); return answer; };
-  python = me;
+function resultTable({ columns, rows, total, note }) {
+  if (note) return make("p", { textContent: note });
+  const cell = v => make("td", { textContent: v ?? "NULL", className: v === null ? "soft" : "" });
+  const table = make("table", {}, make("tr", {}, ...columns.map(c => make("th", { scope: "col", textContent: c }))),
+    ...rows.map(row => make("tr", {}, ...row.map(cell))));
+  return make("div", {}, table, make("small", { textContent: total > rows.length ? `แสดง ${rows.length} จาก ${total} แถว` : `${total} แถว` }));
 }
 
-async function runInBrowser({ code, stdin = "", lesson, task }) {
-  if (!python) startPython();
-  try {
-    await python.ready;
-  } catch {
-    python.stop();
-    python = null;
-    return { error: "โหลด Python ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดใหม่อีกครั้ง" };
-  }
-  const check = task === undefined ? null : lessons[lesson].tasks[task].check;
-  let timer;
-  const late = new Promise(resolve => { timer = setTimeout(resolve, TIMEOUT * 1000, "late"); });
-  const answer = await Promise.race([python.run({ code, stdin, check }), late]).catch(() => "crash");
-  clearTimeout(timer);
-  if (answer !== "late" && answer !== "crash") return JSON.parse(answer);
-  python.stop();
-  startPython();
-  return { error: answer === "late"
-    ? `โค้ดรันเกิน ${TIMEOUT} วินาทีจึงถูกหยุด มักเกิดจากลูปที่ไม่มีวันจบ`
-    : "โค้ดนี้ทำให้ Python หยุดทำงาน อาจใช้หน่วยความจำมากเกินไปหรือเรียกตัวเองไม่หยุด" };
-}
-
-async function ask(job) {
-  if (!LOCAL) return queue = queue.then(() => runInBrowser(job));
-  try {
-    const reply = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job) });
-    if (!reply.ok) throw new Error(reply.status);
-    return await reply.json();
-  } catch {
-    return { error: "ติดต่อโปรแกรมคอร์สไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วลองใหม่" };
-  }
-}
-
-function editor(start, { stdin = "", key, onCheck } = {}) {
-  const code = make("textarea", { value: (key && saved.code[key]) ?? start, spellcheck: false, ariaLabel: "ช่องเขียนโค้ด Python" });
+function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
+  const isPage = lang === "html" || lang === "jsx";
+  const code = make("textarea", { value: (key && saved.code[key]) ?? start, spellcheck: false, autocapitalize: "off", ariaLabel: "ช่องเขียนโค้ด" });
   const input = make("textarea", { value: stdin, rows: Math.max(1, stdin.split("\n").length), spellcheck: false });
-  const inputBox = make("label", {}, "ค่าสำหรับ input() ใส่บรรทัดละค่า", input);
+  const inputBox = make("label", {}, lang === "node" ? "คำที่พิมพ์ต่อท้าย node main.js ใส่บรรทัดละคำ" : "ค่าสำหรับ input() ใส่บรรทัดละค่า", input);
+  const view = make("div", { className: "view", hidden: true });
+  const slider = make("input", { type: "range", min: 280, max: 1000, value: 1000 });
+  const size = make("label", { className: "size", hidden: true }, "ความกว้างจอ", slider);
   const out = make("pre", { className: "out" });
   out.setAttribute("aria-live", "polite");
   const run = make("button", { textContent: "▶ รัน", title: "Ctrl+Enter" });
   const bar = make("div", { className: "bar" }, run);
   const fit = () => {
-    code.rows = Math.max(key ? 6 : 1, code.value.split("\n").length);
-    inputBox.hidden = !code.value.includes("input(");
+    const lines = Math.max(key ? 6 : 1, code.value.split("\n").length);
+    code.rows = lines;
+    // เผื่อที่ให้แถบเลื่อนแนวนอน ไม่ให้บังบรรทัดสุดท้าย
+    requestAnimationFrame(() => { if (code.scrollWidth > code.clientWidth) code.rows = lines + 1; });
+    inputBox.hidden = !(lang === "python" && code.value.includes("input(") || lang === "node" && code.value.includes("process.argv"));
   };
-  const busy = async (button, job, show) => {
+  const bad = text => make("span", { className: "bad", textContent: text });
+  slider.oninput = () => { view.style.width = slider.value >= view.parentElement.clientWidth ? "" : slider.value + "px"; };
+  const busy = async (button, work, show) => {
+    const engine = engineOf(lang);
     button.disabled = true;
-    out.replaceChildren(LOCAL || python?.loaded ? "กำลังรัน…" : "กำลังโหลด Python ครั้งแรก รอสักครู่…");
-    const result = await ask({ code: code.value, ...job });
+    out.replaceChildren(!engine || engine.loaded() ? "กำลังรัน…" : `กำลังโหลด ${engine.name} ครั้งแรก รอสักครู่…`);
+    const result = await work();
     button.disabled = false;
     out.replaceChildren(...show(result));
   };
-  run.onclick = () => busy(run, { stdin: input.value + "\n" }, r => [
-    r.out || (r.error ? "" : "(รันสำเร็จ แต่ไม่มีอะไรถูกพิมพ์ออกมา)"),
-    ...(r.error ? [make("span", { className: "bad", textContent: r.error })] : [])]);
+  const showView = async () => {
+    const made = lang === "jsx" ? await reactPage(code.value) : { page: code.value };
+    if (made.page === undefined) return made;
+    view.replaceChildren();
+    view.hidden = false;
+    size.hidden = !/@media|@container/.test(code.value);
+    // ข้อความจาก console มาทีหลังได้เสมอ เช่นตอนผู้เรียนกดปุ่มในหน้า จึงต่อท้ายไปเรื่อย ๆ
+    await showPage(view, made.page, (data, box) => {
+      if (data.log !== undefined) out.append(data.log + "\n");
+      if (data.error) out.append(bad(data.error + "\n"));
+      if (data.height) box.style.height = Math.min(600, Math.max(80, data.height + 20)) + "px";
+    }, code.value);
+    return {};
+  };
+  run.onclick = () => isPage
+    ? busy(run, showView, r => r.error ? [bad(r.error)] : [])
+    : busy(run, () => runCode({ lang, code: code.value, stdin: input.value + "\n", setup: task?.setup }), r => [
+      ...(r.results ? r.results.map(resultTable) : [r.out || (r.error ? "" : "(รันสำเร็จ แต่ไม่มีอะไรถูกพิมพ์ออกมา)")]),
+      ...(r.error ? [bad(r.error)] : [])]);
   if (onCheck) {
     const check = make("button", { className: "main", textContent: "ตรวจคำตอบ" });
-    check.onclick = () => busy(check, onCheck.job, r => {
+    check.onclick = () => busy(check, () => runCode({ lang, code: code.value, task, at: onCheck.at }), r => {
       if (r.passed) { onCheck.passed(); return [make("span", { className: "good", textContent: "✓ ผ่านแล้ว เก่งมาก" })]; }
-      return [make("span", { className: "bad", textContent: "ยังไม่ผ่าน\n" + (r.message || r.error) })];
+      return [bad("ยังไม่ผ่าน\n" + (r.message || r.error))];
     });
     bar.append(check);
   }
@@ -230,12 +256,12 @@ function editor(start, { stdin = "", key, onCheck } = {}) {
     if (e.key === "Escape") code.dataset.leave = "1";
     else if (e.key === "Tab" && !e.shiftKey && !code.dataset.leave) {
       e.preventDefault();
-      code.setRangeText("    ", code.selectionStart, code.selectionEnd, "end");
+      code.setRangeText(lang === "python" ? "    " : "  ", code.selectionStart, code.selectionEnd, "end");
       code.oninput();
     } else delete code.dataset.leave;
   };
   fit();
-  return make("div", { className: "ed" }, code, inputBox, bar, out);
+  return make("div", { className: "ed" }, code, inputBox, bar, size, view, out);
 }
 
 function quizCard(n) {
@@ -278,13 +304,15 @@ function taskCard(n, t) {
   const label = () => { title.textContent = `โจทย์ ${t + 1}: ${task.title}${saved.done[key] ? " ✓" : ""}`; };
   label();
   return make("section", { className: "card" }, title, md(task.ask),
-    editor(task.start, { key, stdin: task.stdin || "", onCheck: { job: { lesson: n, task: t }, passed() { saved.done[key] = true; save(); label(); menu(); } } }),
+    editor(task.start, { key, task, lang: task.lang ?? COURSES[course].lang, stdin: task.stdin || "", onCheck: { at: { lesson: n, task: t }, passed() { saved.done[key] = true; save(); label(); menu(); } } }),
     make("details", {}, make("summary", { textContent: "คำใบ้" }), md(task.hint)),
     make("details", {}, make("summary", { textContent: "ดูเฉลย (ลองเองก่อนนะ)" }), make("pre", { textContent: task.solution })));
 }
 
-const passed = n => (saved.quiz[n] || 0) >= PASS && lessons[n].tasks.every((_, t) => saved.done[`${n}.${t}`]);
-const current = () => Math.min(lessons.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1;
+const passedIn = (list, store, n) => (store.quiz[n] || 0) >= PASS && list[n].tasks.every((_, t) => store.done[`${n}.${t}`]);
+const passed = n => passedIn(lessons, saved, n);
+const link = n => `#${course}/${n + 1}`;
+let chapter = 0;
 
 function menu() {
   const count = lessons.filter((_, n) => passed(n)).length;
@@ -292,28 +320,79 @@ function menu() {
   byId("bar").value = percent;
   byId("percent").textContent = `${percent}% ผ่านแล้ว ${count} จาก ${lessons.length} บท`;
   byId("list").replaceChildren(...lessons.map((l, n) => {
-    const link = make("a", { href: "#" + (n + 1), className: passed(n) ? "passed" : "" }, make("span", { textContent: passed(n) ? "✓" : n + 1 }), l.title);
-    if (n === current()) link.setAttribute("aria-current", "page");
-    return make("li", {}, link);
+    const a = make("a", { href: link(n), className: passed(n) ? "passed" : "" }, make("span", { textContent: passed(n) ? "✓" : n + 1 }), l.title);
+    if (n === chapter) a.setAttribute("aria-current", "page");
+    return make("li", {}, a);
   }));
 }
 
-function show() {
-  const n = current(), l = lessons[n];
-  document.title = `บทที่ ${n + 1} ${l.title}`;
+const loaded = {};
+const load = id => loaded[id] ??= fetch(COURSES[id].file ?? `${id}.json`)
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .catch(e => { delete loaded[id]; throw e; });
+
+function showCourse(n) {
+  const l = lessons[n], { title, aside } = COURSES[course];
+  chapter = n;
+  document.title = `${title} บทที่ ${n + 1} ${l.title}`;
+  byId("course").textContent = title;
   const next = make("div", { className: "next" },
-    n ? make("a", { href: "#" + n, textContent: "← บทก่อนหน้า" }) : "",
-    n < lessons.length - 1 ? make("a", { href: "#" + (n + 2), textContent: "บทถัดไป →" }) : "");
-  byId("main").replaceChildren(make("h2", { textContent: `บทที่ ${n + 1} ${l.title}` }), md(l.lesson),
-    quizCard(n), ...l.tasks.map((_, t) => taskCard(n, t)), next);
+    n ? make("a", { href: link(n - 1), textContent: "← บทก่อนหน้า" }) : "",
+    n < lessons.length - 1 ? make("a", { href: link(n + 1), textContent: "บทถัดไป →" }) : make("a", { href: "#", textContent: "เลือกคอร์สต่อไป →" }));
+  byId("main").replaceChildren(make("h2", { textContent: `บทที่ ${n + 1} ${l.title}` }),
+    aside ? make("details", {}, make("summary", { textContent: aside[0] }), md(aside[1])) : "",
+    md(l.lesson), quizCard(n), ...l.tasks.map((_, t) => taskCard(n, t)), next);
   menu();
-  scrollTo(0, 0);
 }
 
-onhashchange = () => { show(); byId("main").focus({ preventScroll: true }); };
-if (!LOCAL) startPython();
-fetch("lessons.json").then(r => r.json()).then(data => { lessons = data; show(); })
-  .catch(() => { byId("main").textContent = LOCAL ? "โหลดบทเรียนไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วเปิดใหม่" : "โหลดบทเรียนไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่"; });
+async function showHome() {
+  document.title = "เรียนเขียนโปรแกรม 0–100";
+  const ids = Object.keys(COURSES);
+  const lists = await Promise.all(ids.map(load));
+  if (location.hash.length > 1) return;
+  const cards = ids.map((id, i) => {
+    const list = lists[i], store = progressOf(id), count = list.filter((_, n) => passedIn(list, store, n)).length;
+    const first = list.findIndex((_, n) => !passedIn(list, store, n));
+    const begun = Object.keys(store.quiz).length || Object.keys(store.done).length;
+    return make("li", {}, make("a", { href: `#${id}/${Math.max(0, first) + 1}` },
+      make("h3", { textContent: COURSES[id].title }), make("p", { textContent: COURSES[id].about }),
+      make("progress", { max: list.length, value: count, ariaLabel: `ความคืบหน้า ${COURSES[id].title}` }),
+      make("small", { textContent: count ? `ผ่านแล้ว ${count} จาก ${list.length} บท` : begun ? `กำลังเรียน จาก ${list.length} บท` : `${list.length} บท` })));
+  });
+  byId("main").replaceChildren(make("h2", { textContent: "เรียนเขียนโปรแกรม 0–100" }),
+    md("ทุกบทมีเนื้อหาภาษาไทย ตัวอย่างที่แก้แล้วกดรันได้เลย แบบทดสอบ และโจทย์ที่ตรวจให้อัตโนมัติ ไม่ต้องติดตั้งอะไร"),
+    make("ul", { className: "courses" }, ...cards),
+    md(`## เริ่มจากไหนดี
+- **อยากทำเว็บ:** HTML และ CSS → JavaScript → Git → TypeScript → React → Node.js → SQL
+- **อยากทำงานกับข้อมูล งานอัตโนมัติ หรือ AI:** Python → SQL → Git
+- **ยังไม่แน่ใจ:** เริ่มที่ Python แล้วค่อยเลือกทาง
+
+เรียนทีละภาษาให้จบก่อน ภาษาที่สองจะง่ายขึ้นมาก เพราะแนวคิดอย่างตัวแปร เงื่อนไข ลูป และฟังก์ชันใช้เหมือนกันเกือบทั้งหมด`));
+}
+
+// ที่อยู่: # หน้ารวม, #js/3 คอร์สและบท, #3 ลิงก์แบบเดิมของคอร์ส Python
+async function route() {
+  const [, id = "python", number = 1] = /^#(?:([a-z]+)\/?)?(\d+)?$/.exec(location.hash) ?? [];
+  const home = location.hash.length < 2 || !COURSES[id];
+  document.body.classList.toggle("home", home);
+  try {
+    if (home) await showHome();
+    else {
+      const list = await load(id);
+      course = id;
+      saved = progressOf(id);
+      lessons = list;
+      engineOf(COURSES[id].lang)?.start();
+      showCourse(Math.min(lessons.length, Math.max(1, number)) - 1);
+    }
+  } catch (e) {
+    console.error(e);
+    byId("main").textContent = LOCAL ? "โหลดบทเรียนไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วเปิดใหม่" : "โหลดบทเรียนไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่";
+  }
+  scrollTo(0, 0);
+}
+onhashchange = async () => { await route(); byId("main").focus({ preventScroll: true }); };
+route();
 </script>
 </body>
 </html>

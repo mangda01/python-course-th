@@ -136,7 +136,7 @@ def work(job):
     sys.path[0] = ""  # ให้ import หาไฟล์ในโฟลเดอร์งานของผู้เรียน ไม่ใช่โฟลเดอร์คอร์ส
     with open("main.py", "w", encoding="utf-8") as f:
         f.write(job["code"])
-    if job["check"]:
+    if job.get("check"):
         builtins.input = REAL_INPUT
         return grade(job["code"], job["check"])
     builtins.input = echo_input

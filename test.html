@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<title>ตรวจทุกคอร์ส</title>
+<style>iframe.offstage { position: fixed; left: 0; top: 0; width: 800px; height: 600px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }</style>
+<pre id="log">กำลังตรวจ… (เลือกบางคอร์สได้ เช่น test.html?js,sql)</pre>
+<script src="node-sim.js"></script>
+<script src="engines.js"></script>
+<script>
+// รันทุกเฉลย โค้ดตั้งต้น และตัวอย่าง ด้วยตัวรันเดียวกับหน้าเรียน: เฉลยต้องผ่าน โค้ดตั้งต้นต้องไม่ผ่าน ตัวอย่างต้องรันได้
+const LANGS = { python: "python", html: "html", js: "js", ts: "ts", react: "jsx", node: "node", sql: "sql", git: "sh" };
+const only = location.search.length > 1 ? location.search.slice(1).split(",") : Object.keys(LANGS);
+const T = { total: 0, done: 0, bad: [], outputs: {} };
+const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.failed ? "error" : "ok";
+(async () => {
+  const jobs = [];
+  for (const id of only) {
+    const list = await (await fetch(id === "python" ? "lessons.json" : id + ".json")).json();
+    list.forEach((l, n) => {
+      l.tasks.forEach((task, t) => {
+        const lang = task.lang ?? LANGS[id], at = { lesson: n, task: t };
+        jobs.push([`${id} ${n + 1} โจทย์ ${t + 1} เฉลย`, { lang, code: task.solution, task, at }, "pass"]);
+        jobs.push([`${id} ${n + 1} โจทย์ ${t + 1} ตั้งต้น`, { lang, code: task.start, task, at }, "fail"]);
+      });
+      let e = 0;
+      for (const [, lang, arg, code] of l.lesson.matchAll(/^```(python|html|jsx|js|ts|node|sql|sh) ?(.*)\n([\s\S]*?)\n```$/gm))
+        jobs.push([`${id} ${n + 1} ตัวอย่าง ${++e}`, { lang, code, stdin: (arg.split("in=")[1] ?? "").replaceAll("|", "\n") + "\n" }, arg.startsWith("error") ? "error" : "ok"]);
+    });
+  }
+  T.total = jobs.length;
+  const next = async () => {
+    for (let job; job = jobs.shift();) {
+      const [name, work, want] = job, r = await runCode(work);
+      T.outputs[name] = r;
+      if (got(r, work.task) !== want) T.bad.push(`${name}: ควรเป็น ${want}\n${r.message ?? r.error ?? r.failed ?? r.out}`);
+      document.getElementById("log").textContent = `ตรวจ ${++T.done} จาก ${T.total} พบปัญหา ${T.bad.length}\n\n${T.bad.join("\n\n")}`;
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, next));
+  T.finished = true;
+})();
+</script>
+</html>

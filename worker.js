@@ -8,7 +8,7 @@ try {
   ]);
   python.FS.writeFile("runner.py", runner);
   const run = python.runPython("import runner; runner.web");
-  onmessage = e => postMessage(run(e.data));
+  onmessage = e => postMessage(JSON.parse(run(JSON.stringify(e.data))));
   postMessage("ready");
 } catch (e) {
   postMessage("failed: " + e);

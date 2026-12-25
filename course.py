@@ -1,7 +1,8 @@
-"""เปิดคอร์สเรียน Python ในเบราว์เซอร์: python course.py"""
+"""เปิดคอร์สในเบราว์เซอร์: python course.py"""
 import http.server
 import json
 import pathlib
+import re
 import runpy
 import subprocess
 import sys
@@ -13,6 +14,9 @@ PORT = 8765
 HOST = f"127.0.0.1:{PORT}"
 URL = f"http://{HOST}"
 TIMEOUT = 10
+COURSES = ("html", "js", "ts", "react", "node", "sql", "git")
+STATIC = {".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".html": "text/html"}
+PARTS = re.compile(r"^--- (start|hint|solution|check|types|setup|stdin)$", re.M)
 
 
 def load_lessons():
@@ -21,6 +25,30 @@ def load_lessons():
         data = runpy.run_path(str(path))
         lessons.append({key: data[key] for key in ("title", "lesson", "quiz", "tasks")})
     return lessons
+
+
+def load_course(name):
+    """อ่าน courses/<name>-*.txt ดูรูปแบบไฟล์ใน README.md"""
+    chapters = []
+    for path in sorted((ROOT / "courses").glob(f"{name}-*.txt"), key=lambda p: int(p.stem.split("-")[1])):
+        for block in re.split(r"^=== ", path.read_text(encoding="utf-8"), flags=re.M)[1:]:
+            head, body = block.split("\n", 1)
+            kind, _, title = head.partition(": ")
+            if kind == "บท":
+                chapters.append({"title": title, "lesson": body.strip(), "quiz": [], "tasks": []})
+            elif kind == "ควิซ":
+                for item in re.split(r"^\? ", body, flags=re.M)[1:]:
+                    question, answers = re.split(r"^\+ ", item, maxsplit=1, flags=re.M)
+                    right, *rest = answers.strip().split("\n")
+                    chapters[-1]["quiz"].append([question.strip(), right,
+                        [x[2:] for x in rest if x.startswith("- ")], next(x[2:] for x in rest if x.startswith("! "))])
+            else:
+                ask, *parts = PARTS.split(body)
+                task = {"title": title, "ask": ask.strip(), **{k: v.strip("\n") for k, v in zip(parts[::2], parts[1::2])}}
+                if lang := re.fullmatch(r"โจทย์\((\w+)\)", kind):
+                    task["lang"] = lang[1]
+                chapters[-1]["tasks"].append(task)
+    return chapters
 
 
 def run_code(code, stdin="", check=None):
@@ -56,6 +84,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply((ROOT / "index.html").read_bytes(), "text/html")
         elif self.path == "/lessons.json":
             self.reply(json.dumps(load_lessons()).encode())
+        elif self.path[1:-5] in COURSES and self.path.endswith(".json"):
+            self.reply(json.dumps(load_course(self.path[1:-5])).encode())
+        elif (file := ROOT / self.path[1:]).parent == ROOT and file.suffix in STATIC and file.is_file():
+            self.reply(file.read_bytes(), STATIC[file.suffix])
         else:
             self.send_error(404)
 
