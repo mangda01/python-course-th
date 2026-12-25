@@ -1,0 +1,760 @@
+=== บท: Terminal: เดินไปในเครื่อง
+**Terminal** คือช่องพิมพ์คำสั่งให้คอมพิวเตอร์ โปรแกรมเมอร์ใช้ทุกวันเพราะเร็ว ทำซ้ำได้ และเครื่องมือหลายอย่างรวมถึง Git ออกแบบมาให้ใช้แบบนี้
+
+## เปิดในเครื่องคุณ
+- **Windows** ติดตั้ง Git จาก git-scm.com แล้วเปิด **Git Bash** คำสั่งในคอร์สนี้ใช้ได้ทั้งหมด
+- **macOS** เปิดแอป Terminal
+- **Linux** เปิด Terminal
+- **VS Code** เลือกเมนู Terminal > New Terminal เปิดได้ในตัว
+
+> หน้านี้เป็น **Terminal จำลอง** มีแฟ้มและ Git ของตัวเอง เริ่มจากโฟลเดอร์ว่างทุกครั้งที่กดรัน พิมพ์อะไรก็ไม่กระทบเครื่องคุณ คำสั่งบรรทัดละหนึ่งอัน
+
+## ฉันอยู่ที่ไหน
+```sh
+pwd
+```
+
+`pwd` บอกโฟลเดอร์ปัจจุบัน `/home/dev` คือโฟลเดอร์ `dev` ใน `home` และ `/` ตัวแรกคือรากของเครื่อง
+
+## สร้างและเข้าโฟลเดอร์
+```sh
+mkdir projects
+ls
+cd projects
+pwd
+```
+
+- `mkdir ชื่อ` สร้างโฟลเดอร์
+- `ls` ดูของในโฟลเดอร์
+- `cd ชื่อ` เข้าไป
+
+คำสั่งส่วนใหญ่ถ้าสำเร็จจะ **เงียบ** ไม่มีข้อความคือเรื่องดี
+
+## ทางลัดของ cd
+```sh
+mkdir -p projects/web/css
+cd projects/web/css
+pwd
+cd ..
+pwd
+cd ../..
+pwd
+cd projects
+cd ~
+pwd
+```
+
+| เขียน | หมายถึง |
+| --- | --- |
+| `.` | ที่นี่ |
+| `..` | โฟลเดอร์แม่ |
+| `~` | บ้านของเรา |
+| `/` หน้าสุด | เริ่มจากราก |
+
+`mkdir -p` สร้างทุกชั้นที่ยังไม่มี
+
+ที่อยู่ที่ขึ้นต้นด้วย `/` หรือ `~` เรียกว่า **แบบเต็ม** ใช้ได้จากทุกที่ ไม่ขึ้นต้นคือ **แบบอ้างอิง** นับจากที่อยู่ปัจจุบัน
+
+## ตัวเลือก
+ตัวอักษรหลัง `-` ปรับการทำงาน
+
+```sh
+touch notes.txt .secret
+mkdir photos
+ls
+ls -a
+ls -l
+```
+
+- `touch` สร้างไฟล์ว่าง
+- `ls -a` เห็นไฟล์ซ่อนที่ขึ้นต้นด้วยจุดด้วย
+- `ls -l` แบบละเอียด ตัว `d` ข้างหน้าคือโฟลเดอร์
+
+## เมื่อพิมพ์ผิด
+```sh error
+cd nowhere
+sl
+```
+
+อ่านข้อความให้จบ `No such file or directory` คือไม่มีที่นั้น `command not found` คือไม่มีคำสั่งนั้น
+
+## ปุ่มที่ช่วยชีวิต
+- **Tab** เติมชื่อให้ครบ กดสองครั้งดูตัวเลือก
+- **ลูกศรขึ้น** คำสั่งก่อนหน้า
+- **Ctrl + C** หยุดโปรแกรมที่ค้าง
+- **Ctrl + R** ค้นคำสั่งเก่า
+
+ชื่อที่มีช่องว่างต้องครอบ `"..."` เช่น `cd "My Files"` ทางที่ดีตั้งชื่อด้วยตัวเล็กและ `-` เช่น `my-files`
+
+## สรุป
+- `pwd` อยู่ไหน `ls` มีอะไร `cd` ไปไหน
+- `mkdir` สร้างโฟลเดอร์ `touch` สร้างไฟล์
+- `..` แม่ `~` บ้าน และกด Tab บ่อย ๆ
+=== ควิซ
+? `cd ..` ทำอะไร
++ ไปโฟลเดอร์แม่
+- กลับบ้าน
+- อยู่ที่เดิม
+- ลบโฟลเดอร์
+! กลับบ้านใช้ `cd ~` หรือ `cd` เฉย ๆ
+? อยู่ที่ `/home/dev` แล้วรัน `cd web/css` จะไปที่ใด
++ `/home/dev/web/css`
+- `/web/css`
+- `/home/web/css`
+- `/css`
+! ไม่ขึ้นต้นด้วย `/` จึงนับจากที่ปัจจุบัน
+? อยากเห็นไฟล์ `.gitignore` ใช้คำสั่งใด
++ `ls -a`
+- `ls -l`
+- `ls`
+- `pwd -a`
+! ไฟล์ขึ้นต้นด้วยจุดถูกซ่อนไว้
+? รัน `mkdir site` แล้วไม่มีข้อความอะไรขึ้นมา หมายถึงอะไร
++ สำเร็จ
+- ล้มเหลว
+- กำลังรอ
+- ต้องกดซ้ำ
+! พังถึงจะบ่น
+? โปรแกรมค้างใน Terminal กดอะไร
++ Ctrl + C
+- Ctrl + V
+- Tab
+- Esc
+! ใช้หยุดเซิร์ฟเวอร์ที่รันอยู่ได้ด้วย
+=== โจทย์: จัดโฟลเดอร์โปรเจกต์
+สร้างโครงนี้ (เริ่มจากโฟลเดอร์ปัจจุบัน)
+
+```
+shop/
+  images/
+  css/
+    style.css
+  index.html
+```
+
+ไฟล์เป็นไฟล์ว่าง
+--- start
+mkdir shop
+--- hint
+`mkdir -p shop/images shop/css` แล้ว `touch shop/index.html shop/css/style.css`
+--- solution
+mkdir -p shop/images shop/css
+touch shop/index.html shop/css/style.css
+ls shop
+--- check
+run();
+for (const d of ["shop", "shop/images", "shop/css"]) need(folder("/home/dev/" + d), `ยังไม่มีโฟลเดอร์ ${d}`);
+for (const f of ["shop/index.html", "shop/css/style.css"]) need(exists("/home/dev/" + f) && !folder("/home/dev/" + f), `ยังไม่มีไฟล์ ${f}`);
+=== โจทย์: เดินให้ถึงที่หมาย
+มีโฟลเดอร์ `school/math/homework` และ `school/art` ให้แล้ว ตอนนี้อยู่ใน `homework` ไปที่ `art` ด้วย **ที่อยู่แบบอ้างอิง** (ใช้ `..`) แล้วพิมพ์ที่อยู่ปัจจุบัน
+--- setup
+mkdir -p school/math/homework school/art
+cd school/math/homework
+--- start
+pwd
+--- hint
+ถอยสองชั้นแล้วเข้า `art`: `cd ../../art`
+--- solution
+cd ../../art
+pwd
+--- check
+const out = run();
+need(where() === "/home/dev/school/art", `ตอนนี้อยู่ที่ ${where()} ควรอยู่ที่ /home/dev/school/art`);
+need(/cd\s+\.\./.test(code) && !/cd\s+[~\/]/.test(code), "ใช้ที่อยู่แบบอ้างอิงที่มี ..");
+need(/^\$ pwd\n\/home\/dev\/school\/art$/m.test(out), "จบด้วย pwd เพื่อแสดงที่อยู่");
+=== โจทย์: หาไฟล์ที่ซ่อนอยู่
+ในโฟลเดอร์ `box` มีไฟล์ซ่อนอยู่หนึ่งไฟล์ แสดงรายชื่อให้เห็นมัน แล้วสร้างไฟล์ว่างชื่อ `found.txt` ไว้ใน `box`
+--- setup
+mkdir box
+touch box/a.txt box/.treasure
+--- start
+ls box
+--- hint
+`ls -a box` แล้ว `touch box/found.txt`
+--- solution
+ls -a box
+touch box/found.txt
+--- check
+const out = run();
+need(out.includes(".treasure"), "ยังไม่เห็นไฟล์ซ่อน ลอง ls พร้อมตัวเลือก");
+need(!/\$.*\.treasure/.test(out), "ให้ ls แสดงชื่อออกมาเอง ไม่ต้องพิมพ์ชื่อไฟล์");
+need(exists("/home/dev/box/found.txt"), "ยังไม่มี box/found.txt");
+=== บท: ไฟล์ การค้นหา และการต่อคำสั่ง
+## เขียนและอ่านไฟล์
+```sh
+echo "ซื้อนม" > todo.txt
+echo "ล้างแก้ว" >> todo.txt
+cat todo.txt
+```
+
+- `>` เขียนผลลงไฟล์ **ทับของเดิม**
+- `>>` ต่อท้าย
+- `cat` แสดงทั้งไฟล์
+
+หลายบรรทัดทีเดียวใช้ `printf` โดย `\n` คือขึ้นบรรทัดใหม่
+
+```sh
+printf "หนึ่ง\nสอง\nสาม\nสี่\n" > n.txt
+head -n 2 n.txt
+tail -n 1 n.txt
+wc -l n.txt
+```
+
+`head` ส่วนต้น `tail` ส่วนท้าย `wc -l` นับบรรทัด ไฟล์ยาวในเครื่องจริงเปิดด้วย `less ชื่อ` (กด q ออก)
+
+## คัดลอก ย้าย ลบ
+```sh
+echo "สวัสดี" > a.txt
+cp a.txt b.txt
+mv b.txt hello.txt
+mkdir backup
+mv hello.txt backup/
+ls
+ls backup
+rm a.txt
+rm -r backup
+ls
+```
+
+- `cp ต้นทาง ปลายทาง` โฟลเดอร์ต้องใส่ `-r`
+- `mv` ใช้ทั้ง **ย้าย** และ **เปลี่ยนชื่อ**
+- `rm` ลบไฟล์ `rm -r` ลบโฟลเดอร์พร้อมของข้างใน
+
+> `rm` **ไม่ลงถังขยะ** หายเลย ก่อนใช้ `rm -r` ให้ `ls` ที่เดียวกันดูก่อน และอย่าก๊อปคำสั่งที่มี `rm -rf` จากอินเทอร์เน็ตมารันโดยไม่เข้าใจ
+
+## เลือกหลายไฟล์ด้วย *
+```sh
+touch a.txt b.txt photo.png
+ls *.txt
+mkdir texts
+mv *.txt texts/
+ls texts
+```
+
+## ค้นหา
+```sh
+mkdir src
+echo "const price = 65;" > src/a.js
+echo "// TODO แก้ราคา" > src/b.js
+echo "let price = 0;" >> src/b.js
+grep "price" src/a.js
+grep -rn "price" src
+grep -ri "todo" src
+find . -name "*.js"
+```
+
+- `grep คำ ไฟล์` หาข้อความ **ในไฟล์** ใส่ `-r` ทั้งโฟลเดอร์ `-n` บอกบรรทัด `-i` ไม่สนตัวเล็กใหญ่
+- `find ที่ -name แบบ` หา **ชื่อไฟล์**
+
+## ท่อ: ส่งผลต่อกัน
+`|` เอาผลของคำสั่งซ้ายเป็นข้อมูลเข้าของคำสั่งขวา
+
+```sh
+printf "ชา\nกาแฟ\nชา\nโกโก้\nชา\n" > orders.txt
+sort orders.txt | uniq
+grep "ชา" orders.txt | wc -l
+```
+
+`uniq` ตัดเฉพาะบรรทัดซ้ำที่ **ติดกัน** จึงต้อง `sort` ก่อน
+
+นี่คือแนวคิดของ Terminal: เครื่องมือเล็ก ๆ ทำอย่างเดียวให้ดี แล้วต่อกันทำงานใหญ่
+
+## ทำต่อเมื่อสำเร็จ
+```sh
+mkdir app && cd app && pwd
+```
+
+`&&` ทำคำสั่งถัดไป **เฉพาะเมื่อ** ตัวก่อนหน้าสำเร็จ ส่วน `||` ทำเมื่อ **ล้มเหลว**
+
+```sh
+ls missing.txt || echo "ไม่มีไฟล์นี้"
+```
+
+## หาวิธีใช้
+พิมพ์ `คำสั่ง --help` หรือ `man คำสั่ง` ในเครื่องจริง
+
+## สรุป
+- `>` ทับ `>>` ต่อท้าย `cat` อ่าน
+- `cp`, `mv`, `rm` (ลบแล้วหายเลย)
+- `grep` หาในไฟล์ `find` หาชื่อไฟล์ `|` ต่อคำสั่ง `&&` ทำต่อเมื่อสำเร็จ
+=== ควิซ
+? `echo "x" > note.txt` เมื่อ `note.txt` มีข้อความอยู่แล้ว
++ ข้อความเดิมหายหมด
+- ต่อท้าย
+- เกิด error
+- สร้าง `note(1).txt`
+! ต่อท้ายใช้ `>>`
+? เปลี่ยนชื่อ `a.txt` เป็น `b.txt` ใช้คำสั่งใด
++ `mv a.txt b.txt`
+- `rename a.txt b.txt`
+- `cp a.txt b.txt`
+- `touch b.txt`
+! `cp` จะเหลือทั้งสองไฟล์
+? หาว่าไฟล์ไหนใน `src` มีคำว่า `login` ใช้อะไร
++ `grep -r "login" src`
+- `find src -name "login"`
+- `ls src | login`
+- `cat login src`
+! `find -name` ดูแค่ชื่อไฟล์
+? `cat log.txt | grep "error" | wc -l` ให้อะไร
++ จำนวนบรรทัดที่มีคำว่า error
+- จำนวนไฟล์
+- บรรทัดที่มี error ทั้งหมด
+- จำนวนคำในไฟล์
+! กรองแล้วนับบรรทัด
+? `npm test && git push` จะ push เมื่อไร
++ เมื่อเทสต์ผ่านเท่านั้น
+- เสมอ
+- เมื่อเทสต์ไม่ผ่าน
+- พร้อมกับเทสต์
+! `&&` ทำต่อเมื่อคำสั่งก่อนหน้าสำเร็จ
+=== โจทย์: เก็บโต๊ะให้เรียบร้อย
+ในโฟลเดอร์ปัจจุบันมีไฟล์ปนกัน
+
+- ย้ายไฟล์ `.png` ทั้งหมดไปโฟลเดอร์ใหม่ `images`
+- เปลี่ยนชื่อ `note.txt` เป็น `readme.txt`
+- ลบ `old.tmp`
+--- setup
+touch a.png b.png c.png old.tmp
+echo "สำคัญ" > note.txt
+--- start
+ls
+--- hint
+`mkdir images && mv *.png images/`
+--- solution
+mkdir images
+mv *.png images/
+mv note.txt readme.txt
+rm old.tmp
+ls
+--- check
+run();
+for (const f of ["a.png", "b.png", "c.png"]) { need(exists("/home/dev/images/" + f), `ยังไม่มี images/${f}`); need(!exists("/home/dev/" + f), `${f} ยังอยู่ที่เดิม ต้องย้าย ไม่ใช่คัดลอก`); }
+lines("/home/dev/readme.txt", "สำคัญ");
+need(!exists("/home/dev/note.txt"), "note.txt ต้องไม่อยู่แล้ว");
+need(!exists("/home/dev/old.tmp"), "old.tmp ต้องถูกลบ");
+=== โจทย์: อ่าน log
+ไฟล์ `server.log` มีหลายบรรทัด
+
+- เก็บบรรทัดที่มีคำว่า `ERROR` ลงไฟล์ `errors.txt`
+- แล้วต่อท้าย `errors.txt` ด้วยบรรทัด `ตรวจแล้ว`
+--- setup
+printf "INFO start\nERROR db down\nINFO retry\nERROR timeout\nINFO ok\n" > server.log
+--- start
+cat server.log
+--- hint
+`grep "ERROR" server.log > errors.txt` แล้ว `echo "ตรวจแล้ว" >> errors.txt`
+--- solution
+grep "ERROR" server.log > errors.txt
+echo "ตรวจแล้ว" >> errors.txt
+cat errors.txt
+--- check
+run();
+lines("/home/dev/errors.txt", "ERROR db down", "ERROR timeout", "ตรวจแล้ว");
+need(/grep/.test(code), "ใช้ grep กรอง");
+need(file("/home/dev/server.log").includes("INFO start"), "server.log ต้องไม่ถูกแก้");
+=== โจทย์: รายชื่อไม่ซ้ำ
+`visits.txt` มีชื่อคนที่เข้ามา บางคนเข้าหลายครั้ง บันทึก **ชื่อไม่ซ้ำ เรียงตามตัวอักษร** ลง `people.txt` โดยใช้ท่อ `|`
+--- setup
+printf "ton\nmali\nton\nfah\nmali\nton\n" > visits.txt
+--- start
+cat visits.txt | uniq
+--- hint
+`uniq` ตัดเฉพาะที่ติดกัน ต้อง `sort` ก่อน แล้วส่งลงไฟล์ด้วย `>`
+--- solution
+sort visits.txt | uniq > people.txt
+cat people.txt
+--- check
+run();
+lines("/home/dev/people.txt", "fah", "mali", "ton");
+need(/\|/.test(code), "ใช้ | ต่อคำสั่ง");
+=== บท: Git และ commit แรก
+เคยมีไฟล์ชื่อ `งาน_แก้ล่าสุด_จริงๆ_2.docx` ไหม **Git** แก้ปัญหานี้ มันจำทุกรุ่นของโปรเจกต์ ย้อนได้ ดูได้ว่าใครแก้อะไรเมื่อไร และทำงานหลายคนพร้อมกันได้
+
+- **Git** โปรแกรมในเครื่องที่เก็บประวัติ
+- **GitHub** เว็บที่ฝากโปรเจกต์ Git ไว้ออนไลน์ (บทที่ 7)
+
+## ตั้งค่าครั้งแรก
+ทำครั้งเดียวต่อเครื่อง ชื่อกับอีเมลจะติดไปกับทุกการบันทึก
+
+```sh
+git config --global user.name "Mali"
+git config --global user.email "mali@example.com"
+git config --global init.defaultBranch main
+git config user.name
+```
+
+> อีเมลนี้คนอื่นเห็นได้เมื่อเอาขึ้น GitHub ถ้าไม่อยากเปิดเผย ใช้อีเมล `noreply` ที่ GitHub ให้ในหน้า Settings > Emails
+
+## เริ่มเก็บประวัติ
+```sh
+mkdir recipe
+cd recipe
+git init
+git status
+```
+
+`git init` สร้างโฟลเดอร์ซ่อน `.git` ที่เก็บประวัติทั้งหมด ลบโฟลเดอร์นี้เท่ากับลบประวัติ
+
+## สามพื้นที่
+```
+ไฟล์ที่แก้อยู่  --git add-->  พื้นที่เตรียม  --git commit-->  ประวัติ
+```
+
+เหมือนถ่ายรูปหมู่: `add` คือเรียกคนเข้าเฟรม `commit` คือกดถ่าย
+
+```sh
+git init
+echo "ลาเต้: กาแฟ นม" > latte.txt
+git status
+git add latte.txt
+git status
+git commit -m "เพิ่มสูตรลาเต้"
+git status
+```
+
+อ่าน `git status` ให้คล่อง มันบอกเสมอว่าอยู่ตรงไหนและทำอะไรต่อได้
+
+- **Untracked** ไฟล์ใหม่ที่ Git ยังไม่รู้จัก
+- **Changes not staged** แก้แล้วแต่ยังไม่ `add`
+- **Changes to be committed** อยู่ในเฟรมแล้ว รอ `commit`
+
+## แก้แล้วบันทึกอีก
+```sh
+git init
+echo "ลาเต้" > menu.txt
+git add .
+git commit -m "เพิ่มลาเต้"
+echo "ชาไทย" >> menu.txt
+touch note.txt
+git status -s
+git add menu.txt
+git commit -m "เพิ่มชาไทย"
+git log --oneline
+```
+
+- `git add .` เอาทุกอย่างที่เปลี่ยน ส่วน `git add ชื่อ` เลือกเฉพาะไฟล์
+- `git status -s` แบบย่อ: `M` แก้ `A` เพิ่ม `D` ลบ `??` ไม่รู้จัก
+- `git log --oneline` ดูประวัติ ใหม่อยู่บน เลขข้างหน้าคือ **รหัส commit**
+
+## commit ที่ดี
+- **หนึ่ง commit หนึ่งเรื่อง** แก้บั๊กกับเพิ่มหน้าใหม่ แยกกัน
+- ข้อความบอกว่า **ทำอะไร** เช่น `แก้ยอดรวมผิดเมื่อตะกร้าว่าง` ไม่ใช่ `แก้` หรือ `update`
+- ทำบ่อย ๆ ทุกครั้งที่ใช้งานได้หนึ่งขั้น
+- อย่าใส่รหัสผ่านหรือกุญแจ API
+
+## สรุป
+- `git init` ครั้งเดียว แล้ววน `git add` กับ `git commit -m "..."`
+- `git status` ดูตลอด `git log --oneline` ดูประวัติ
+- หนึ่ง commit หนึ่งเรื่อง
+=== ควิซ
+? Git กับ GitHub ต่างกันอย่างไร
++ Git เก็บประวัติในเครื่อง GitHub เป็นที่ฝากออนไลน์
+- เป็นอย่างเดียวกัน
+- Git เสียเงิน GitHub ฟรี
+- GitHub ใช้ได้โดยไม่มี Git เสมอ
+! ใช้ Git โดยไม่มีอินเทอร์เน็ตได้
+? `git add` ทำอะไร
++ เลือกการเปลี่ยนแปลงที่จะอยู่ใน commit ถัดไป
+- บันทึกลงประวัติ
+- ส่งขึ้น GitHub
+- สร้างไฟล์
+! บันทึกจริงตอน `commit`
+? ไฟล์ขึ้นว่า Untracked หมายถึงอะไร
++ Git ยังไม่เคยเก็บไฟล์นี้
+- ไฟล์เสีย
+- ไฟล์ถูกลบ
+- ไฟล์ถูกบันทึกแล้ว
+! `git add` เพื่อเริ่มเก็บ
+? ข้อความ commit ใดดีที่สุด
++ `แก้ปุ่มสั่งซื้อที่กดไม่ได้บนมือถือ`
+- `แก้`
+- `งานวันจันทร์`
+- `asdf`
+! อีกหกเดือนอ่านแล้วยังรู้เรื่อง
+? แก้ไฟล์หลัง `git add` แล้ว `commit` เลย จะเกิดอะไร
++ บันทึกเฉพาะเนื้อหาตอนที่ `add`
+- บันทึกเนื้อหาล่าสุด
+- เกิด error
+- ไม่บันทึกไฟล์นั้น
+! ต้อง `add` อีกครั้งถ้าอยากได้ส่วนที่แก้ใหม่
+=== โจทย์: commit แรกของคุณ
+สร้าง repo ในโฟลเดอร์ปัจจุบัน สร้างไฟล์ `README.md` มีข้อความ `# My Project` แล้ว commit ด้วยข้อความ `เริ่มโปรเจกต์`
+--- start
+echo "# My Project" > README.md
+--- hint
+`git init` ก่อน แล้ว `git add README.md` และ `git commit -m "เริ่มโปรเจกต์"`
+--- solution
+git init
+echo "# My Project" > README.md
+git add README.md
+git commit -m "เริ่มโปรเจกต์"
+git log --oneline
+--- check
+run();
+need(exists("/home/dev/.git"), "ยังไม่ได้ git init");
+need(git("log --format=%s") === "เริ่มโปรเจกต์", `ต้องมี 1 commit ข้อความ "เริ่มโปรเจกต์" แต่ได้: ${git("log --format=%s")}`);
+need(git("show HEAD:README.md") === "# My Project", "README.md ใน commit ต้องเป็น # My Project");
+=== โจทย์: หนึ่ง commit หนึ่งเรื่อง
+แก้ไฟล์ค้างไว้สองเรื่อง คือ `cart.js` และ `style.css` แยกเป็น 2 commit ตามลำดับ
+
+1. `cart.js` ข้อความ `แก้ยอดรวมในตะกร้า`
+2. `style.css` ข้อความ `เปลี่ยนสีปุ่ม`
+--- setup
+git init
+echo "total = 0" > cart.js
+echo "button { color: red }" > style.css
+git add .
+git commit -m "เริ่มต้น"
+echo "total = price * qty" > cart.js
+echo "button { color: blue }" > style.css
+--- start
+git add .
+git commit -m "แก้หลายอย่าง"
+--- hint
+`git add cart.js` แล้ว commit จากนั้นค่อย `git add style.css`
+--- solution
+git add cart.js
+git commit -m "แก้ยอดรวมในตะกร้า"
+git add style.css
+git commit -m "เปลี่ยนสีปุ่ม"
+git log --oneline
+--- check
+run();
+const log = git("log --format=%s").split("\n");
+need(log.join() === "เปลี่ยนสีปุ่ม,แก้ยอดรวมในตะกร้า,เริ่มต้น", `ประวัติ (ใหม่อยู่บน) ควรเป็น เปลี่ยนสีปุ่ม, แก้ยอดรวมในตะกร้า, เริ่มต้น แต่ได้ ${log.join(", ")}`);
+need(git("diff --name-only HEAD~2 HEAD~1") === "cart.js", "commit แรกต้องมีเฉพาะ cart.js");
+need(git("diff --name-only HEAD~1 HEAD") === "style.css", "commit ที่สองต้องมีเฉพาะ style.css");
+need(git("status -s") === "", "ต้องไม่มีอะไรค้าง");
+=== โจทย์: ลืม add
+ไฟล์ `menu.txt` ถูก `add` ไว้แล้ว แต่หลังจากนั้นมีคนแก้เพิ่ม ลองดูด้วย `git status` แล้วทำให้ commit เดียวข้อความ `เพิ่มเมนู` มีเนื้อหา **ล่าสุด** ครบสองบรรทัด
+--- setup
+git init
+echo "ลาเต้" > menu.txt
+git add menu.txt
+echo "ชาไทย" >> menu.txt
+--- start
+git status
+git commit -m "เพิ่มเมนู"
+--- hint
+`git add menu.txt` อีกครั้งก่อน commit
+--- solution
+git status
+git add menu.txt
+git commit -m "เพิ่มเมนู"
+git status
+--- check
+run();
+need(git("log --format=%s") === "เพิ่มเมนู", "ต้องมี commit เดียวข้อความ เพิ่มเมนู");
+need(git("show HEAD:menu.txt") === "ลาเต้\nชาไทย", `ใน commit ต้องมีครบสองบรรทัด แต่ได้: ${git("show HEAD:menu.txt")}`);
+=== บท: ดูความต่าง ย้อนกลับ และ .gitignore
+## แก้อะไรไปบ้าง
+```sh
+git init
+printf "ลาเต้ 65\nชาไทย 55\n" > menu.txt
+git add .
+git commit -m "เมนูแรก"
+printf "ลาเต้ 70\nชาไทย 55\nโกโก้ 60\n" > menu.txt
+git diff
+git add .
+git diff --staged
+```
+
+- `-` บรรทัดที่หายไป `+` บรรทัดที่เพิ่ม
+- `git diff` คือที่แก้แล้ว **ยังไม่** `add`
+- `git diff --staged` คือที่ `add` แล้ว กำลังจะ commit
+
+นิสัยที่ดี: อ่าน `git diff --staged` ก่อน commit ทุกครั้ง จะเจอ `console.log` ที่ลืมลบ
+
+## อ่านประวัติ
+```sh
+git init
+echo "v1" > app.txt
+git add .
+git commit -m "รุ่นแรก"
+echo "v2" > app.txt
+git commit -am "รุ่นสอง"
+git log
+git show HEAD
+```
+
+- `HEAD` คือ commit ปัจจุบัน `HEAD~1` คือก่อนหน้าหนึ่งอัน
+- `git commit -am` รวม `add` ให้ แต่เฉพาะไฟล์ที่ Git รู้จักแล้ว
+- `git log -- ไฟล์` ดูประวัติเฉพาะไฟล์นั้น
+
+ในเครื่องจริง ถ้า log ยาวจะเปิดแบบเลื่อนได้ กด **q** เพื่อออก
+
+## ย้อนกลับ เลือกให้ถูกกรณี
+| อยากทำอะไร | คำสั่ง |
+| --- | --- |
+| ทิ้งที่แก้ในไฟล์ กลับไปเป็น commit ล่าสุด | `git restore ไฟล์` |
+| เอาออกจากพื้นที่เตรียม แต่เก็บที่แก้ไว้ | `git restore --staged ไฟล์` |
+| แก้ข้อความหรือเพิ่มไฟล์ใน commit ล่าสุด | `git commit --amend` |
+| ยกเลิก commit ล่าสุด เก็บงานไว้ | `git reset --soft HEAD~1` |
+| เอาไฟล์รุ่นเก่ากลับมา | `git restore --source=HEAD~2 ไฟล์` |
+
+```sh
+git init
+echo "ดี" > a.txt
+git add .
+git commit -m "เริ่ม"
+echo "พังหมดแล้ว" > a.txt
+git restore a.txt
+cat a.txt
+```
+
+> `git restore` ทิ้งงานที่ยังไม่ commit **ถาวร** และ `git reset --hard` ก็เช่นกัน ถ้า commit ไว้แล้วแทบไม่มีอะไรหาย จึงควร commit บ่อย
+
+```sh
+git init
+echo "1" > a.txt
+git add .
+git commit -m "พิพม์ผิด"
+git commit --amend -m "พิมพ์ถูก"
+git log --oneline
+```
+
+`--amend` เปลี่ยนประวัติ ใช้กับ commit ที่ **ยังไม่ได้ส่งขึ้น GitHub** เท่านั้น
+
+## .gitignore: ไม่ต้องเก็บ
+```sh
+git init
+mkdir node_modules
+touch node_modules/big.js .env app.js debug.log
+git status -s
+printf "node_modules/\n.env\n*.log\n" > .gitignore
+git status -s
+```
+
+ใส่ของที่สร้างใหม่ได้ (`node_modules`, ไฟล์ที่ build), ความลับ (`.env`), และไฟล์เฉพาะเครื่อง
+
+`.gitignore` ไม่มีผลกับไฟล์ที่ **เก็บไปแล้ว** ต้องเลิกติดตามก่อน
+
+```sh
+git init
+echo "KEY=123" > .env
+git add .
+git commit -m "เผลอเก็บ .env"
+echo ".env" > .gitignore
+git rm --cached .env
+git add .gitignore
+git commit -m "เลิกเก็บ .env"
+git status -s
+ls -a
+```
+
+`--cached` เลิกติดตามแต่ไฟล์ยังอยู่ในเครื่อง ค่าในนั้น **ยังอยู่ในประวัติเก่า** ถ้าเคยส่งขึ้น GitHub ต้องเปลี่ยนกุญแจใหม่
+
+## สรุป
+- `git diff` ก่อน add และ `git diff --staged` ก่อน commit
+- `git restore` ทิ้งที่แก้ `git restore --staged` เอาออกจากเฟรม `--amend` แก้ commit ล่าสุด
+- ตั้ง `.gitignore` ตั้งแต่วันแรก
+=== ควิซ
+? `add` ไปแล้ว อยากดูว่ากำลังจะ commit อะไร ใช้คำสั่งใด
++ `git diff --staged`
+- `git diff`
+- `git log`
+- `git show`
+! `git diff` เฉย ๆ แสดงเฉพาะที่ยังไม่ `add`
+? `add` ไฟล์ผิด อยากเอาออกโดยไม่เสียที่แก้
++ `git restore --staged ไฟล์`
+- `git restore ไฟล์`
+- `rm ไฟล์`
+- `git reset --hard`
+! ไม่มี `--staged` จะทิ้งที่แก้
+? `HEAD~2` คืออะไร
++ commit ที่ย้อนไป 2 อันจากปัจจุบัน
+- commit ที่ 2 ของโปรเจกต์
+- branch ชื่อ 2
+- สอง commit ล่าสุดรวมกัน
+! `HEAD` คือปัจจุบัน
+? ใส่ `.env` ใน `.gitignore` หลังจาก commit ไปแล้ว ผลคือ
++ Git ยังติดตามอยู่จนกว่าจะ `git rm --cached`
+- ถูกลบจากประวัติ
+- หยุดติดตามทันที
+- ไฟล์ถูกลบ
+! `.gitignore` มีผลกับไฟล์ที่ยังไม่ถูกติดตาม
+? `--amend` ไม่ควรใช้เมื่อไร
++ เมื่อส่ง commit นั้นให้คนอื่นแล้ว
+- เมื่อยังไม่ได้ push
+- เมื่อพิมพ์ข้อความผิด
+- เมื่อลืมเพิ่มไฟล์
+! ประวัติของเรากับเพื่อนจะไม่ตรงกัน
+=== โจทย์: ทิ้งอันหนึ่ง เก็บอันหนึ่ง
+แก้ค้างไว้สองไฟล์ `good.txt` แก้ถูกแล้ว ส่วน `bad.txt` แก้พัง ทิ้งที่แก้ใน `bad.txt` แล้ว commit `good.txt` ด้วยข้อความ `ปรับ good`
+--- setup
+git init
+echo "เดิม" > good.txt
+echo "เดิม" > bad.txt
+git add .
+git commit -m "เริ่ม"
+echo "ใหม่" > good.txt
+echo "พัง" > bad.txt
+git add .
+--- start
+git status
+--- hint
+ไฟล์ถูก `add` ไว้แล้ว ต้อง `git restore --staged bad.txt` ก่อน แล้ว `git restore bad.txt`
+--- solution
+git restore --staged bad.txt
+git restore bad.txt
+git commit -m "ปรับ good"
+git status
+--- check
+run();
+lines("/home/dev/bad.txt", "เดิม");
+lines("/home/dev/good.txt", "ใหม่");
+need(git("log --format=%s") === "ปรับ good\nเริ่ม", `ต้องมี commit "ปรับ good" ต่อจาก "เริ่ม" แต่ได้ ${git("log --format=%s")}`);
+need(git("diff --name-only HEAD~1 HEAD") === "good.txt", "commit ต้องมีเฉพาะ good.txt");
+need(git("status -s") === "", "ต้องไม่มีอะไรค้าง");
+=== โจทย์: ลืมไฟล์ใน commit ล่าสุด
+commit ล่าสุดข้อความผิด (`เพิ่มหน้าติดตอ`) และลืมไฟล์ `contact.css` แก้ให้เป็น **commit เดียวกัน** ที่มีทั้งสองไฟล์ ข้อความ `เพิ่มหน้าติดต่อ`
+--- setup
+git init
+touch index.html
+git add .
+git commit -m "เริ่ม"
+touch contact.html contact.css
+git add contact.html
+git commit -m "เพิ่มหน้าติดตอ"
+--- start
+git add contact.css
+git commit -m "เพิ่มหน้าติดต่อ"
+--- hint
+`git add contact.css` แล้ว `git commit --amend -m "เพิ่มหน้าติดต่อ"`
+--- solution
+git add contact.css
+git commit --amend -m "เพิ่มหน้าติดต่อ"
+git log --oneline
+--- check
+run();
+need(git("log --format=%s") === "เพิ่มหน้าติดต่อ\nเริ่ม", `ต้องเหลือ 2 commit แต่ได้:\n${git("log --format=%s")}`);
+need(git("diff --name-only HEAD~1 HEAD") === "contact.css\ncontact.html", "commit ล่าสุดต้องมีทั้ง contact.html และ contact.css");
+=== โจทย์: ตั้ง .gitignore ให้ครบ
+สร้าง `.gitignore` ไม่ให้เก็บ โฟลเดอร์ `node_modules` ไฟล์ `.env` และไฟล์ `.log` ทุกไฟล์ แล้ว commit ที่เหลือทั้งหมด ข้อความ `เริ่มโปรเจกต์`
+
+ต้องเก็บ `.env.example` ด้วย
+--- setup
+git init
+mkdir node_modules logs
+echo "x" > node_modules/lib.js
+echo "KEY=secret" > .env
+echo "KEY=" > .env.example
+touch app.js error.log logs/today.log
+--- start
+git add .
+git commit -m "เริ่มโปรเจกต์"
+--- hint
+`printf "node_modules/\n.env\n*.log\n" > .gitignore` ก่อน `git add .`
+--- solution
+printf "node_modules/\n.env\n*.log\n" > .gitignore
+git status -s
+git add .
+git commit -m "เริ่มโปรเจกต์"
+--- check
+run();
+need(git("log --format=%s") === "เริ่มโปรเจกต์", "ต้องมี commit เดียวข้อความ เริ่มโปรเจกต์");
+const show = git("show HEAD");
+for (const f of ["node_modules/lib.js", ".env", "error.log", "logs/today.log"]) need(!show.includes(`diff --git a/${f} `), `${f} ต้องไม่อยู่ใน commit`);
+for (const f of [".gitignore", ".env.example", "app.js"]) need(show.includes(`diff --git a/${f} `), `${f} ต้องอยู่ใน commit`);
+need(exists("/home/dev/.env") && exists("/home/dev/error.log"), "ไฟล์ที่ไม่เก็บต้องยังอยู่ในเครื่อง ห้ามลบ");

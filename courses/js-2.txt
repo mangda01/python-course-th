@@ -1,0 +1,838 @@
+=== บท: ทำซ้ำด้วยลูป
+งานซ้ำ ๆ คือสิ่งที่คอมพิวเตอร์เก่งที่สุด
+
+## for แบบนับ
+```js
+for (let i = 1; i <= 5; i++) {
+  console.log("รอบที่", i);
+}
+```
+
+ใน `( )` มี 3 ส่วนคั่นด้วย `;`
+
+1. เริ่มต้น `let i = 1` ทำครั้งเดียว
+2. เงื่อนไข `i <= 5` จริงจึงทำรอบต่อไป
+3. หลังจบแต่ละรอบ `i++` เพิ่มทีละหนึ่ง
+
+ถอยหลังหรือข้ามก็ได้
+
+```js
+for (let i = 10; i > 0; i -= 3) {
+  console.log(i);
+}
+```
+
+## สะสมค่า
+รูปแบบที่ใช้ตลอด: สร้างตัวแปรก่อนลูป แล้วเพิ่มในลูป
+
+```js
+let sum = 0;
+for (let i = 1; i <= 100; i++) {
+  sum += i;
+}
+console.log("1 ถึง 100 รวม", sum);
+```
+
+## for...of วนของในรายการ
+อยากได้ของทีละชิ้น ไม่สนเลขตำแหน่ง ใช้แบบนี้สั้นและพลาดยากกว่า
+
+```js
+const menu = ["ลาเต้", "ชาไทย", "โกโก้"];
+for (const item of menu) {
+  console.log("-", item);
+}
+for (const letter of "abc") {
+  console.log(letter);
+}
+```
+
+ต้องการเลขตำแหน่งด้วยใช้ `entries()`
+
+```js
+const queue = ["มะลิ", "ต้น"];
+for (const [i, name] of queue.entries()) {
+  console.log(i + 1, name);
+}
+```
+
+> มี `for...in` ด้วย แต่ใช้กับชื่อข้อมูลของ object ไม่ใช่รายการ ใช้ผิดจะได้เลขตำแหน่งที่เป็นข้อความ
+
+## while
+ใช้เมื่อไม่รู้ล่วงหน้าว่ากี่รอบ
+
+```js
+let money = 1000;
+let years = 0;
+while (money < 2000) {
+  money *= 1.05;
+  years++;
+}
+console.log(`ดอกเบี้ย 5% ใช้ ${years} ปีเงินจึงเพิ่มเป็นเท่าตัว`);
+```
+
+ในลูปต้องมีอะไรที่ทำให้เงื่อนไขเป็นเท็จในที่สุด ไม่อย่างนั้นลูปจะไม่จบ (หน้านี้หยุดให้หลัง 10 วินาที)
+
+## หยุดและข้าม
+```js
+for (let n = 1; n <= 10; n++) {
+  if (n % 2 === 0) continue;
+  if (n > 7) break;
+  console.log(n);
+}
+```
+
+- `continue` ข้ามไปรอบถัดไป
+- `break` ออกจากลูปเลย
+
+## ลูปซ้อนลูป
+```js
+for (let row = 1; row <= 3; row++) {
+  let line = "";
+  for (let star = 1; star <= row; star++) {
+    line += "*";
+  }
+  console.log(line);
+}
+```
+
+ลูปในทำครบทุกรอบก่อน ลูปนอกจึงขยับหนึ่งครั้ง
+
+## จุดที่พลาดบ่อย
+- เกินหรือขาดหนึ่งรอบ ถ้าเริ่มที่ 0 และต้องการ n รอบ ใช้ `i < n`
+- วาง `let sum = 0` ไว้ **ในลูป** ค่าจะเริ่มใหม่ทุกรอบ
+- ใส่ `;` หลังวงเล็บ `for (...);` ลูปจะวนเปล่า ๆ
+
+## สรุป
+- นับรอบใช้ `for (let i = 0; i < n; i++)`
+- วนของในรายการใช้ `for (const x of list)`
+- ไม่รู้จำนวนรอบใช้ `while`
+=== ควิซ
+? `for (let i = 0; i < 4; i++)` ทำกี่รอบ
++ 4
+- 3
+- 5
+- ไม่จบ
+! i เป็น 0, 1, 2, 3
+? วนของในรายการโดยไม่สนตำแหน่ง ใช้อะไรดีที่สุด
++ `for...of`
+- `for...in`
+- `while (true)`
+- `switch`
+! `for...of` ให้ค่าทีละชิ้น ส่วน `for...in` ให้ชื่อตำแหน่ง
+? `continue` ทำอะไร
++ ข้ามไปรอบถัดไป
+- ออกจากลูป
+- เริ่มลูปใหม่ตั้งแต่ต้น
+- หยุดโปรแกรม
+! ออกจากลูปใช้ `break`
+? โค้ดนี้พิมพ์อะไร
+```
+let s = 0;
+for (let i = 1; i <= 3; i++) s += i;
+console.log(s);
+```
++ `6`
+- `3`
+- `123`
+- `0`
+! 1 + 2 + 3
+? ลูปนี้มีปัญหาอะไร
+```
+let n = 5;
+while (n > 0) {
+  console.log(n);
+}
+```
++ ไม่มีวันจบ เพราะ `n` ไม่เคยเปลี่ยน
+- ไม่ทำงานเลยสักรอบ
+- ต้องใช้ `const`
+- ไม่มีปัญหา
+! ต้องมี `n--` ในลูป
+? ลูปนอก 3 รอบ ลูปใน 4 รอบ คำสั่งในสุดทำกี่ครั้ง
++ 12
+- 7
+- 4
+- 3
+! 3 × 4
+=== โจทย์: สูตรคูณ
+พิมพ์สูตรคูณแม่ `n` ตั้งแต่ 1 ถึง 12 รูปแบบ `7 x 1 = 7` บรรทัดละข้อ
+--- start
+const n = 7;
+--- hint
+`for (let i = 1; i <= 12; i++)` แล้วพิมพ์ด้วย template literal
+--- solution
+const n = 7;
+for (let i = 1; i <= 12; i++) {
+  console.log(`${n} x ${i} = ${n * i}`);
+}
+--- check
+same(await run(), Array.from({ length: 12 }, (_, i) => `7 x ${i + 1} = ${7 * (i + 1)}`).join("\n"));
+need(/\b(for|while)\b/.test(code), "ใช้ลูป");
+=== โจทย์: รวมเฉพาะเลขที่ต้องการ
+สร้าง `sum` เป็นผลรวมของเลขตั้งแต่ 1 ถึง 50 ที่หารด้วย 3 **หรือ** 5 ลงตัว
+--- start
+let sum = 0;
+console.log(sum);
+--- hint
+ในลูปเช็ก `i % 3 === 0 || i % 5 === 0` แล้วค่อยบวก
+--- solution
+let sum = 0;
+for (let i = 1; i <= 50; i++) {
+  if (i % 3 === 0 || i % 5 === 0) sum += i;
+}
+console.log(sum);
+--- check
+await run();
+await eq("sum", 593);
+need(/\b(for|while)\b/.test(code), "คำนวณด้วยลูป");
+=== โจทย์: หาคำที่ยาวที่สุด
+จาก `words` หาคำที่ยาวที่สุดเก็บใน `longest` ถ้ายาวเท่ากันเอาคำที่มาก่อน
+--- start
+const words = ["ant", "elephant", "cat", "crocodile", "dog"];
+let longest = "";
+console.log(longest);
+--- hint
+วนทีละคำ ถ้า `word.length > longest.length` ให้เก็บคำนั้นแทน
+--- solution
+const words = ["ant", "elephant", "cat", "crocodile", "dog"];
+let longest = "";
+for (const word of words) {
+  if (word.length > longest.length) longest = word;
+}
+console.log(longest);
+--- check
+await run();
+await eq("longest", "crocodile");
+const other = new Function("console", code.replace(/\[[^\]]*\]/, '["aa", "bbbb", "cccc", "d"]') + "\n;return longest")({ log() {} });
+need(other === "bbbb", `กับรายการ aa, bbbb, cccc, d ควรได้ bbbb แต่ได้ ${other}`);
+=== บท: ฟังก์ชัน
+ฟังก์ชันคือการตั้งชื่อให้ชุดคำสั่ง เรียกใช้ซ้ำได้โดยไม่ต้องเขียนใหม่ เป็นหน่วยพื้นฐานของทุกโปรแกรม
+
+## ประกาศและเรียกใช้
+```js
+function greet(name) {
+  return `สวัสดีคุณ${name}`;
+}
+console.log(greet("มะลิ"));
+console.log(greet("ต้น"));
+```
+
+- `name` คือ **พารามิเตอร์** ช่องรับค่า
+- `"มะลิ"` คือ **อาร์กิวเมนต์** ค่าที่ส่งเข้าไป
+- `return` ส่งผลกลับและจบฟังก์ชันทันที
+
+## return ไม่ใช่ console.log
+`console.log` แค่แสดงให้เห็น เอาไปคำนวณต่อไม่ได้
+
+```js
+function addAndShow(a, b) {
+  console.log(a + b);
+}
+function add(a, b) {
+  return a + b;
+}
+const x = addAndShow(2, 3);
+const y = add(2, 3);
+console.log(x, y, y * 10);
+```
+
+ฟังก์ชันที่ไม่มี `return` จะคืน `undefined`
+
+## arrow function
+วิธีเขียนแบบสั้น ใช้บ่อยมากในโค้ดปัจจุบัน
+
+```js
+const double = (n) => n * 2;
+const area = (w, h) => w * h;
+const describe = (n) => {
+  const kind = n % 2 === 0 ? "คู่" : "คี่";
+  return `${n} เป็นเลข${kind}`;
+};
+console.log(double(5), area(3, 4), describe(7));
+```
+
+- มีคำสั่งเดียวไม่ต้องใส่ `{ }` และคืนค่าให้เองโดยไม่ต้องเขียน `return`
+- ใส่ `{ }` เมื่อไรต้องเขียน `return` เอง ลืมบ่อยมาก
+
+```js
+const broken = (n) => { n * 2; };
+console.log(broken(5));
+```
+
+## ค่าเริ่มต้นของพารามิเตอร์
+```js
+function price(amount, vat = 7) {
+  return amount + (amount * vat) / 100;
+}
+console.log(price(100), price(100, 10));
+```
+
+## รับกี่ค่าก็ได้
+`...` รวมค่าที่เหลือเป็นรายการ
+
+```js
+function total(...numbers) {
+  let sum = 0;
+  for (const n of numbers) sum += n;
+  return sum;
+}
+console.log(total(1, 2, 3), total());
+```
+
+## ออกก่อนเมื่อเงื่อนไขไม่ครบ
+แทนที่จะซ้อน `if` หลายชั้น ให้จัดการกรณีพิเศษแล้ว `return` ก่อน เรื่องหลักจะอ่านง่าย
+
+```js
+function discount(member, total) {
+  if (!member) return 0;
+  if (total < 100) return 0;
+  return total * 0.1;
+}
+console.log(discount(false, 500), discount(true, 50), discount(true, 500));
+```
+
+## ฟังก์ชันเป็นค่า ส่งต่อได้
+ฟังก์ชันส่งให้ฟังก์ชันอื่นได้ เรียกว่า **callback** ความคิดนี้จะเจอทุกบทต่อจากนี้
+
+```js
+function repeat(times, action) {
+  for (let i = 1; i <= times; i++) action(i);
+}
+repeat(3, (n) => console.log("ครั้งที่", n));
+```
+
+สังเกตว่าส่ง `action` ไปโดย **ไม่ใส่วงเล็บ** ใส่วงเล็บคือเรียกทันที
+
+## ฟังก์ชันที่ดี
+- ทำอย่างเดียว ชื่อเป็นคำกริยา เช่น `calculateTotal`, `isAdult`
+- รับสิ่งที่ต้องใช้ทางพารามิเตอร์ คืนผลด้วย `return` ไม่แอบแก้ตัวแปรข้างนอก
+- แบบนี้ทดสอบง่าย เพราะใส่ค่าเดิมได้ผลเดิมเสมอ
+
+## สรุป
+- `function ชื่อ(พารามิเตอร์) { return ผล; }`
+- arrow สั้น: `(n) => n * 2` ถ้ามี `{ }` ต้อง `return`
+- ส่งฟังก์ชันเป็นค่าได้ โดยไม่ใส่วงเล็บ
+=== ควิซ
+? ฟังก์ชันไม่มี `return` คืนอะไร
++ `undefined`
+- `0`
+- `null`
+- ค่าสุดท้ายที่คำนวณ
+! ไม่ได้ส่งอะไรกลับ จึงเป็น `undefined`
+? `const f = (n) => { n + 1 };` แล้ว `f(4)` ได้อะไร
++ `undefined`
+- `5`
+- `4`
+- เกิด error
+! มี `{ }` แล้วต้องเขียน `return` เอง
+? `function hi(name = "เพื่อน")` เรียก `hi()` แล้ว `name` เป็นอะไร
++ `"เพื่อน"`
+- `undefined`
+- `""`
+- เกิด error
+! ไม่ส่งค่ามาจึงใช้ค่าเริ่มต้น
+? ส่งฟังก์ชัน `save` เป็น callback ให้ `run` เขียนอย่างไร
++ `run(save)`
+- `run(save())`
+- `run("save")`
+- `run = save`
+! `save()` คือเรียกทันทีแล้วส่งผลลัพธ์ไปแทน
+? คำสั่งที่อยู่หลัง `return` ในบล็อกเดียวกัน จะเกิดอะไร
++ ไม่ถูกทำ
+- ทำหลังจากคืนค่า
+- ทำก่อนคืนค่า
+- เกิด error
+! `return` จบฟังก์ชันทันที
+? ข้อใดเป็นฟังก์ชันที่ทดสอบง่ายที่สุด
++ รับค่าทางพารามิเตอร์ แล้วคืนผลด้วย `return`
+- อ่านตัวแปรข้างนอก แล้วพิมพ์ผล
+- แก้ตัวแปรข้างนอก
+- ไม่มีพารามิเตอร์และไม่คืนค่า
+! ใส่ค่าเดิมได้ผลเดิม จึงตรวจได้ตรงไปตรงมา
+=== โจทย์: แปลงอุณหภูมิ
+เขียนฟังก์ชัน `toFahrenheit(c)` คืนค่าองศาฟาเรนไฮต์ สูตรคือ `c * 9 / 5 + 32`
+--- start
+function toFahrenheit(c) {
+  console.log(c * 9 / 5 + 32);
+}
+toFahrenheit(100);
+--- hint
+เปลี่ยน `console.log` เป็น `return`
+--- solution
+function toFahrenheit(c) {
+  return c * 9 / 5 + 32;
+}
+console.log(toFahrenheit(100));
+--- check
+await run();
+await eq("toFahrenheit(100)", 212);
+await eq("toFahrenheit(0)", 32);
+await eq("toFahrenheit(-40)", -40);
+=== โจทย์: ตรวจรหัสผ่าน
+เขียน `checkPassword(password)` คืนข้อความ
+
+- สั้นกว่า 8 ตัว คืน `สั้นเกินไป`
+- มีคำว่า `1234` อยู่ คืน `เดาง่าย`
+- นอกนั้นคืน `ใช้ได้`
+
+ตรวจความยาวก่อน
+--- start
+function checkPassword(password) {
+
+}
+--- hint
+ใช้การออกก่อน: `if (password.length < 8) return "สั้นเกินไป";`
+--- solution
+function checkPassword(password) {
+  if (password.length < 8) return "สั้นเกินไป";
+  if (password.includes("1234")) return "เดาง่าย";
+  return "ใช้ได้";
+}
+console.log(checkPassword("malicafe99"));
+--- check
+await run();
+await eq('checkPassword("abc")', "สั้นเกินไป");
+await eq('checkPassword("1234")', "สั้นเกินไป");
+await eq('checkPassword("mali1234")', "เดาง่าย");
+await eq('checkPassword("malicafe")', "ใช้ได้");
+=== โจทย์: ทำซ้ำจนครบ
+เขียน arrow function ชื่อ `applyTimes` รับ `(fn, times, start)` แล้วเรียก `fn` กับค่า `start` ซ้ำ `times` ครั้ง โดยเอาผลรอบก่อนเป็นค่าของรอบต่อไป
+
+เช่น `applyTimes(n => n * 2, 3, 5)` ได้ `40`
+--- start
+const applyTimes = (fn, times, start) => {
+
+};
+--- hint
+เก็บค่าไว้ใน `let value = start` แล้ววน `times` รอบ แต่ละรอบ `value = fn(value)` สุดท้าย `return value`
+--- solution
+const applyTimes = (fn, times, start) => {
+  let value = start;
+  for (let i = 0; i < times; i++) value = fn(value);
+  return value;
+};
+console.log(applyTimes((n) => n * 2, 3, 5));
+--- check
+await run();
+await eq("applyTimes(n => n * 2, 3, 5)", 40);
+await eq("applyTimes(n => n + 1, 0, 9)", 9);
+await eq('applyTimes(s => s + "!", 3, "ว้าว")', "ว้าว!!!");
+=== บท: รายการข้อมูลด้วย array
+array เก็บของหลายชิ้นเรียงกันในตัวแปรเดียว
+
+## สร้างและหยิบใช้
+```js
+const menu = ["ลาเต้", "ชาไทย", "โกโก้"];
+console.log(menu.length);
+console.log(menu[0], menu.at(-1));
+console.log(menu[10]);
+menu[1] = "ชาเขียว";
+console.log(menu);
+```
+
+- ตำแหน่งแรกคือ 0
+- ขอตำแหน่งที่ไม่มี ได้ `undefined` ไม่เกิด error
+- `const` ห้ามเปลี่ยนว่าตัวแปร **ชี้ไปที่ไหน** แต่ของข้างใน array แก้ได้
+
+## เพิ่มและลบ
+```js
+const queue = ["ก", "ข"];
+queue.push("ค");
+console.log(queue);
+const last = queue.pop();
+console.log(last, queue);
+queue.unshift("ใหม่");
+const first = queue.shift();
+console.log(first, queue);
+```
+
+- `push` / `pop` ทำที่ท้าย
+- `unshift` / `shift` ทำที่หัว
+
+## ค้นหา
+```js
+const names = ["มะลิ", "ต้น", "ฟ้า"];
+console.log(names.includes("ต้น"));
+console.log(names.indexOf("ฟ้า"), names.indexOf("เก่ง"));
+const prices = [45, 120, 80, 200];
+console.log(prices.find((p) => p > 100));
+console.log(prices.findIndex((p) => p > 100));
+console.log(prices.some((p) => p > 150), prices.every((p) => p > 50));
+```
+
+- `find` คืน **ตัวแรก** ที่ฟังก์ชันตอบว่าจริง ไม่เจอได้ `undefined`
+- `some` มีอย่างน้อยหนึ่ง `every` ทุกตัว
+
+## ตัดและแทรก
+```js
+const list = ["a", "b", "c", "d", "e"];
+console.log(list.slice(1, 3));
+console.log(list);
+const removed = list.splice(1, 2, "X");
+console.log(removed, list);
+```
+
+- `slice(เริ่ม, จบ)` **คัดลอก** บางส่วน ไม่แก้ของเดิม
+- `splice(เริ่ม, จำนวน, ...ของใหม่)` **แก้ของเดิม** ลบและแทรก
+
+ชื่อคล้ายกันแต่คนละเรื่อง จำว่า splice มี p เหมือน "แปะ"
+
+## รวมและคัดลอก
+`...` กระจายของออกมา
+
+```js
+const hot = ["ลาเต้", "มอคค่า"];
+const cold = ["ชาไทย"];
+const all = [...hot, ...cold, "น้ำเปล่า"];
+console.log(all);
+const copy = [...all];
+copy.push("โซดา");
+console.log(all.length, copy.length);
+```
+
+ถ้าเขียน `const copy = all` จะไม่ได้คัดลอก ทั้งสองชื่อคือ array ตัวเดียวกัน (เรียนละเอียดบทที่ 11)
+
+## รายการซ้อนรายการ
+```js
+const seats = [
+  ["ก1", "ก2"],
+  ["ข1", "ข2"],
+];
+console.log(seats[1][0]);
+for (const row of seats) console.log(row.join(" "));
+```
+
+## ใช้คู่กับข้อความ
+```js
+console.log("c,a,b".split(",").reverse().join("-"));
+console.log(Array.from({ length: 5 }, (_, i) => i * 10));
+```
+
+`Array.from` สร้างรายการจากจำนวนที่ต้องการ `_` คือชื่อที่คนใช้บอกว่า "ตัวนี้ไม่ได้ใช้"
+
+## เทียบ array
+```js
+console.log([1, 2] === [1, 2]);
+```
+
+ได้ `false` เพราะเป็นคนละ array ถึงข้างในเหมือนกัน ต้องเทียบทีละตัว
+
+## สรุป
+- `push/pop` ท้าย `shift/unshift` หัว
+- `find`, `includes`, `some`, `every` สำหรับค้นหา
+- `slice` คัดลอก `splice` แก้ของเดิม และ `[...a]` คัดลอกทั้งหมด
+=== ควิซ
+? `const a = [1, 2]; a.push(3);` เกิดอะไร
++ `a` เป็น `[1, 2, 3]`
+- เกิด error เพราะเป็น `const`
+- `a` เหมือนเดิม
+- ได้ array ใหม่
+! `const` ห้ามให้ค่าใหม่ แต่แก้ของข้างในได้
+? `[10, 20, 30][3]` ได้อะไร
++ `undefined`
+- `30`
+- `null`
+- เกิด error
+! ตำแหน่งสุดท้ายคือ 2
+? คำสั่งใดไม่แก้ array เดิม
++ `slice`
+- `splice`
+- `push`
+- `shift`
+! `slice` คืนสำเนาบางส่วน
+? `[5, 8, 12].find(n => n > 6)` ได้อะไร
++ `8`
+- `[8, 12]`
+- `1`
+- `true`
+! คืนตัวแรกที่ตรงเงื่อนไข ถ้าอยากได้ทุกตัวใช้ `filter`
+? คัดลอก array แบบใดถูก
++ `const b = [...a]`
+- `const b = a`
+- `const b = a.push()`
+- `const b === a`
+! `const b = a` คือชื่อที่สองของตัวเดิม
+? `[1, 2] === [1, 2]` ได้อะไร
++ `false`
+- `true`
+- เกิด error
+- `undefined`
+! เป็น array คนละตัว `===` เทียบว่าเป็นตัวเดียวกันไหม
+=== โจทย์: จัดคิว
+เริ่มจาก `queue` แล้วทำตามลำดับ
+
+1. `"เก่ง"` มาต่อท้าย
+2. คนแรกออกจากคิว เก็บชื่อไว้ใน `served`
+3. `"แพร"` แทรกหัวคิว
+--- start
+const queue = ["มะลิ", "ต้น", "ฟ้า"];
+--- hint
+`push`, `shift`, `unshift` ตามลำดับ
+--- solution
+const queue = ["มะลิ", "ต้น", "ฟ้า"];
+queue.push("เก่ง");
+const served = queue.shift();
+queue.unshift("แพร");
+console.log(served, queue);
+--- check
+await run();
+await eq("served", "มะลิ");
+await eq("queue", ["แพร", "ต้น", "ฟ้า", "เก่ง"]);
+=== โจทย์: ลบโดยไม่แก้ของเดิม
+เขียน `without(list, index)` คืน array **ใหม่** ที่ไม่มีตัวที่ตำแหน่ง `index` โดย `list` ต้องเหมือนเดิม
+--- start
+function without(list, index) {
+  list.splice(index, 1);
+  return list;
+}
+--- hint
+ต่อสองส่วน: `[...list.slice(0, index), ...list.slice(index + 1)]`
+--- solution
+function without(list, index) {
+  return [...list.slice(0, index), ...list.slice(index + 1)];
+}
+console.log(without(["a", "b", "c"], 1));
+--- check
+await run();
+await eq('without(["a", "b", "c"], 1)', ["a", "c"]);
+await eq('without(["a", "b", "c"], 0)', ["b", "c"]);
+await eq('without(["a"], 0)', []);
+await eq('(() => { const l = [1, 2, 3]; without(l, 1); return l; })()', [1, 2, 3]);
+=== โจทย์: กลุ่มละกี่คน
+เขียน `chunk(list, size)` แบ่งรายการเป็นกลุ่มละ `size` ตัว กลุ่มสุดท้ายอาจไม่เต็ม เช่น `chunk([1,2,3,4,5], 2)` ได้ `[[1,2],[3,4],[5]]`
+--- start
+function chunk(list, size) {
+  const groups = [];
+
+  return groups;
+}
+--- hint
+วน `i` ทีละ `size` แล้ว `groups.push(list.slice(i, i + size))`
+--- solution
+function chunk(list, size) {
+  const groups = [];
+  for (let i = 0; i < list.length; i += size) {
+    groups.push(list.slice(i, i + size));
+  }
+  return groups;
+}
+console.log(chunk([1, 2, 3, 4, 5], 2));
+--- check
+await run();
+await eq("chunk([1, 2, 3, 4, 5], 2)", [[1, 2], [3, 4], [5]]);
+await eq("chunk([1, 2, 3], 3)", [[1, 2, 3]]);
+await eq("chunk([], 2)", []);
+=== บท: แปลงรายการด้วย map, filter, reduce และ sort
+งานจริงส่วนใหญ่คือ "มีรายการหนึ่ง อยากได้อีกรายการ" คำสั่งในบทนี้ทำได้ในบรรทัดเดียว และเป็นหัวใจของ React
+
+## map: แปลงทุกตัว
+รับฟังก์ชัน เรียกกับทุกตัว แล้วรวมผลเป็น array ใหม่ยาวเท่าเดิม
+
+```js
+const prices = [100, 250, 80];
+const withVat = prices.map((p) => p * 1.07);
+const labels = prices.map((p, i) => `${i + 1}) ${p} บาท`);
+console.log(withVat);
+console.log(labels);
+console.log(prices);
+```
+
+ของเดิมไม่เปลี่ยน ตัวที่สองของ callback คือตำแหน่ง
+
+## filter: คัดเฉพาะที่ต้องการ
+เก็บตัวที่ฟังก์ชันตอบว่าจริง
+
+```js
+const scores = [45, 80, 62, 30, 91];
+console.log(scores.filter((s) => s >= 50));
+console.log(scores.filter((s) => s < 50).length);
+```
+
+## reduce: ยุบเหลือค่าเดียว
+ถือค่าสะสมไปเรื่อย ๆ
+
+```js
+const cart = [120, 80, 45];
+const total = cart.reduce((sum, price) => sum + price, 0);
+console.log(total);
+```
+
+- `sum` คือค่าสะสมจากรอบก่อน `price` คือตัวปัจจุบัน
+- `0` ท้ายสุดคือค่าเริ่มต้น **ใส่เสมอ** ไม่อย่างนั้นรายการว่างจะเกิด error
+
+| รอบ | sum | price | ผล |
+| --- | --- | --- | --- |
+| 1 | 0 | 120 | 120 |
+| 2 | 120 | 80 | 200 |
+| 3 | 200 | 45 | 245 |
+
+## ต่อกันเป็นสาย
+```js
+const orders = [
+  { item: "ลาเต้", price: 65, qty: 2 },
+  { item: "คุกกี้", price: 40, qty: 0 },
+  { item: "ชาไทย", price: 55, qty: 3 },
+];
+const sum = orders
+  .filter((o) => o.qty > 0)
+  .map((o) => o.price * o.qty)
+  .reduce((a, b) => a + b, 0);
+console.log("ยอดรวม", sum);
+```
+
+อ่านได้เหมือนประโยค: คัดที่มีของ คิดเงินแต่ละรายการ แล้วรวม
+
+## sort: กับดักตัวเลข
+ถ้าไม่บอกวิธีเทียบ `sort` จะเรียง **แบบข้อความ**
+
+```js
+const nums = [10, 9, 100, 1];
+console.log([...nums].sort());
+console.log([...nums].sort((a, b) => a - b));
+console.log([...nums].sort((a, b) => b - a));
+```
+
+ฟังก์ชันเทียบคืนเลขลบเมื่อ `a` ควรมาก่อน เลขบวกเมื่อ `b` ควรมาก่อน
+
+- `a - b` น้อยไปมาก
+- `b - a` มากไปน้อย
+
+`sort` **แก้ array เดิม** จึงคัดลอกก่อน หรือใช้ `toSorted()` ที่คืนตัวใหม่ (เบราว์เซอร์ตั้งแต่ปี 2023)
+
+```js
+const people = [{ name: "ต้น", age: 31 }, { name: "ฟ้า", age: 24 }];
+console.log(people.toSorted((a, b) => a.age - b.age).map((p) => p.name));
+const thai = ["มะลิ", "กานต์", "เก่ง", "ฟ้า"];
+console.log(thai.toSorted((a, b) => a.localeCompare(b, "th")));
+```
+
+เรียงภาษาไทยให้ถูกตามพจนานุกรมใช้ `localeCompare(b, "th")`
+
+## forEach
+ทำบางอย่างกับทุกตัว ไม่คืนอะไร
+
+```js
+["ก", "ข"].forEach((x) => console.log(x));
+```
+
+ใช้ `for...of` แทนก็ได้ และหยุดกลางทางด้วย `break` ได้ด้วย
+
+## เลือกตัวไหน
+- อยากได้รายการยาวเท่าเดิมแต่หน้าตาใหม่: `map`
+- อยากได้รายการที่สั้นลง: `filter`
+- อยากได้ตัวเดียว: `find`
+- อยากได้ค่าสรุป: `reduce`
+
+## สรุป
+- `map`, `filter`, `reduce` ไม่แก้ของเดิม
+- `sort` แก้ของเดิม และต้องใส่ `(a, b) => a - b` กับตัวเลข
+- `reduce` ใส่ค่าเริ่มต้นเสมอ
+=== ควิซ
+? `[1, 2, 3].map(n => n * n)` ได้อะไร
++ `[1, 4, 9]`
+- `[1, 2, 3]`
+- `14`
+- `[2, 4, 6]`
+! ทุกตัวคูณตัวเอง
+? อยากได้เฉพาะสินค้าที่ราคาเกิน 100 ใช้อะไร
++ `filter`
+- `map`
+- `reduce`
+- `forEach`
+! `filter` คัด `map` แปลง
+? `[5, 40, 100].sort()` ได้อะไร
++ `[100, 40, 5]`
+- `[5, 40, 100]`
+- `[40, 5, 100]`
+- เกิด error
+! เรียงแบบข้อความ "1" มาก่อน "4" มาก่อน "5"
+? `0` ใน `list.reduce((a, b) => a + b, 0)` คืออะไร
++ ค่าเริ่มต้นของตัวสะสม
+- ตำแหน่งที่เริ่ม
+- จำนวนรอบ
+- ค่าที่จะข้าม
+! ถ้าไม่ใส่แล้วรายการว่าง จะเกิด `TypeError`
+? `[1, 2, 3, 4].filter(n => n % 2 === 0).map(n => n * 10)` ได้อะไร
++ `[20, 40]`
+- `[10, 20, 30, 40]`
+- `[2, 4]`
+- `60`
+! คัดเลขคู่ก่อน แล้วคูณ 10
+? คำสั่งใดแก้ array เดิม
++ `sort`
+- `map`
+- `filter`
+- `toSorted`
+! จึงควรคัดลอกก่อนด้วย `[...list]`
+=== โจทย์: ชื่อสินค้าที่ยังมีของ
+จาก `products` สร้าง `names` เป็นชื่อสินค้าที่ `stock` มากกว่า 0 เรียงตามลำดับเดิม
+--- start
+const products = [
+  { name: "ลาเต้", stock: 5 },
+  { name: "ชาไทย", stock: 0 },
+  { name: "โกโก้", stock: 2 },
+];
+const names = [];
+console.log(names);
+--- hint
+`products.filter(...).map(...)`
+--- solution
+const products = [
+  { name: "ลาเต้", stock: 5 },
+  { name: "ชาไทย", stock: 0 },
+  { name: "โกโก้", stock: 2 },
+];
+const names = products.filter((p) => p.stock > 0).map((p) => p.name);
+console.log(names);
+--- check
+await run();
+await eq("names", ["ลาเต้", "โกโก้"]);
+need(/\.filter\(/.test(code) && /\.map\(/.test(code), "ใช้ filter และ map");
+=== โจทย์: สรุปคะแนน
+เขียน `summary(scores)` คืน object `{ average, max, passed }`
+
+- `average` ค่าเฉลี่ย
+- `max` คะแนนสูงสุด
+- `passed` จำนวนคนที่ได้ตั้งแต่ 50
+
+รายการว่างให้คืน `{ average: 0, max: 0, passed: 0 }`
+--- start
+function summary(scores) {
+  return { average: 0, max: 0, passed: 0 };
+}
+--- hint
+จัดการรายการว่างก่อน แล้วใช้ `reduce` หาผลรวม `Math.max(...scores)` และ `filter(...).length`
+--- solution
+function summary(scores) {
+  if (scores.length === 0) return { average: 0, max: 0, passed: 0 };
+  return {
+    average: scores.reduce((a, b) => a + b, 0) / scores.length,
+    max: Math.max(...scores),
+    passed: scores.filter((s) => s >= 50).length,
+  };
+}
+console.log(summary([40, 60, 80]));
+--- check
+await run();
+await eq("summary([40, 60, 80])", { average: 60, max: 80, passed: 2 });
+await eq("summary([50])", { average: 50, max: 50, passed: 1 });
+await eq("summary([])", { average: 0, max: 0, passed: 0 });
+=== โจทย์: สินค้าขายดี 3 อันดับ
+เขียน `top3(items)` รับรายการ `{ name, sold }` คืนชื่อ 3 อันดับที่ขายมากที่สุด เรียงจากมากไปน้อย และ **ห้ามแก้ `items` เดิม**
+--- start
+function top3(items) {
+  return items.sort().slice(0, 3);
+}
+--- hint
+คัดลอกก่อนด้วย `[...items]` แล้ว `sort((a, b) => b.sold - a.sold)` ตามด้วย `slice` และ `map`
+--- solution
+function top3(items) {
+  return [...items].sort((a, b) => b.sold - a.sold).slice(0, 3).map((i) => i.name);
+}
+console.log(top3([{ name: "a", sold: 9 }, { name: "b", sold: 100 }]));
+--- check
+await run();
+const list = '[{ name: "ก", sold: 9 }, { name: "ข", sold: 100 }, { name: "ค", sold: 25 }, { name: "ง", sold: 40 }]';
+await eq(`top3(${list})`, ["ข", "ง", "ค"]);
+await eq('top3([{ name: "x", sold: 1 }])', ["x"]);
+await eq(`(() => { const l = ${list}; top3(l); return l.map(i => i.name).join(""); })()`, "กขคง");

@@ -1,0 +1,1486 @@
+=== บท: เซิร์ฟเวอร์ตัวแรก
+เซิร์ฟเวอร์คือโปรแกรมที่รอรับ **คำขอ** (request) แล้วส่ง **คำตอบ** (response) บทนี้ใช้ของที่มากับ Node เพื่อเห็นว่าข้างใต้ทำงานอย่างไร
+
+## เปิดเซิร์ฟเวอร์
+```node
+import { createServer } from "node:http";
+
+const server = createServer((req, res) => {
+  console.log(req.method, req.url);
+  res.end("สวัสดีจากเซิร์ฟเวอร์");
+});
+server.listen(3000, () => console.log("เปิดที่ http://localhost:3000"));
+
+const response = await fetch("http://localhost:3000/hello");
+console.log(response.status, await response.text());
+```
+
+- ฟังก์ชันใน `createServer` ถูกเรียก **ทุกคำขอ**
+- `req` คือสิ่งที่ผู้ใช้ส่งมา `res` คือสิ่งที่เราจะตอบ
+- `listen(3000)` เปิดประตูหมายเลข 3000
+
+> ในหน้านี้ตัวอย่างเรียก `fetch` หาเซิร์ฟเวอร์ตัวเองเพื่อให้เห็นผล บนเครื่องจริงแค่เปิดเบราว์เซอร์ไปที่ที่อยู่นั้น และกด Ctrl+C เพื่อปิด
+
+## ตอบเป็น JSON
+```node
+import { createServer } from "node:http";
+
+const menu = [{ id: 1, name: "ลาเต้", price: 65 }];
+createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(menu));
+}).listen(3000);
+
+const r = await fetch("http://localhost:3000/");
+console.log(r.headers.get("content-type"));
+console.log(await r.json());
+```
+
+`Content-Type` บอกว่าเนื้อหาเป็นอะไร ใส่ `charset=utf-8` ไม่อย่างนั้นภาษาไทยอาจเพี้ยน
+
+## แยกเส้นทาง
+```node
+import { createServer } from "node:http";
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(data));
+}
+createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && url.pathname === "/hello") {
+    return send(res, 200, { message: `สวัสดี ${url.searchParams.get("name") ?? "เพื่อน"}` });
+  }
+  send(res, 404, { error: "ไม่พบหน้านี้" });
+}).listen(3000);
+
+for (const path of ["/hello", "/hello?name=mali", "/secret"]) {
+  const r = await fetch(`http://localhost:3000${path}`);
+  console.log(r.status, await r.json());
+}
+```
+
+- `req.url` มีทั้งเส้นทางและส่วนหลัง `?` จึงใช้ `new URL` แยก
+- ไม่ตรงอะไรเลยต้องตอบ `404`
+
+## ทุกทางต้องจบด้วยคำตอบ
+ลืมเรียก `res.end` เบราว์เซอร์จะหมุนรอไปเรื่อย ๆ และตอบ **สองครั้ง** ก็พัง สังเกตว่าข้างบนใส่ `return` หน้า `send` เพื่อไม่ให้ไหลลงไปตอบซ้ำ
+
+```node error
+import { createServer } from "node:http";
+
+createServer((req, res) => {
+  res.end("ครั้งแรก");
+  res.writeHead(404);
+}).listen(3000);
+await fetch("http://localhost:3000/");
+```
+
+## อ่านข้อมูลที่ส่งมา
+เนื้อหามาเป็นชิ้น ๆ ต้องรวมก่อน
+
+```node
+import { createServer } from "node:http";
+
+createServer(async (req, res) => {
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  const data = JSON.parse(body);
+  res.end(`ได้รับ ${data.item}`);
+}).listen(3000);
+
+const r = await fetch("http://localhost:3000/", { method: "POST", body: JSON.stringify({ item: "tea" }) });
+console.log(await r.text());
+```
+
+ทำเองทุกอย่างแบบนี้เริ่มเหนื่อย บทต่อไป Express จะช่วย
+
+## สรุป
+- `createServer((req, res) => ...)` แล้ว `listen(พอร์ต)`
+- อ่าน `req.method`, `req.url` ตอบด้วย `writeHead` และ `end`
+- ทุกคำขอต้องได้คำตอบ **หนึ่งครั้ง**
+=== ควิซ
+? ลืมเรียก `res.end()` แล้วผู้ใช้เห็นอะไร
++ หน้าหมุนรอไปเรื่อย ๆ
+- หน้าว่างทันที
+- 404
+- 500
+! เซิร์ฟเวอร์ยังไม่เคยบอกว่าตอบเสร็จ
+? `req.url` ของ `http://localhost:3000/menu?page=2` คืออะไร
++ `/menu?page=2`
+- `/menu`
+- `http://localhost:3000/menu`
+- `page=2`
+! ใช้ `new URL(req.url, "http://localhost")` แยกส่วน
+? `EADDRINUSE` ตอนเปิดเซิร์ฟเวอร์หมายถึงอะไร
++ พอร์ตนั้นมีโปรแกรมอื่นใช้อยู่
+- เขียนที่อยู่ผิด
+- อินเทอร์เน็ตหลุด
+- ไม่มีสิทธิ์อ่านไฟล์
+! มักเป็นเซิร์ฟเวอร์ตัวเดิมที่ลืมปิด
+? ตอบ JSON ควรตั้ง `Content-Type` เป็นอะไร
++ `application/json`
+- `text/html`
+- `json/text`
+- ไม่ต้องตั้ง
+! ผู้รับใช้ค่านี้ตัดสินใจว่าจะอ่านอย่างไร
+? ฟังก์ชันใน `createServer` ถูกเรียกเมื่อไร
++ ทุกครั้งที่มีคำขอ
+- ครั้งเดียวตอนเปิด
+- ทุกหนึ่งวินาที
+- ตอนปิดเซิร์ฟเวอร์
+! ตัวแปรที่ต้องจำข้ามคำขอจึงต้องอยู่ข้างนอก
+=== โจทย์: เซิร์ฟเวอร์สามเส้นทาง
+เปิดที่พอร์ต 3000 ตอบเป็นข้อความ
+
+- `/` ตอบ `home`
+- `/about` ตอบ `about us`
+- อื่น ๆ ตอบ `not found` พร้อม status 404
+--- start
+import { createServer } from "node:http";
+
+createServer((req, res) => {
+  res.end("home");
+}).listen(3000);
+--- hint
+เช็ก `req.url` ทีละกรณี แล้ว `return res.end(...)` กรณีสุดท้ายตั้ง `res.statusCode = 404`
+--- solution
+import { createServer } from "node:http";
+
+createServer((req, res) => {
+  if (req.url === "/") return res.end("home");
+  if (req.url === "/about") return res.end("about us");
+  res.statusCode = 404;
+  res.end("not found");
+}).listen(3000);
+--- check
+await run();
+for (const [path, status, body] of [["/", 200, "home"], ["/about", 200, "about us"], ["/nope", 404, "not found"]]) {
+  const r = await request("GET", path);
+  need(r.status === status && r.text === body, `${path} ควรได้ ${status} "${body}" แต่ได้ ${r.status} "${r.text}"`);
+}
+=== โจทย์: เครื่องคิดเลขบนเว็บ
+`GET /add?a=2&b=3` ตอบ JSON `{ "result": 5 }` ถ้า `a` หรือ `b` ไม่ใช่ตัวเลขหรือไม่ส่งมา ตอบ 400 กับ `{ "error": "a และ b ต้องเป็นตัวเลข" }` ตั้ง `Content-Type` เป็น JSON
+--- start
+import { createServer } from "node:http";
+
+createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  res.end();
+}).listen(3000);
+--- hint
+`url.searchParams.get("a")` ได้ `null` เมื่อไม่ส่ง และ `Number(null)` เป็น 0 จึงต้องเช็ก `null` แยก หรือใช้ `parseFloat`
+--- solution
+import { createServer } from "node:http";
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(data));
+}
+createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  const [a, b] = ["a", "b"].map((k) => Number(url.searchParams.get(k) || NaN));
+  if (Number.isNaN(a) || Number.isNaN(b)) return send(res, 400, { error: "a และ b ต้องเป็นตัวเลข" });
+  send(res, 200, { result: a + b });
+}).listen(3000);
+--- check
+await run();
+const ok = await request("GET", "/add?a=2&b=3");
+need(ok.status === 200 && equal(ok.json, { result: 5 }), `/add?a=2&b=3 ควรได้ 200 กับ { result: 5 } แต่ได้ ${ok.status} ${ok.text}`);
+need(/application\/json/.test(ok.headers["content-type"] ?? ""), "ต้องตั้ง Content-Type เป็น application/json");
+need(equal((await request("GET", "/add?a=0&b=-1.5")).json, { result: -1.5 }), "ต้องรับ 0 และเลขติดลบมีทศนิยมได้");
+for (const q of ["?a=2", "?a=x&b=3", "", "?a=&b=1"]) {
+  const r = await request("GET", "/add" + q);
+  need(r.status === 400 && r.json?.error === "a และ b ต้องเป็นตัวเลข", `/add${q} ควรได้ 400 พร้อมข้อความ แต่ได้ ${r.status} ${r.text}`);
+}
+=== โจทย์: กระดานข้อความ
+เก็บข้อความใน array
+
+- `POST /messages` รับ JSON `{ "text": "..." }` เพิ่มแล้วตอบ 201 กับข้อความที่เพิ่ม
+- `GET /messages` ตอบทุกข้อความเป็น array
+- อื่น ๆ ตอบ 404
+
+ข้อความแต่ละตัวเป็น `{ id, text }` โดย `id` เริ่มที่ 1
+--- start
+import { createServer } from "node:http";
+
+const messages = [];
+
+createServer(async (req, res) => {
+  res.statusCode = 404;
+  res.end();
+}).listen(3000);
+--- hint
+รวมเนื้อหาด้วย `for await (const chunk of req) body += chunk;` แล้ว `JSON.parse(body)`
+--- solution
+import { createServer } from "node:http";
+
+const messages = [];
+
+function send(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(data));
+}
+createServer(async (req, res) => {
+  if (req.url !== "/messages") return send(res, 404, { error: "ไม่พบ" });
+  if (req.method === "GET") return send(res, 200, messages);
+  if (req.method === "POST") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const message = { id: messages.length + 1, text: JSON.parse(body).text };
+    messages.push(message);
+    return send(res, 201, message);
+  }
+  send(res, 404, { error: "ไม่พบ" });
+}).listen(3000);
+--- check
+await run();
+let r = await request("GET", "/messages");
+need(r.status === 200 && equal(r.json, []), `เริ่มต้น GET ควรได้ [] แต่ได้ ${r.status} ${r.text}`);
+r = await request("POST", "/messages", { text: "สวัสดี" });
+need(r.status === 201 && equal(r.json, { id: 1, text: "สวัสดี" }), `POST ควรได้ 201 กับข้อความที่เพิ่ม แต่ได้ ${r.status} ${r.text}`);
+await request("POST", "/messages", { text: "ลาก่อน" });
+r = await request("GET", "/messages");
+need(equal(r.json, [{ id: 1, text: "สวัสดี" }, { id: 2, text: "ลาก่อน" }]), `GET ควรได้ 2 ข้อความ แต่ได้ ${r.text}`);
+need((await request("GET", "/x")).status === 404, "เส้นทางอื่นต้องได้ 404");
+=== บท: Express
+**Express** คือแพ็กเกจที่นิยมที่สุดสำหรับทำเซิร์ฟเวอร์ใน Node จัดการเส้นทาง อ่าน JSON และส่งคำตอบให้สั้นลงมาก
+
+ติดตั้งในเครื่องด้วย `npm install express` (หน้านี้มีให้แล้ว)
+
+## เริ่ม
+```node
+import express from "express";
+
+const app = express();
+app.get("/", (req, res) => {
+  res.send("สวัสดีจาก Express");
+});
+app.get("/menu", (req, res) => {
+  res.json([{ id: 1, name: "ลาเต้" }]);
+});
+app.listen(3000);
+
+console.log(await (await fetch("http://localhost:3000/")).text());
+console.log(await (await fetch("http://localhost:3000/menu")).json());
+```
+
+- `app.get(เส้นทาง, ฟังก์ชัน)` ตาม method: `get`, `post`, `put`, `patch`, `delete`
+- `res.json(data)` แปลงและตั้ง `Content-Type` ให้
+- ไม่ตรงเส้นทางใดเลย Express ตอบ 404 ให้เอง
+
+## ค่าในเส้นทาง
+`:id` รับอะไรก็ได้ตรงตำแหน่งนั้น อยู่ใน `req.params`
+
+```node
+import express from "express";
+
+const menu = [{ id: 1, name: "ลาเต้" }, { id: 2, name: "ชาไทย" }];
+const app = express();
+app.get("/menu/:id", (req, res) => {
+  const item = menu.find((m) => m.id === Number(req.params.id));
+  if (!item) return res.status(404).json({ error: "ไม่พบเมนู" });
+  res.json(item);
+});
+app.listen(3000);
+
+for (const id of [2, 9]) {
+  const r = await fetch(`http://localhost:3000/menu/${id}`);
+  console.log(r.status, await r.json());
+}
+```
+
+- ค่าเป็น **ข้อความ** ต้อง `Number()` ก่อนเทียบ
+- `res.status(404).json(...)` ต่อกันได้ และอย่าลืม `return`
+
+## ค่าหลัง ?
+```node
+import express from "express";
+
+const menu = [
+  { name: "ลาเต้", price: 65 }, { name: "ชาไทย", price: 55 }, { name: "โกโก้", price: 60 },
+];
+const app = express();
+app.get("/menu", (req, res) => {
+  const max = Number(req.query.max ?? Infinity);
+  res.json(menu.filter((m) => m.price <= max));
+});
+app.listen(3000);
+
+console.log(await (await fetch("http://localhost:3000/menu?max=60")).json());
+```
+
+ใช้ `params` ระบุว่า **ตัวไหน** ใช้ `query` สำหรับ **กรอง เรียง แบ่งหน้า**
+
+## รับ JSON
+ต้องเปิดใช้ `express.json()` ก่อน ไม่อย่างนั้น `req.body` จะเป็น `undefined`
+
+```node
+import express from "express";
+
+const app = express();
+app.use(express.json());
+app.post("/orders", (req, res) => {
+  const { item, qty = 1 } = req.body;
+  res.status(201).json({ id: 1, item, qty });
+});
+app.listen(3000);
+
+const r = await fetch("http://localhost:3000/orders", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ item: "latte" }),
+});
+console.log(r.status, await r.json());
+```
+
+ผู้ส่งต้องใส่ `Content-Type: application/json` ด้วย Express จึงจะอ่าน
+
+## ลำดับมีผล
+Express ไล่จากบนลงล่าง เส้นทางเฉพาะต้องมาก่อนเส้นทางที่มี `:`
+
+```node
+import express from "express";
+
+const app = express();
+app.get("/menu/new", (req, res) => res.send("เมนูใหม่"));
+app.get("/menu/:id", (req, res) => res.send(`เมนู ${req.params.id}`));
+app.listen(3000);
+console.log(await (await fetch("http://localhost:3000/menu/new")).text());
+```
+
+ถ้าสลับกัน `new` จะถูกมองเป็น `id`
+
+## ส่งไฟล์หน้าเว็บ
+ให้เซิร์ฟเวอร์ส่ง HTML, CSS, รูป ในโฟลเดอร์ `public`
+
+```
+app.use(express.static("public"));
+```
+
+## สรุป
+- `app.get("/x/:id", (req, res) => ...)`
+- `req.params` ตัวไหน `req.query` กรอง `req.body` ข้อมูลที่ส่งมา (ต้องมี `express.json()`)
+- `res.status(404).json(...)` และเส้นทางเฉพาะมาก่อน
+=== ควิซ
+? `GET /users/42` กับเส้นทาง `/users/:id` แล้ว `req.params.id` คืออะไร
++ `"42"`
+- `42`
+- `":id"`
+- `undefined`
+! เป็นข้อความ ต้องแปลงก่อนเทียบกับตัวเลข
+? `req.body` เป็น `undefined` ทั้งที่ส่ง JSON มา มักเพราะอะไร
++ ลืม `app.use(express.json())`
+- ใช้ `POST` ไม่ได้
+- ลืม `res.end()`
+- พอร์ตผิด
+! หรือผู้ส่งลืมใส่ `Content-Type`
+? แบ่งหน้าผลลัพธ์ ควรรับค่าหน้าทางใด
++ `req.query` เช่น `?page=2`
+- `req.params` เช่น `/2`
+- `req.body`
+- `req.headers`
+! params ใช้ระบุว่าเป็นข้อมูลตัวไหน
+? ประกาศ `/menu/:id` ก่อน `/menu/new` แล้วเรียก `/menu/new` ได้อะไร
++ เข้า `/menu/:id` โดย `id` เป็น `"new"`
+- เข้า `/menu/new`
+- 404
+- ทำงานทั้งสอง
+! ตัวแรกที่ตรงได้ไป
+? ตอบว่าสร้างข้อมูลสำเร็จ ใช้ status ใด
++ 201
+- 200
+- 204
+- 302
+! Created ส่วน 204 คือสำเร็จแต่ไม่มีเนื้อหา
+=== โจทย์: API เมนู
+ใช้ Express เปิดพอร์ต 3000
+
+- `GET /menu` ตอบเมนูทั้งหมด
+- `GET /menu/:id` ตอบตัวเดียว ไม่พบตอบ 404 กับ `{ "error": "ไม่พบเมนู" }`
+--- start
+import express from "express";
+
+const menu = [
+  { id: 1, name: "ลาเต้", price: 65 },
+  { id: 2, name: "ชาไทย", price: 55 },
+];
+const app = express();
+
+app.listen(3000);
+--- hint
+`menu.find((m) => m.id === Number(req.params.id))` แล้ว `return res.status(404).json(...)` ถ้าไม่เจอ
+--- solution
+import express from "express";
+
+const menu = [
+  { id: 1, name: "ลาเต้", price: 65 },
+  { id: 2, name: "ชาไทย", price: 55 },
+];
+const app = express();
+app.get("/menu", (req, res) => res.json(menu));
+app.get("/menu/:id", (req, res) => {
+  const item = menu.find((m) => m.id === Number(req.params.id));
+  if (!item) return res.status(404).json({ error: "ไม่พบเมนู" });
+  res.json(item);
+});
+
+app.listen(3000);
+--- check
+await run();
+let r = await request("GET", "/menu");
+need(r.status === 200 && r.json?.length === 2, `GET /menu ควรได้ 2 รายการ แต่ได้ ${r.status} ${r.text}`);
+r = await request("GET", "/menu/2");
+need(r.status === 200 && r.json?.name === "ชาไทย", `GET /menu/2 ควรได้ ชาไทย แต่ได้ ${r.status} ${r.text}`);
+r = await request("GET", "/menu/9");
+need(r.status === 404 && equal(r.json, { error: "ไม่พบเมนู" }), `GET /menu/9 ควรได้ 404 พร้อมข้อความ แต่ได้ ${r.status} ${r.text}`);
+=== โจทย์: ค้นหา เรียง และแบ่งหน้า
+`GET /products` รับ query
+
+- `q` กรองชื่อที่มีคำนี้
+- `sort=price` เรียงราคาน้อยไปมาก (ไม่ส่งคงลำดับเดิม)
+- `page` เริ่มที่ 1 หน้าละ 2 ชิ้น
+
+ตอบ `{ "total": จำนวนที่ตรงทั้งหมด, "items": [...] }`
+--- start
+import express from "express";
+
+const products = [
+  { name: "ชาไทย", price: 55 },
+  { name: "กาแฟ", price: 65 },
+  { name: "ชาเขียว", price: 50 },
+  { name: "โกโก้", price: 60 },
+  { name: "ชามะนาว", price: 45 },
+];
+const app = express();
+app.get("/products", (req, res) => {
+  res.json({ total: products.length, items: products });
+});
+app.listen(3000);
+--- hint
+กรองก่อน แล้วเรียงด้วย `toSorted` (ห้ามแก้ `products`) สุดท้าย `slice((page - 1) * 2, page * 2)`
+--- solution
+import express from "express";
+
+const products = [
+  { name: "ชาไทย", price: 55 },
+  { name: "กาแฟ", price: 65 },
+  { name: "ชาเขียว", price: 50 },
+  { name: "โกโก้", price: 60 },
+  { name: "ชามะนาว", price: 45 },
+];
+const app = express();
+app.get("/products", (req, res) => {
+  const { q = "", sort, page = "1" } = req.query;
+  let found = products.filter((p) => p.name.includes(q));
+  if (sort === "price") found = found.toSorted((a, b) => a.price - b.price);
+  const start = (Number(page) - 1) * 2;
+  res.json({ total: found.length, items: found.slice(start, start + 2) });
+});
+app.listen(3000);
+--- check
+await run();
+const ask = async (query, total, names) => {
+  const { json } = await request("GET", "/products" + query);
+  need(json?.total === total, `${query || "ไม่มี query"} total ควรเป็น ${total} แต่ได้ ${json?.total}`);
+  const got = (json.items ?? []).map(i => i.name).join();
+  need(got === names, `${query || "ไม่มี query"} ควรได้ "${names}" แต่ได้ "${got}"`);
+};
+await ask("", 5, "ชาไทย,กาแฟ");
+await ask("?page=3", 5, "ชามะนาว");
+await ask("?sort=price", 5, "ชามะนาว,ชาเขียว");
+await ask("?q=" + encodeURIComponent("ชา"), 3, "ชาไทย,ชาเขียว");
+await ask("?sort=price&page=2&q=" + encodeURIComponent("ชา"), 3, "ชาไทย");
+await ask("", 5, "ชาไทย,กาแฟ");
+=== โจทย์: รับคำสั่งซื้อ
+`POST /orders` รับ JSON `{ "item": "latte", "qty": 2 }`
+
+- ราคาดูจาก `PRICES` ตอบ 201 กับ `{ id, item, qty, total }` (`id` เริ่มที่ 1 เพิ่มทีละ 1)
+- ไม่ส่ง `qty` ให้เป็น 1
+- `item` ที่ไม่มีใน `PRICES` ตอบ 400 กับ `{ "error": "ไม่มีสินค้านี้" }`
+--- start
+import express from "express";
+
+const PRICES = { latte: 65, tea: 55 };
+const app = express();
+
+app.post("/orders", (req, res) => {
+  res.status(201).json(req.body);
+});
+app.listen(3000);
+--- hint
+อย่าลืม `app.use(express.json())` และเช็กด้วย `Object.hasOwn(PRICES, item)`
+--- solution
+import express from "express";
+
+const PRICES = { latte: 65, tea: 55 };
+const app = express();
+app.use(express.json());
+
+let nextId = 1;
+app.post("/orders", (req, res) => {
+  const { item, qty = 1 } = req.body;
+  if (!Object.hasOwn(PRICES, item)) return res.status(400).json({ error: "ไม่มีสินค้านี้" });
+  res.status(201).json({ id: nextId++, item, qty, total: PRICES[item] * qty });
+});
+app.listen(3000);
+--- check
+await run();
+let r = await request("POST", "/orders", { item: "latte", qty: 2 });
+need(r.status === 201 && equal(r.json, { id: 1, item: "latte", qty: 2, total: 130 }), `สั่ง latte 2 ควรได้ 201 กับ total 130 แต่ได้ ${r.status} ${r.text}`);
+r = await request("POST", "/orders", { item: "tea" });
+need(r.status === 201 && equal(r.json, { id: 2, item: "tea", qty: 1, total: 55 }), `ไม่ส่ง qty ควรเป็น 1 และ id เป็น 2 แต่ได้ ${r.status} ${r.text}`);
+r = await request("POST", "/orders", { item: "gold" });
+need(r.status === 400 && r.json?.error === "ไม่มีสินค้านี้", `สินค้าที่ไม่มีควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+=== บท: API ครบวงจรและ middleware
+## CRUD
+เกือบทุก API ทำ 4 อย่างกับข้อมูล: สร้าง อ่าน แก้ ลบ มีรูปแบบที่ใช้เหมือนกันทั่วโลก
+
+| ทำอะไร | method กับเส้นทาง | สำเร็จ |
+| --- | --- | --- |
+| ดูทั้งหมด | `GET /todos` | 200 |
+| ดูตัวเดียว | `GET /todos/:id` | 200 |
+| สร้าง | `POST /todos` | 201 |
+| แก้บางส่วน | `PATCH /todos/:id` | 200 |
+| ลบ | `DELETE /todos/:id` | 204 |
+
+เส้นทางเป็น **คำนามพหูพจน์** ส่วนการกระทำบอกด้วย method ไม่ต้องตั้ง `/deleteTodo`
+
+```node
+import express from "express";
+
+const app = express();
+app.use(express.json());
+let todos = [{ id: 1, text: "ซื้อนม", done: false }];
+
+app.get("/todos", (req, res) => res.json(todos));
+app.patch("/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const todo = todos.find((t) => t.id === id);
+  if (!todo) return res.status(404).json({ error: "ไม่พบรายการ" });
+  const { text = todo.text, done = todo.done } = req.body;
+  const updated = { ...todo, text, done };
+  todos = todos.map((t) => (t.id === id ? updated : t));
+  res.json(updated);
+});
+app.delete("/todos/:id", (req, res) => {
+  todos = todos.filter((t) => t.id !== Number(req.params.id));
+  res.status(204).end();
+});
+app.listen(3000);
+
+const call = async (method, path, body) => {
+  const r = await fetch(`http://localhost:3000${path}`, {
+    method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  console.log(method, path, r.status, await r.text());
+};
+await call("PATCH", "/todos/1", { done: true });
+await call("DELETE", "/todos/1");
+```
+
+เลือกหยิบเฉพาะ `text` กับ `done` จาก `req.body` อย่าทำ `{ ...todo, ...req.body }` ตรง ๆ เพราะคนส่ง `id` หรือข้อมูลที่ไม่ควรแก้มาทับได้
+
+## middleware
+ฟังก์ชันที่คั่นกลางก่อนถึงเส้นทางจริง รับ `next` เพื่อส่งต่อ
+
+```node
+import express from "express";
+
+const app = express();
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.path}`);
+  next();
+});
+app.get("/", (req, res) => res.send("ok"));
+app.listen(3000);
+await fetch("http://localhost:3000/");
+```
+
+- ทำงานตามลำดับที่ประกาศ
+- เรียก `next()` เพื่อไปต่อ หรือตอบเลยเพื่อหยุด ลืมทั้งสองอย่าง คำขอจะค้าง
+- `express.json()` ก็เป็น middleware
+
+ใส่เฉพาะบางเส้นทางได้
+
+```node
+import express from "express";
+
+function onlyJsonId(req, res, next) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "id ต้องเป็นจำนวนเต็ม" });
+  req.id = id;
+  next();
+}
+const app = express();
+app.get("/items/:id", onlyJsonId, (req, res) => res.json({ id: req.id }));
+app.listen(3000);
+for (const id of ["7", "abc"]) {
+  console.log(await (await fetch(`http://localhost:3000/items/${id}`)).json());
+}
+```
+
+## จัดการ error ที่เดียว
+middleware ที่มี **4 พารามิเตอร์** รับ error ทุกตัวที่หลุดมา ต้องอยู่ท้ายสุด
+
+```node
+import express from "express";
+
+const app = express();
+app.get("/boom", async () => {
+  throw new Error("ต่อฐานข้อมูลไม่ได้");
+});
+app.use((err, req, res, next) => {
+  console.error("บันทึกไว้ดูเอง:", err.message);
+  res.status(500).json({ error: "ระบบขัดข้อง กรุณาลองใหม่" });
+});
+app.listen(3000);
+const r = await fetch("http://localhost:3000/boom");
+console.log(r.status, await r.json());
+```
+
+- ตั้งแต่ Express 5 error จากฟังก์ชัน `async` ถูกส่งมาที่นี่ให้เอง
+- บอกผู้ใช้แค่กลาง ๆ รายละเอียดเก็บไว้ใน log ข้อความ error จริงอาจเผยโครงสร้างระบบ
+
+## แยกเส้นทางเป็นไฟล์
+```node
+// ไฟล์: todos.js
+import { Router } from "express";
+const router = Router();
+router.get("/", (req, res) => res.json(["ซื้อนม"]));
+router.get("/:id", (req, res) => res.json({ id: req.params.id }));
+export default router;
+
+// ไฟล์: server.js
+import express from "express";
+import todos from "./todos.js";
+const app = express();
+app.use("/todos", todos);
+app.listen(3000);
+console.log(await (await fetch("http://localhost:3000/todos/5")).json());
+```
+
+ใน router เขียนเส้นทางต่อจาก `/todos`
+
+## สรุป
+- CRUD: คำนามในเส้นทาง การกระทำอยู่ที่ method
+- middleware `(req, res, next)` ต้อง `next()` หรือตอบ
+- ตัวจัดการ error มี 4 พารามิเตอร์ และอยู่ท้ายสุด
+=== ควิซ
+? ออกแบบเส้นทางลบสินค้าหมายเลข 5 แบบใดดีที่สุด
++ `DELETE /products/5`
+- `GET /deleteProduct?id=5`
+- `POST /products/delete/5`
+- `GET /products/5/delete`
+! `GET` ไม่ควรเปลี่ยนข้อมูล เพราะเบราว์เซอร์และบอตเรียกซ้ำได้เอง
+? middleware ที่ไม่เรียก `next()` และไม่ตอบ จะเกิดอะไร
++ คำขอค้าง
+- ข้ามไปเส้นทางถัดไป
+- ตอบ 404
+- ตอบ 200
+! ต้องทำอย่างใดอย่างหนึ่งเสมอ
+? Express รู้ได้อย่างไรว่า middleware ตัวไหนรับ error
++ มี 4 พารามิเตอร์
+- ชื่อว่า `errorHandler`
+- อยู่ตัวแรก
+- คืน `false`
+! จึงต้องเขียน `next` ไว้แม้ไม่ใช้
+? ทำไมไม่ควรส่ง `err.message` ให้ผู้ใช้ตรง ๆ ในกรณี 500
++ อาจเผยรายละเอียดภายในระบบ
+- ยาวเกินไป
+- JSON ไม่รองรับ
+- ผู้ใช้จะได้ 404
+! บันทึกไว้ดูเอง แล้วบอกผู้ใช้กลาง ๆ
+? `{ ...todo, ...req.body }` เสี่ยงอะไร
++ ผู้ส่งแก้ข้อมูลที่ไม่ควรแก้ เช่น `id` หรือ `role`
+- ช้า
+- ข้อมูลเดิมหายหมด
+- ใช้กับ JSON ไม่ได้
+! เลือกหยิบเฉพาะข้อมูลที่อนุญาต
+=== โจทย์: CRUD รายการสิ่งที่ต้องทำ
+ทำ API ครบ 5 เส้นทางตามตารางในบทเรียนสำหรับ `/todos` (เริ่มว่าง)
+
+- `POST` รับ `{ text }` สร้าง `{ id, text, done: false }`
+- `PATCH` แก้ได้เฉพาะ `text` และ `done` ห้ามแก้ `id`
+- `GET`, `PATCH`, `DELETE` ตัวที่ไม่มี ตอบ 404 กับ `{ "error": "ไม่พบรายการ" }`
+--- start
+import express from "express";
+
+const app = express();
+app.use(express.json());
+let todos = [];
+let nextId = 1;
+
+app.listen(3000);
+--- hint
+ทำ middleware `find` ที่หา todo จาก `req.params.id` ใส่ `req.todo` หรือตอบ 404 แล้วใช้กับทั้ง 3 เส้นทาง
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+let todos = [];
+let nextId = 1;
+
+function find(req, res, next) {
+  req.todo = todos.find((t) => t.id === Number(req.params.id));
+  if (!req.todo) return res.status(404).json({ error: "ไม่พบรายการ" });
+  next();
+}
+
+app.get("/todos", (req, res) => res.json(todos));
+app.get("/todos/:id", find, (req, res) => res.json(req.todo));
+app.post("/todos", (req, res) => {
+  const todo = { id: nextId++, text: req.body.text, done: false };
+  todos.push(todo);
+  res.status(201).json(todo);
+});
+app.patch("/todos/:id", find, (req, res) => {
+  const { text = req.todo.text, done = req.todo.done } = req.body;
+  const updated = { ...req.todo, text, done };
+  todos = todos.map((t) => (t.id === updated.id ? updated : t));
+  res.json(updated);
+});
+app.delete("/todos/:id", find, (req, res) => {
+  todos = todos.filter((t) => t.id !== req.todo.id);
+  res.status(204).end();
+});
+
+app.listen(3000);
+--- check
+await run();
+const ask = async (method, path, body, status, want) => {
+  const r = await request(method, path, body);
+  need(r.status === status, `${method} ${path} ควรได้ status ${status} แต่ได้ ${r.status}`);
+  if (want !== undefined) need(equal(r.json, want), `${method} ${path} ควรได้ ${JSON.stringify(want)} แต่ได้ ${r.text}`);
+};
+await ask("GET", "/todos", undefined, 200, []);
+await ask("POST", "/todos", { text: "a" }, 201, { id: 1, text: "a", done: false });
+await ask("POST", "/todos", { text: "b" }, 201, { id: 2, text: "b", done: false });
+await ask("GET", "/todos/2", undefined, 200, { id: 2, text: "b", done: false });
+await ask("PATCH", "/todos/1", { done: true }, 200, { id: 1, text: "a", done: true });
+await ask("PATCH", "/todos/1", { text: "c", id: 99 }, 200, { id: 1, text: "c", done: true });
+await ask("DELETE", "/todos/2", undefined, 204);
+await ask("GET", "/todos", undefined, 200, [{ id: 1, text: "c", done: true }]);
+for (const [m, b] of [["GET"], ["PATCH", { done: true }], ["DELETE"]]) await ask(m, "/todos/2", b, 404, { error: "ไม่พบรายการ" });
+await ask("POST", "/todos", { text: "d" }, 201, { id: 3, text: "d", done: false });
+=== โจทย์: บันทึกทุกคำขอ
+เขียน middleware `logger` เก็บข้อความลง `logs` ทุกคำขอ **หลังตอบเสร็จ** รูปแบบ `GET /ok 200` ต้องใช้ได้กับ 404 ด้วย
+--- start
+import express from "express";
+
+const logs = [];
+function logger(req, res, next) {
+
+}
+
+const app = express();
+app.get("/ok", (req, res) => res.send("ok"));
+app.listen(3000);
+--- hint
+`res.on("finish", () => logs.push(...))` แล้ว `next()` ทันที และต้อง `app.use(logger)` ก่อนเส้นทางอื่น
+--- solution
+import express from "express";
+
+const logs = [];
+function logger(req, res, next) {
+  const { method, url } = req;
+  res.on("finish", () => logs.push(`${method} ${url} ${res.statusCode}`));
+  next();
+}
+
+const app = express();
+app.use(logger);
+app.get("/ok", (req, res) => res.send("ok"));
+app.listen(3000);
+--- check
+await run();
+const r = await request("GET", "/ok");
+need(r.status === 200 && r.text === "ok", "เส้นทางเดิมต้องยังตอบได้ อย่าลืม next()");
+await request("GET", "/nope");
+await new Promise(done => setTimeout(done, 20));
+await eq("logs", ["GET /ok 200", "GET /nope 404"]);
+=== โจทย์: error ที่เดียวจบ
+`HttpError` ให้ไว้แล้ว เขียนตัวจัดการ error ท้ายแอป
+
+- เป็น `HttpError` ตอบ status และข้อความของมัน `{ "error": "..." }`
+- error อื่นตอบ 500 กับ `{ "error": "ระบบขัดข้อง" }` ห้ามเผยข้อความจริง
+--- start
+import express from "express";
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const app = express();
+app.get("/secret", () => { throw new HttpError(403, "ไม่มีสิทธิ์"); });
+app.get("/late", async () => { throw new HttpError(404, "ไม่พบ"); });
+app.get("/crash", async () => { throw new Error("db password=1234"); });
+
+app.listen(3000);
+--- hint
+`app.use((err, req, res, next) => { if (err instanceof HttpError) ... })` วางหลังทุกเส้นทาง
+--- solution
+import express from "express";
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const app = express();
+app.get("/secret", () => { throw new HttpError(403, "ไม่มีสิทธิ์"); });
+app.get("/late", async () => { throw new HttpError(404, "ไม่พบ"); });
+app.get("/crash", async () => { throw new Error("db password=1234"); });
+app.use((err, req, res, next) => {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  res.status(500).json({ error: "ระบบขัดข้อง" });
+});
+
+app.listen(3000);
+--- check
+await run();
+for (const [path, status, error] of [["/secret", 403, "ไม่มีสิทธิ์"], ["/late", 404, "ไม่พบ"], ["/crash", 500, "ระบบขัดข้อง"]]) {
+  const r = await request("GET", path);
+  need(r.status === status && equal(r.json, { error }), `${path} ควรได้ ${status} { error: "${error}" } แต่ได้ ${r.status} ${r.text}`);
+}
+=== บท: ตรวจข้อมูลและความปลอดภัย
+กฎข้อแรกของหลังบ้าน: **อย่าเชื่ออะไรที่มาจากผู้ใช้** แม้หน้าเว็บของเราจะตรวจแล้ว ใครก็ส่งคำขอเองได้โดยไม่ผ่านหน้าเว็บ
+
+## ตรวจทุกครั้งที่ข้อมูลเข้า
+แยกการตรวจเป็นฟังก์ชัน คืนรายการปัญหา ผู้ใช้จะได้แก้ทีเดียวครบ
+
+```node
+function checkProduct(body) {
+  const errors = [];
+  if (typeof body?.name !== "string" || !body.name.trim()) errors.push("name ต้องเป็นข้อความ");
+  if (typeof body?.price !== "number" || !(body.price > 0)) errors.push("price ต้องเป็นตัวเลขมากกว่า 0");
+  return errors;
+}
+console.log(checkProduct({ name: "ชา", price: 55 }));
+console.log(checkProduct({ name: " ", price: "55" }));
+console.log(checkProduct(undefined));
+```
+
+ตรวจ **ชนิด** ก่อนเสมอ ผู้ส่งอาจส่ง object หรือ array มาในช่องที่คิดว่าเป็นข้อความ โปรเจกต์ใหญ่ใช้ไลบรารี เช่น Zod
+
+## รหัสลับอยู่นอกโค้ด
+อย่าเขียนรหัสผ่านหรือกุญแจ API ในโค้ด ขึ้น GitHub แล้วบอตเจอในไม่กี่นาที เก็บในไฟล์ `.env`
+
+```
+PORT=3000
+API_KEY=ใส่ค่าจริงในเครื่องเท่านั้น
+```
+
+- รันด้วย `node --env-file=.env server.js` แล้วอ่านที่ `process.env.API_KEY`
+- ใส่ `.env` ใน `.gitignore` **ก่อน** commit แรก
+- ทำไฟล์ `.env.example` ที่มีแต่ชื่อ ให้คนอื่นรู้ว่าต้องตั้งอะไร
+- เผลอเอาขึ้นไปแล้ว ให้ **ยกเลิกกุญแจนั้นทันที** ลบไฟล์อย่างเดียวไม่พอ เพราะยังอยู่ในประวัติ
+
+ขาดค่าสำคัญให้หยุดตั้งแต่เปิด ดีกว่าไปพังตอนมีผู้ใช้
+
+```node error
+function required(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`ยังไม่ได้ตั้งค่า ${name}`);
+  return value;
+}
+const key = required("API_KEY");
+```
+
+## ใครคุณ และทำได้ไหม
+- **ยืนยันตัวตน** (authentication) คุณคือใคร ไม่ผ่านตอบ `401`
+- **สิทธิ์** (authorization) คุณทำสิ่งนี้ได้ไหม ไม่ได้ตอบ `403`
+
+```node
+import express from "express";
+
+const USERS = { "token-mali": { name: "มะลิ", role: "admin" }, "token-ton": { name: "ต้น", role: "user" } };
+
+function login(req, res, next) {
+  const token = req.get("Authorization")?.replace("Bearer ", "");
+  if (!Object.hasOwn(USERS, token ?? "")) return res.status(401).json({ error: "กรุณาเข้าสู่ระบบ" });
+  req.user = USERS[token];
+  next();
+}
+const onlyAdmin = (req, res, next) =>
+  req.user.role === "admin" ? next() : res.status(403).json({ error: "ไม่มีสิทธิ์" });
+
+const app = express();
+app.delete("/products/:id", login, onlyAdmin, (req, res) => res.sendStatus(204));
+app.listen(3000);
+
+for (const token of [null, "token-ton", "token-mali"]) {
+  const r = await fetch("http://localhost:3000/products/1", {
+    method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  console.log(token, r.status);
+}
+```
+
+ตัวอย่างนี้เก็บ token ไว้ในโค้ดเพื่อให้เห็นภาพเท่านั้น
+
+> ตรวจ **ความเป็นเจ้าของ** ด้วย `GET /orders/7` ต้องเช็กว่าคำสั่งซื้อที่ 7 เป็นของคนที่ขอ ช่องโหว่ที่พบบ่อยที่สุดคือลืมข้อนี้ แล้วใครก็เปลี่ยนเลขดูของคนอื่นได้
+
+## รหัสผ่าน
+ห้ามเก็บรหัสผ่านตรง ๆ เก็บค่าที่ผ่าน **hash** แบบช้า เช่น `scrypt` ที่มากับ Node หรือ Argon2
+
+```
+import { scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
+
+export function hash(password) {
+  const salt = randomBytes(16);
+  return salt.toString("hex") + ":" + scryptSync(password, salt, 64).toString("hex");
+}
+export function verify(password, stored) {
+  const [salt, key] = stored.split(":").map((x) => Buffer.from(x, "hex"));
+  return timingSafeEqual(key, scryptSync(password, salt, 64));
+}
+```
+
+งานจริงของมือใหม่ แนะนำใช้บริการล็อกอินสำเร็จรูป ปลอดภัยกว่าเขียนเอง
+
+## รายการตรวจก่อนเปิดใช้
+- ใช้ **HTTPS** เสมอ
+- จำกัดจำนวนครั้งที่เรียก (rate limit) โดยเฉพาะหน้าล็อกอิน
+- จำกัดขนาดข้อมูลที่รับ `express.json({ limit: "100kb" })`
+- ใส่ header ป้องกันพื้นฐานด้วยแพ็กเกจ `helmet`
+- คำสั่ง SQL ใช้ช่องใส่ค่า ห้ามต่อข้อความ (คอร์ส SQL บทที่ 12)
+- อย่าเอาชื่อไฟล์จากผู้ใช้ไปเปิดตรง ๆ เขาส่ง `../../.env` มาได้
+- อัปเดตแพ็กเกจและรัน `npm audit`
+
+## สรุป
+- ตรวจชนิดและค่าของทุกข้อมูลที่เข้ามา
+- รหัสลับอยู่ใน `.env` ที่ไม่ขึ้น Git
+- 401 ไม่รู้ว่าใคร 403 รู้แต่ไม่มีสิทธิ์ และเช็กความเป็นเจ้าของเสมอ
+=== ควิซ
+? หน้าเว็บตรวจข้อมูลแล้ว หลังบ้านต้องตรวจอีกไหม
++ ต้อง เพราะส่งคำขอตรงถึงหลังบ้านได้
+- ไม่ต้อง
+- ต้องเฉพาะหน้าล็อกอิน
+- ต้องเฉพาะเมื่อใช้ `GET`
+! การตรวจในเบราว์เซอร์ช่วยเรื่องความสะดวก ไม่ใช่ความปลอดภัย
+? เผลอ push กุญแจ API ขึ้น GitHub ควรทำอะไรก่อน
++ ยกเลิกกุญแจนั้นแล้วออกใหม่
+- ลบไฟล์แล้ว push อีกครั้ง
+- เปลี่ยนชื่อ repo
+- รอดูก่อน
+! ประวัติ Git ยังมีอยู่ และอาจมีคนเห็นไปแล้ว
+? ล็อกอินแล้วแต่ไม่ใช่แอดมิน พยายามลบสินค้า ควรตอบอะไร
++ 403
+- 401
+- 404
+- 200
+! รู้ว่าเป็นใคร แต่ไม่มีสิทธิ์
+? เก็บรหัสผ่านผู้ใช้อย่างไร
++ เก็บค่า hash แบบช้าที่มี salt
+- เก็บตามที่พิมพ์
+- เข้ารหัสแบบถอดกลับได้
+- เก็บในไฟล์ `.env`
+! ฐานข้อมูลรั่วแล้วยังเดารหัสจริงได้ยาก
+? `GET /orders/:id` ที่เช็กแค่ว่าล็อกอินแล้ว มีช่องโหว่อะไร
++ ดูคำสั่งซื้อของคนอื่นได้ด้วยการเปลี่ยนเลข
+- ไม่มี
+- ช้าเกินไป
+- ล็อกอินซ้ำได้
+! ต้องเช็กว่าเป็นเจ้าของด้วย
+=== โจทย์: ตรวจข้อมูลก่อนบันทึก
+`POST /products` รับ `{ name, price }`
+
+- ถูกต้อง ตอบ 201 กับ `{ name, price }` โดย `name` ตัดช่องว่างหัวท้าย และไม่มีข้อมูลเกิน
+- ผิด ตอบ 400 กับ `{ "errors": [...] }` ใส่ทุกปัญหาที่พบตามลำดับ: `name ต้องเป็นข้อความ`, `price ต้องเป็นตัวเลขมากกว่า 0`
+
+ไม่ส่งอะไรมาเลยก็ต้องไม่พัง
+--- start
+import express from "express";
+
+const app = express();
+app.use(express.json());
+app.post("/products", (req, res) => {
+  res.status(201).json(req.body);
+});
+app.listen(3000);
+--- hint
+`const { name, price } = req.body ?? {};` แล้วตรวจ `typeof` ก่อนเรียก `.trim()`
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+app.post("/products", (req, res) => {
+  const { name, price } = req.body ?? {};
+  const errors = [];
+  if (typeof name !== "string" || !name.trim()) errors.push("name ต้องเป็นข้อความ");
+  if (typeof price !== "number" || !(price > 0)) errors.push("price ต้องเป็นตัวเลขมากกว่า 0");
+  if (errors.length) return res.status(400).json({ errors });
+  res.status(201).json({ name: name.trim(), price });
+});
+app.listen(3000);
+--- check
+await run();
+const N = "name ต้องเป็นข้อความ", P = "price ต้องเป็นตัวเลขมากกว่า 0";
+let r = await request("POST", "/products", { name: " ชา ", price: 55, role: "admin" });
+need(r.status === 201 && equal(r.json, { name: "ชา", price: 55 }), `ข้อมูลถูกควรได้ 201 กับ { name: "ชา", price: 55 } แต่ได้ ${r.status} ${r.text}`);
+for (const [body, errors] of [[{ name: "  ", price: 5 }, [N]], [{ name: "ชา", price: "55" }, [P]], [{ name: ["ชา"], price: 0 }, [N, P]], [{}, [N, P]], [undefined, [N, P]]]) {
+  r = await request("POST", "/products", body);
+  need(r.status === 400 && equal(r.json, { errors }), `ส่ง ${JSON.stringify(body) ?? "ไม่มีเนื้อหา"} ควรได้ 400 กับ ${JSON.stringify(errors)} แต่ได้ ${r.status} ${r.text}`);
+}
+=== โจทย์: ด่านตรวจกุญแจ
+เขียน middleware `needKey` ตรวจ header `x-api-key` เทียบกับ `process.env.API_KEY`
+
+- ตรงกัน ไปต่อ
+- ไม่ส่งหรือไม่ตรง ตอบ 401 กับ `{ "error": "กุญแจไม่ถูกต้อง" }`
+- ถ้าเซิร์ฟเวอร์ **ยังไม่ได้ตั้ง** `API_KEY` ต้องไม่ให้ใครผ่านเลย
+
+`/public` ต้องเข้าได้เสมอ ส่วน `/admin` ต้องมีกุญแจ ห้ามเขียนกุญแจในโค้ด
+--- start
+import express from "express";
+
+const app = express();
+app.get("/public", (req, res) => res.json({ ok: true }));
+app.get("/admin", (req, res) => res.json({ secret: 42 }));
+app.listen(3000);
+--- hint
+`const key = process.env.API_KEY; if (!key || req.get("x-api-key") !== key) return ...` อ่านค่าข้างใน middleware
+--- solution
+import express from "express";
+
+function needKey(req, res, next) {
+  const key = process.env.API_KEY;
+  if (!key || req.get("x-api-key") !== key) {
+    return res.status(401).json({ error: "กุญแจไม่ถูกต้อง" });
+  }
+  next();
+}
+const app = express();
+app.get("/public", (req, res) => res.json({ ok: true }));
+app.get("/admin", needKey, (req, res) => res.json({ secret: 42 }));
+app.listen(3000);
+--- check
+await run();
+const admin = async headers => await request("GET", "/admin", undefined, headers);
+need((await admin()).status === 401, "ยังไม่ตั้ง API_KEY และไม่ส่งกุญแจ ต้องได้ 401 (undefined เท่ากับ undefined ระวังตรงนี้)");
+need((await admin({ "x-api-key": "undefined" })).status === 401, 'ยังไม่ตั้ง API_KEY ส่งคำว่า "undefined" มาก็ต้องไม่ผ่าน');
+sim().process.env.API_KEY = "k-" + Math.random();
+need((await request("GET", "/public")).status === 200, "/public ต้องเข้าได้โดยไม่มีกุญแจ");
+let r = await admin();
+need(r.status === 401 && r.json?.error === "กุญแจไม่ถูกต้อง", `ไม่ส่งกุญแจควรได้ 401 แต่ได้ ${r.status} ${r.text}`);
+need((await admin({ "x-api-key": "wrong" })).status === 401, "กุญแจผิดต้องได้ 401");
+r = await admin({ "x-api-key": sim().process.env.API_KEY });
+need(r.status === 200 && r.json?.secret === 42, `กุญแจถูกควรผ่าน แต่ได้ ${r.status} ${r.text}`);
+=== โจทย์: ดูได้เฉพาะของตัวเอง
+`GET /orders/:id` ตอนนี้ใครก็ดูของใครก็ได้ ผู้ใช้ปัจจุบันอยู่ใน `req.user` แล้ว (จาก `login` ที่ให้ไว้)
+
+- เจ้าของ หรือ `role` เป็น `admin` ดูได้
+- คนอื่น **หรือไม่มีคำสั่งซื้อนั้น** ตอบ 404 กับ `{ "error": "ไม่พบคำสั่งซื้อ" }` เหมือนกัน จะได้ไม่รู้ว่ามีเลขไหนอยู่จริง
+--- start
+import express from "express";
+
+const USERS = { "t-mali": { id: 1, role: "user" }, "t-ton": { id: 2, role: "user" }, "t-boss": { id: 3, role: "admin" } };
+const orders = [
+  { id: 10, userId: 1, total: 130 },
+  { id: 11, userId: 2, total: 55 },
+];
+function login(req, res, next) {
+  req.user = USERS[req.get("x-token")];
+  if (!req.user) return res.status(401).json({ error: "กรุณาเข้าสู่ระบบ" });
+  next();
+}
+
+const app = express();
+app.get("/orders/:id", login, (req, res) => {
+  res.json(orders.find((o) => o.id === Number(req.params.id)));
+});
+app.listen(3000);
+--- hint
+`const allowed = order && (order.userId === req.user.id || req.user.role === "admin");`
+--- solution
+import express from "express";
+
+const USERS = { "t-mali": { id: 1, role: "user" }, "t-ton": { id: 2, role: "user" }, "t-boss": { id: 3, role: "admin" } };
+const orders = [
+  { id: 10, userId: 1, total: 130 },
+  { id: 11, userId: 2, total: 55 },
+];
+function login(req, res, next) {
+  req.user = USERS[req.get("x-token")];
+  if (!req.user) return res.status(401).json({ error: "กรุณาเข้าสู่ระบบ" });
+  next();
+}
+
+const app = express();
+app.get("/orders/:id", login, (req, res) => {
+  const order = orders.find((o) => o.id === Number(req.params.id));
+  const allowed = order && (order.userId === req.user.id || req.user.role === "admin");
+  if (!allowed) return res.status(404).json({ error: "ไม่พบคำสั่งซื้อ" });
+  res.json(order);
+});
+app.listen(3000);
+--- check
+await run();
+const see = (id, token) => request("GET", `/orders/${id}`, undefined, token ? { "x-token": token } : {});
+need((await see(10)).status === 401, "ไม่ล็อกอินต้องได้ 401");
+need((await see(10, "t-mali")).json?.total === 130, "เจ้าของต้องดูของตัวเองได้");
+need((await see(11, "t-boss")).json?.total === 55, "แอดมินต้องดูได้ทุกอัน");
+for (const [id, token, why] of [[10, "t-ton", "ดูของคนอื่น"], [99, "t-mali", "เลขที่ไม่มี"], [99, "t-boss", "แอดมินดูเลขที่ไม่มี"]]) {
+  const r = await see(id, token);
+  need(r.status === 404 && equal(r.json, { error: "ไม่พบคำสั่งซื้อ" }), `${why} ควรได้ 404 { error: "ไม่พบคำสั่งซื้อ" } แต่ได้ ${r.status} ${r.text}`);
+}
+=== บท: ทดสอบ จัดโครง และนำขึ้นใช้งานจริง
+## ทดสอบอัตโนมัติ
+โค้ดที่ตรวจโค้ดของเรา แก้อะไรแล้วรันซ้ำได้ทันทีว่ายังไม่พัง Node มีเครื่องมือให้ในตัว
+
+```node
+import test from "node:test";
+import assert from "node:assert/strict";
+
+function discount(price, percent) {
+  if (percent < 0 || percent > 100) throw new RangeError("เปอร์เซ็นต์ต้องอยู่ระหว่าง 0 ถึง 100");
+  return price * (100 - percent) / 100;
+}
+
+test("ลด 10%", () => {
+  assert.equal(discount(200, 10), 180);
+});
+test("ไม่ลดเลย", () => {
+  assert.equal(discount(200, 0), 200);
+});
+test("เปอร์เซ็นต์เกิน 100 ต้องไม่ยอม", () => {
+  assert.throws(() => discount(200, 150), /ระหว่าง/);
+});
+```
+
+ในโปรเจกต์จริงตั้งชื่อไฟล์ `price.test.js` แล้วรัน `node --test` จะหาไฟล์ทดสอบให้เอง
+
+| คำสั่ง | ตรวจว่า |
+| --- | --- |
+| `assert.equal(a, b)` | ค่าเท่ากัน |
+| `assert.deepEqual(a, b)` | object หรือ array มีข้อมูลเหมือนกัน |
+| `assert.throws(fn, /ข้อความ/)` | ฟังก์ชันต้อง throw |
+| `await assert.rejects(promise)` | งาน async ต้องพัง |
+
+เมื่อไม่ผ่านจะบอกว่าอะไรต่างกัน
+
+```node
+import test from "node:test";
+import assert from "node:assert/strict";
+
+test("ตัวอย่างที่ไม่ผ่าน", () => {
+  assert.equal(0.1 + 0.2, 0.3);
+});
+```
+
+## ควรทดสอบอะไร
+- กรณีปกติหนึ่งตัวอย่าง
+- **ขอบ**: 0, ว่าง, ค่าแรกและสุดท้ายที่ยอมรับ
+- **ข้อมูลผิด**: ต้องปฏิเสธอย่างถูกต้อง
+- **บั๊กที่เคยเกิด**: เขียนเทสต์ที่พังก่อน แล้วค่อยแก้ บั๊กนั้นจะไม่กลับมาอีก
+
+## ทดสอบ API
+แยก `app` ออกจากการ `listen` เทสต์จะได้เปิดที่พอร์ตของตัวเอง
+
+```node
+// ไฟล์: app.js
+import express from "express";
+export const app = express();
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+// ไฟล์: app.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { app } from "./app.js";
+
+test("GET /health ตอบ ok", async () => {
+  const server = app.listen(4001);
+  try {
+    const r = await fetch("http://localhost:4001/health");
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { ok: true });
+  } finally {
+    server.close();
+  }
+});
+```
+
+## โครงโปรเจกต์
+```
+my-api/
+  package.json
+  .env            (ไม่ขึ้น Git)
+  .env.example
+  .gitignore
+  src/
+    server.js     เปิดพอร์ต
+    app.js        ประกอบ middleware และเส้นทาง
+    routes/       รับคำขอ ตรวจข้อมูล ส่งคำตอบ
+    services/     กฎของงาน ไม่รู้จัก req, res
+    store/        คุยกับฐานข้อมูล
+  test/
+```
+
+เริ่มจากไฟล์เดียวได้ แยกเมื่อเริ่มหาอะไรไม่เจอ ส่วนที่สำคัญที่สุดคือให้ **กฎของงาน** แยกจาก `req` กับ `res` จะทดสอบง่าย
+
+## ปิดอย่างสุภาพ
+```
+process.on("SIGTERM", () => {
+  server.close(() => process.exit(0));
+});
+```
+
+ให้คำขอที่ค้างอยู่ทำเสร็จก่อนปิด
+
+## นำขึ้นใช้งาน
+1. เก็บโค้ดบน GitHub
+2. เลือกผู้ให้บริการที่รัน Node เช่น Render, Railway, Fly.io หรือเช่าเครื่องเอง
+3. ตั้งตัวแปรสภาพแวดล้อมในหน้าตั้งค่าของเขา (แทนไฟล์ `.env`)
+4. คำสั่งติดตั้ง `npm ci` คำสั่งเริ่ม `npm start`
+5. ใช้พอร์ตจาก `process.env.PORT` เพราะเขาเป็นคนกำหนด
+
+> ไฟล์ที่เขียนลงเครื่องของบริการเหล่านี้มักหายเมื่ออัปเดต ข้อมูลจริงต้องอยู่ในฐานข้อมูล
+
+GitHub Pages รันเซิร์ฟเวอร์ไม่ได้ ใช้ได้เฉพาะหน้าเว็บที่ทำงานในเบราว์เซอร์ล้วน
+
+## เรียนต่อ
+- **SQL** เก็บข้อมูลจริง (มีคอร์สในเว็บนี้) แล้วลองต่อจาก Node ด้วยแพ็กเกจ `pg` กับ PostgreSQL
+- **TypeScript** กับ Express
+- **Next.js** รวมหน้าเว็บ React กับหลังบ้านไว้ด้วยกัน
+
+## สรุป
+- `node --test` กับ `node:assert/strict`
+- ทดสอบขอบ ข้อมูลผิด และบั๊กที่เคยเกิด
+- แยก `app` จาก `listen` และใช้ `process.env.PORT`
+=== ควิซ
+? เทียบ array สองตัวในเทสต์ใช้อะไร
++ `assert.deepEqual`
+- `assert.equal`
+- `===`
+- `assert.throws`
+! `equal` เทียบว่าเป็นตัวเดียวกัน ซึ่ง array คนละตัวจะไม่เท่ากัน
+? เจอบั๊กแล้วควรทำอะไรก่อนแก้
++ เขียนเทสต์ที่พังเพราะบั๊กนั้น
+- ลบเทสต์ที่มี
+- แก้แล้ว push เลย
+- เขียนโค้ดใหม่ทั้งหมด
+! พอเทสต์ผ่านจึงมั่นใจว่าแก้ถูกจุด และกันมันกลับมา
+? ทำไมแยก `app` ออกจาก `listen`
++ เทสต์นำ `app` ไปใช้ได้โดยไม่ชนพอร์ตจริง
+- โค้ดเร็วขึ้น
+- Express บังคับ
+- เพื่อซ่อนพอร์ต
+! ไฟล์ `server.js` มีหน้าที่เปิดพอร์ตอย่างเดียว
+? บนบริการโฮสต์ ควรใช้พอร์ตใด
++ `process.env.PORT`
+- 3000 เสมอ
+- 80 เสมอ
+- สุ่มเอง
+! ผู้ให้บริการเป็นคนกำหนด
+? ข้อมูลที่ผู้ใช้สร้าง ควรเก็บที่ไหนเมื่อขึ้นใช้งานจริง
++ ฐานข้อมูล
+- ไฟล์ JSON ในโฟลเดอร์โปรเจกต์
+- ตัวแปรในโค้ด
+- `.env`
+! ไฟล์บนเครื่องของบริการมักหายเมื่ออัปเดต
+=== โจทย์: เขียนเทสต์ให้จับบั๊กได้
+`shippingFee(total)`: ตั้งแต่ 500 ส่งฟรี ต่ำกว่านั้น 40 และ `total` ติดลบต้อง `throw` เขียนเทสต์ใน `fee.test.js` อย่างน้อย 3 ตัว
+
+ตัวตรวจจะสลับ `fee.js` เป็นรุ่นที่มีบั๊กต่าง ๆ เทสต์ของคุณต้องผ่านกับรุ่นที่ถูก และ **ไม่ผ่าน** กับรุ่นที่มีบั๊กทุกรุ่น ห้ามแก้ `fee.js`
+--- start
+// ไฟล์: fee.js
+const bug = process.argv[2]; // ให้ตัวตรวจเลือกรุ่นที่มีบั๊ก ไม่ต้องสนใจ
+export function shippingFee(total) {
+  if (total < 0 && bug !== "negative") throw new RangeError("ยอดติดลบ");
+  if (bug === "edge") return total > 500 ? 0 : 40;
+  if (bug === "always") return 40;
+  return total >= 500 ? 0 : 40;
+}
+
+// ไฟล์: fee.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { shippingFee } from "./fee.js";
+
+test("ยอดน้อยเสียค่าส่ง", () => {
+  assert.equal(shippingFee(100), 40);
+});
+--- hint
+ต้องมีเทสต์ที่ **ขอบพอดี** คือ 500 และเทสต์ `assert.throws(() => shippingFee(-1))`
+--- solution
+// ไฟล์: fee.js
+const bug = process.argv[2]; // ให้ตัวตรวจเลือกรุ่นที่มีบั๊ก ไม่ต้องสนใจ
+export function shippingFee(total) {
+  if (total < 0 && bug !== "negative") throw new RangeError("ยอดติดลบ");
+  if (bug === "edge") return total > 500 ? 0 : 40;
+  if (bug === "always") return 40;
+  return total >= 500 ? 0 : 40;
+}
+
+// ไฟล์: fee.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { shippingFee } from "./fee.js";
+
+test("ยอดน้อยเสียค่าส่ง", () => {
+  assert.equal(shippingFee(499), 40);
+});
+test("ครบ 500 พอดีส่งฟรี", () => {
+  assert.equal(shippingFee(500), 0);
+});
+test("ยอดติดลบไม่ยอม", () => {
+  assert.throws(() => shippingFee(-1));
+});
+--- check
+need(/total >= 500 \? 0 : 40/.test(code) && /bug === "edge"/.test(code), "ห้ามแก้ fee.js");
+await run();
+need(sim().tests.fail === 0, "เทสต์ต้องผ่านทั้งหมดกับโค้ดที่ถูกต้อง");
+need(sim().tests.pass >= 3, `ต้องมีอย่างน้อย 3 เทสต์ ตอนนี้มี ${sim().tests.pass}`);
+for (const [bug, why] of [["edge", "ยอด 500 พอดีไม่ได้ส่งฟรี"], ["always", "ไม่เคยส่งฟรีเลย"], ["negative", "ยอมรับยอดติดลบ"]]) {
+  await run(bug);
+  need(sim().tests.fail > 0, `เทสต์ยังจับบั๊กนี้ไม่ได้: ${why}`);
+}
+=== โจทย์: แยกกฎออกจาก Express
+โค้ดนี้คิดเงินปนกับ `req` และ `res` แยกฟังก์ชัน `quote(items)` ไปไว้ใน `quote.js` (ส่งออก)
+
+- คืน `{ subtotal, vat, total }` โดย `vat` คือ 7% ปัดด้วย `Math.round`
+- `items` ว่างให้ `throw` error ข้อความ `ไม่มีสินค้า`
+
+`server.js` เรียกใช้ และตอบ 400 กับ `{ "error": "ไม่มีสินค้า" }` เมื่อ throw
+--- start
+// ไฟล์: quote.js
+
+// ไฟล์: server.js
+import express from "express";
+
+const app = express();
+app.use(express.json());
+app.post("/quote", (req, res) => {
+  let subtotal = 0;
+  for (const i of req.body.items) subtotal += i.price * i.qty;
+  const vat = Math.round(subtotal * 0.07);
+  res.json({ subtotal, vat, total: subtotal + vat });
+});
+app.listen(3000);
+--- hint
+ใน `server.js` ครอบด้วย `try { res.json(quote(req.body.items)); } catch (e) { res.status(400).json({ error: e.message }); }`
+--- solution
+// ไฟล์: quote.js
+export function quote(items) {
+  if (items.length === 0) throw new Error("ไม่มีสินค้า");
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const vat = Math.round(subtotal * 0.07);
+  return { subtotal, vat, total: subtotal + vat };
+}
+
+// ไฟล์: server.js
+import express from "express";
+import { quote } from "./quote.js";
+
+const app = express();
+app.use(express.json());
+app.post("/quote", (req, res) => {
+  try {
+    res.json(quote(req.body.items));
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+app.listen(3000);
+--- check
+await run();
+await eq("quote([{ price: 65, qty: 2 }])", { subtotal: 130, vat: 9, total: 139 });
+need((await throws("quote([])")).message === "ไม่มีสินค้า", "quote([]) ต้อง throw ข้อความ ไม่มีสินค้า");
+let r = await request("POST", "/quote", { items: [{ price: 100, qty: 1 }, { price: 50, qty: 2 }] });
+need(r.status === 200 && equal(r.json, { subtotal: 200, vat: 14, total: 214 }), `POST /quote ควรได้ total 214 แต่ได้ ${r.status} ${r.text}`);
+r = await request("POST", "/quote", { items: [] });
+need(r.status === 400 && equal(r.json, { error: "ไม่มีสินค้า" }), `รายการว่างควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+need(/ไฟล์:\s*quote\.js[\s\S]*export[\s\S]*ไฟล์:\s*server\.js/.test(code), "แยก quote ไว้ใน quote.js แล้วส่งออก");
+=== โจทย์: โปรเจกต์ API ย่อลิงก์
+รวมทุกบท ทำบริการย่อลิงก์ เก็บใน `links.json`
+
+- `POST /links` รับ `{ "url": "https://..." }` ตอบ 201 กับ `{ code, url, hits: 0 }` โดย `code` เป็นข้อความไม่ซ้ำ ยาวไม่เกิน 8 ตัว
+- `url` ต้องเป็นข้อความที่ขึ้นต้นด้วย `http://` หรือ `https://` ไม่อย่างนั้นตอบ 400 กับ `{ "error": "url ไม่ถูกต้อง" }`
+- `GET /:code` ส่งต่อด้วย status 302 ไปที่ url นั้น และเพิ่ม `hits` 1
+- `GET /links/:code` ตอบข้อมูลของลิงก์
+- ไม่พบ ตอบ 404 กับ `{ "error": "ไม่พบลิงก์" }`
+
+ทุกการเปลี่ยนแปลงต้องบันทึกลงไฟล์
+--- start
+import express from "express";
+import { readFile, writeFile } from "node:fs/promises";
+
+const app = express();
+app.use(express.json());
+
+app.listen(3000);
+--- hint
+สร้าง code ด้วย `randomUUID().slice(0, 8)` จาก `node:crypto` ส่งต่อด้วย `res.redirect(url)` ทำฟังก์ชัน `load` และ `save` ก่อน แล้วค่อยเขียนทีละเส้นทาง
+--- solution
+import express from "express";
+import { randomUUID } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+
+const FILE = "links.json";
+async function load() {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+const save = (links) => writeFile(FILE, JSON.stringify(links, null, 2));
+
+const app = express();
+app.use(express.json());
+
+app.post("/links", async (req, res) => {
+  const url = req.body?.url;
+  if (typeof url !== "string" || !/^https?:\/\//.test(url)) {
+    return res.status(400).json({ error: "url ไม่ถูกต้อง" });
+  }
+  const link = { code: randomUUID().slice(0, 8), url, hits: 0 };
+  await save([...(await load()), link]);
+  res.status(201).json(link);
+});
+
+async function find(req, res, next) {
+  req.links = await load();
+  req.link = req.links.find((l) => l.code === req.params.code);
+  if (!req.link) return res.status(404).json({ error: "ไม่พบลิงก์" });
+  next();
+}
+app.get("/links/:code", find, (req, res) => res.json(req.link));
+app.get("/:code", find, async (req, res) => {
+  req.link.hits++;
+  await save(req.links);
+  res.redirect(req.link.url);
+});
+
+app.listen(3000);
+--- check
+await run();
+const made = await request("POST", "/links", { url: "https://example.com/a" });
+need(made.status === 201 && made.json?.url === "https://example.com/a" && made.json.hits === 0, `POST /links ควรได้ 201 กับ { code, url, hits: 0 } แต่ได้ ${made.status} ${made.text}`);
+const { code: first } = made.json;
+need(typeof first === "string" && first.length > 0 && first.length <= 8, "code ต้องเป็นข้อความยาวไม่เกิน 8 ตัว");
+const other = (await request("POST", "/links", { url: "http://example.com/b" })).json;
+need(other?.code && other.code !== first, "code ต้องไม่ซ้ำ");
+for (const url of ["javascript:alert(1)", "example.com", 5, undefined]) {
+  const r = await request("POST", "/links", { url });
+  need(r.status === 400 && r.json?.error === "url ไม่ถูกต้อง", `url เป็น ${JSON.stringify(url)} ควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+}
+for (let i = 0; i < 2; i++) {
+  const r = await request("GET", "/" + first);
+  need(r.status === 302 && r.headers.location === "https://example.com/a", `GET /:code ควรได้ 302 ไปที่ url แต่ได้ ${r.status} ${r.headers.location}`);
+}
+need((await request("GET", "/links/" + first)).json?.hits === 2, "เปิดลิงก์ 2 ครั้ง hits ต้องเป็น 2");
+need((await request("GET", "/links/" + other.code)).json?.hits === 0, "ลิงก์อื่น hits ต้องไม่เปลี่ยน");
+for (const p of ["/none", "/links/none"]) {
+  const r = await request("GET", p);
+  need(r.status === 404 && r.json?.error === "ไม่พบลิงก์", `${p} ควรได้ 404 แต่ได้ ${r.status} ${r.text}`);
+}
+need(JSON.parse(file("links.json") ?? "[]").length === 2 && JSON.parse(file("links.json")).some(l => l.hits === 2), "ต้องบันทึกทุกการเปลี่ยนแปลงลง links.json");

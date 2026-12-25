@@ -1,0 +1,849 @@
+=== บท: จับและแก้หน้าเว็บ (DOM)
+ถึงเวลาทำให้หน้าเว็บขยับ เบราว์เซอร์แปลง HTML เป็นต้นไม้ของ object เรียกว่า **DOM** JavaScript แก้ต้นไม้นี้เมื่อไร หน้าจอเปลี่ยนทันที
+
+> บทที่ 13 ถึง 15 ควรรู้ HTML และ CSS เบื้องต้นก่อน (คอร์ส HTML และ CSS บทที่ 1 ถึง 6)
+
+## หยิบ element
+`document.querySelector` ใช้ตัวเลือกแบบเดียวกับ CSS ได้ตัวแรกที่ตรง
+
+```html
+<h1 id="title">ร้านเดิม</h1>
+<p class="note">เปิดทุกวัน</p>
+<script>
+  const title = document.querySelector("#title");
+  title.textContent = "มะลิคาเฟ่";
+  document.querySelector(".note").textContent = "ปิดวันจันทร์";
+</script>
+```
+
+- ไม่เจอได้ `null` ถ้าใช้ต่อจะเกิด `Cannot set properties of null`
+- สาเหตุที่พบบ่อยคือสะกดผิด หรือ `<script>` ทำงานก่อนที่ element จะถูกสร้าง จึงวางไว้ท้าย `<body>` หรือใช้ `defer`
+
+## หยิบหลายตัว
+`querySelectorAll` ได้ทุกตัว วนด้วย `for...of`
+
+```html
+<ul>
+  <li>ลาเต้</li>
+  <li>ชาไทย</li>
+</ul>
+<script>
+  const items = document.querySelectorAll("li");
+  for (const [i, li] of items.entries()) {
+    li.textContent = `${i + 1}. ${li.textContent}`;
+  }
+</script>
+```
+
+## textContent กับ innerHTML
+- `textContent` ใส่เป็นข้อความล้วน ปลอดภัยเสมอ
+- `innerHTML` แปลข้อความเป็น HTML
+
+```html
+<p id="a"></p>
+<p id="b"></p>
+<script>
+  const text = "<b>หนา</b>";
+  document.querySelector("#a").textContent = text;
+  document.querySelector("#b").innerHTML = text;
+</script>
+```
+
+> อย่าใส่ข้อความที่ผู้ใช้พิมพ์ลงใน `innerHTML` เด็ดขาด คนร้ายฝังโค้ดมาขโมยข้อมูลของผู้ใช้คนอื่นได้ เรียกว่า **XSS** ใช้ `textContent` เป็นหลัก
+
+## เปลี่ยนหน้าตาด้วย class
+ให้ CSS กำหนดหน้าตา ส่วน JavaScript แค่ใส่หรือถอด class
+
+```html
+<style>
+  .sold-out { color: gray; text-decoration: line-through; }
+</style>
+<p id="tea">ชาไทย</p>
+<script>
+  const tea = document.querySelector("#tea");
+  tea.classList.add("sold-out");
+  console.log(tea.classList.contains("sold-out"));
+</script>
+```
+
+- `add` ใส่ `remove` ถอด `toggle` สลับ `contains` เช็ก
+- `toggle("open", เงื่อนไข)` ใส่เมื่อจริง ถอดเมื่อเท็จ
+- ค่าเดียวที่คำนวณมา เช่น ความกว้างของแถบ ใช้ `el.style.width = "60%"`
+
+## แอตทริบิวต์
+```html
+<img id="pic" src="cat.svg" alt="แมว" width="100">
+<button id="buy">ซื้อ</button>
+<script>
+  const pic = document.querySelector("#pic");
+  pic.alt = "แมวส้มนั่งอยู่";
+  pic.width = 160;
+  document.querySelector("#buy").disabled = true;
+</script>
+```
+
+แอตทริบิวต์ส่วนใหญ่อ่านและแก้ผ่านจุดได้เลย ที่เหลือใช้ `getAttribute` กับ `setAttribute`
+
+## เก็บข้อมูลไว้กับ element
+ตั้งชื่อขึ้นต้นด้วย `data-` แล้วอ่านผ่าน `dataset`
+
+```html
+<button data-id="42" data-price="65">ลาเต้</button>
+<script>
+  const button = document.querySelector("button");
+  console.log(button.dataset.id, Number(button.dataset.price) * 2);
+</script>
+```
+
+ค่าใน `dataset` เป็นข้อความเสมอ
+
+## เดินไปหาญาติ
+- `el.parentElement` ตัวที่ครอบอยู่ `el.children` ลูกทั้งหมด
+- `el.closest(".card")` ตัวครอบที่ใกล้สุดที่ตรงตัวเลือก
+- `el.querySelector("p")` ค้นเฉพาะข้างในตัวนั้น
+
+## สรุป
+- `querySelector` ตัวเดียว `querySelectorAll` ทุกตัว
+- ข้อความใช้ `textContent` อย่าใส่ข้อมูลผู้ใช้ใน `innerHTML`
+- เปลี่ยนหน้าตาด้วย `classList`
+=== ควิซ
+? `document.querySelector(".x")` เมื่อไม่มี element นั้น ได้อะไร
++ `null`
+- `undefined`
+- รายการว่าง
+- เกิด error ทันที
+! error จะเกิดตอนเอา `null` ไปใช้ต่อ
+? แสดงชื่อที่ผู้ใช้พิมพ์บนหน้าเว็บ ควรใช้อะไร
++ `textContent`
+- `innerHTML`
+- `outerHTML`
+- `document.write`
+! `textContent` ไม่แปลเป็น HTML จึงกัน XSS
+? เปลี่ยนหน้าตา element ตามสถานะ วิธีใดดูแลง่ายที่สุด
++ ใส่และถอด class ด้วย `classList`
+- เขียน `style` ทีละค่าใน JavaScript
+- สร้าง element ใหม่ทั้งหมด
+- แก้ไฟล์ CSS ด้วย JavaScript
+! หน้าตาอยู่ใน CSS ที่เดียว
+? `el.dataset.price` ของ `data-price="65"` เป็นชนิดอะไร
++ ข้อความ
+- ตัวเลข
+- boolean
+- object
+! ต้องแปลงด้วย `Number()` ก่อนคำนวณ
+? `Cannot set properties of null (setting 'textContent')` มักเกิดจากอะไร
++ หา element ไม่เจอ
+- ข้อความยาวเกินไป
+- ลืม CSS
+- ใช้ `const`
+! ตรวจการสะกดของตัวเลือก และตำแหน่งของ `<script>`
+? อยากได้ `<li>` ทุกตัวในหน้า ใช้อะไร
++ `document.querySelectorAll("li")`
+- `document.querySelector("li")`
+- `document.querySelector("all li")`
+- `document.li`
+! `querySelector` ได้แค่ตัวแรก
+=== โจทย์(html): เปลี่ยนป้ายหน้าร้าน
+ใช้ JavaScript เปลี่ยนข้อความใน `#status` เป็น `เปิดอยู่` และใส่ class `open` ให้มัน ห้ามแก้ส่วน HTML
+--- start
+<style>
+  .open { color: green; }
+</style>
+<p id="status">ปิด</p>
+<script>
+  const status1 = document.querySelector("#status");
+
+</script>
+--- hint
+ใช้ `status1.textContent = "..."` และ `status1.classList.add("open")`
+--- solution
+<style>
+  .open { color: green; }
+</style>
+<p id="status">ปิด</p>
+<script>
+  const status1 = document.querySelector("#status");
+  status1.textContent = "เปิดอยู่";
+  status1.classList.add("open");
+</script>
+--- check
+need($("#status"), "ต้องมี element ที่ id เป็น status");
+need(text("#status") === "เปิดอยู่", 'ข้อความใน #status ควรเป็น "เปิดอยู่"');
+need($("#status").classList.contains("open"), "#status ต้องมี class open");
+need(/<p id="status">ปิด<\/p>/.test(code), "ห้ามแก้ HTML ให้เปลี่ยนด้วย JavaScript");
+=== โจทย์(html): ขีดฆ่าของที่หมด
+ใส่ class `sold-out` ให้ `<li>` ทุกตัวที่ `data-stock` เป็น `0` เท่านั้น
+--- start
+<style>
+  .sold-out { text-decoration: line-through; color: gray; }
+</style>
+<ul>
+  <li data-stock="5">ลาเต้</li>
+  <li data-stock="0">ชาไทย</li>
+  <li data-stock="12">โกโก้</li>
+  <li data-stock="0">มัทฉะ</li>
+</ul>
+<script>
+
+</script>
+--- hint
+วน `document.querySelectorAll("li")` แล้วใช้ `li.classList.toggle("sold-out", Number(li.dataset.stock) === 0)`
+--- solution
+<style>
+  .sold-out { text-decoration: line-through; color: gray; }
+</style>
+<ul>
+  <li data-stock="5">ลาเต้</li>
+  <li data-stock="0">ชาไทย</li>
+  <li data-stock="12">โกโก้</li>
+  <li data-stock="0">มัทฉะ</li>
+</ul>
+<script>
+  for (const li of document.querySelectorAll("li")) {
+    li.classList.toggle("sold-out", Number(li.dataset.stock) === 0);
+  }
+</script>
+--- check
+need(all("li").length === 4, "ต้องมี 4 รายการเหมือนเดิม");
+for (const li of all("li")) {
+  const want = li.dataset.stock === "0";
+  need(li.classList.contains("sold-out") === want, `${li.textContent} ${want ? "ต้องมี" : "ต้องไม่มี"} class sold-out`);
+}
+need(!/<li[^>]*class=/.test(code), "ใส่ class ด้วย JavaScript ไม่ใช่แก้ HTML");
+=== โจทย์(html): รวมราคาจากหน้าเว็บ
+อ่านราคาจาก `data-price` ของทุก `.item` แล้วแสดงผลรวมใน `#total` เป็น `รวม 185 บาท` ต้องคำนวณจากข้อมูลบนหน้า
+--- start
+<p class="item" data-price="65">ลาเต้</p>
+<p class="item" data-price="75">มัทฉะ</p>
+<p class="item" data-price="45">คุกกี้</p>
+<p id="total"></p>
+<script>
+
+</script>
+--- hint
+อย่าลืม `Number(...)` ไม่อย่างนั้นจะได้ข้อความต่อกันเป็น `0657545`
+--- solution
+<p class="item" data-price="65">ลาเต้</p>
+<p class="item" data-price="75">มัทฉะ</p>
+<p class="item" data-price="45">คุกกี้</p>
+<p id="total"></p>
+<script>
+  let total = 0;
+  for (const item of document.querySelectorAll(".item")) {
+    total += Number(item.dataset.price);
+  }
+  document.querySelector("#total").textContent = `รวม ${total} บาท`;
+</script>
+--- check
+need(text("#total") === "รวม 185 บาท", `#total ควรเป็น "รวม 185 บาท" ตอนนี้เป็น "${text("#total")}"`);
+need(!/185/.test(code), "ให้คำนวณจากหน้าเว็บ ไม่ใช่พิมพ์ 185 เอง");
+=== บท: เหตุการณ์และฟอร์ม
+หน้าเว็บส่วนใหญ่อยู่นิ่ง ๆ รอให้ผู้ใช้ทำบางอย่าง แล้วค่อยตอบสนอง
+
+## ฟังเหตุการณ์
+`addEventListener(ชื่อเหตุการณ์, ฟังก์ชัน)`
+
+```html
+<button id="like">ถูกใจ</button>
+<p id="count">0</p>
+<script>
+  let count = 0;
+  document.querySelector("#like").addEventListener("click", () => {
+    count++;
+    document.querySelector("#count").textContent = count;
+  });
+</script>
+```
+
+กดรัน แล้วลองกดปุ่มในหน้าตัวอย่าง
+
+รูปแบบนี้ใช้ได้กับทุกอย่าง: **เก็บสถานะในตัวแปร เหตุการณ์เปลี่ยนสถานะ แล้วเขียนสถานะลงหน้าจอ**
+
+## เหตุการณ์ที่ใช้บ่อย
+| ชื่อ | เกิดเมื่อ |
+| --- | --- |
+| `click` | กดด้วยเมาส์ นิ้ว หรือ Enter บนปุ่ม |
+| `input` | ค่าในช่องกรอกเปลี่ยนทุกครั้งที่พิมพ์ |
+| `change` | เลือกเสร็จ หรือออกจากช่อง |
+| `submit` | ส่งฟอร์ม |
+| `keydown` | กดปุ่มบนแป้นพิมพ์ |
+
+## ข้อมูลของเหตุการณ์
+ฟังก์ชันได้รับ object หนึ่งตัว มักตั้งชื่อว่า `event`
+
+```html
+<input id="name" placeholder="พิมพ์ชื่อ">
+<p>สวัสดี <span id="hello">...</span></p>
+<script>
+  document.querySelector("#name").addEventListener("input", (event) => {
+    document.querySelector("#hello").textContent = event.target.value || "...";
+  });
+</script>
+```
+
+- `event.target` คือ element ที่เกิดเหตุ
+- `event.target.value` คือค่าในช่อง เป็น **ข้อความเสมอ**
+- ช่องติ๊กใช้ `event.target.checked` ได้ `true` หรือ `false`
+- `keydown` มี `event.key` เช่น `"Enter"` หรือ `"Escape"`
+
+## ฟอร์ม
+ปกติส่งฟอร์มแล้วหน้าจะโหลดใหม่ ต้องสั่ง `event.preventDefault()` ก่อน
+
+```html
+<form id="order">
+  <label>เมนู <input name="menu" required></label>
+  <label>จำนวน <input name="qty" type="number" value="1" min="1"></label>
+  <button>สั่ง</button>
+</form>
+<p id="result"></p>
+<script>
+  document.querySelector("#order").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.target);
+    const menu = data.get("menu").trim();
+    const qty = Number(data.get("qty"));
+    document.querySelector("#result").textContent = `สั่ง ${menu} จำนวน ${qty}`;
+    event.target.reset();
+  });
+</script>
+```
+
+- ฟังที่ **ฟอร์ม** ไม่ใช่ที่ปุ่ม จะได้ทำงานตอนกด Enter ด้วย
+- `new FormData(form)` อ่านทุกช่องตาม `name`
+- `required` และ `min` ให้เบราว์เซอร์ตรวจให้ก่อน
+
+## ตรวจข้อมูลและบอกผู้ใช้
+```html
+<form>
+  <label>รหัสผ่าน <input name="password" type="password"></label>
+  <button>สมัคร</button>
+  <p role="alert"></p>
+</form>
+<script>
+  const form = document.querySelector("form");
+  const message = document.querySelector("[role=alert]");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const password = new FormData(form).get("password");
+    message.textContent = password.length < 8 ? "ต้องยาวอย่างน้อย 8 ตัว" : "";
+  });
+</script>
+```
+
+`role="alert"` ทำให้โปรแกรมอ่านหน้าจออ่านข้อความให้ทันทีที่เปลี่ยน
+
+> การตรวจในเบราว์เซอร์ช่วยผู้ใช้ แต่กันคนร้ายไม่ได้ เซิร์ฟเวอร์ต้องตรวจซ้ำเสมอ
+
+## ฟังครั้งเดียวที่ตัวครอบ
+เหตุการณ์ **ลอยขึ้น** จากลูกไปหาพ่อ จึงฟังที่พ่อตัวเดียวได้ แม้ลูกจะเพิ่มเข้ามาทีหลัง
+
+```html
+<ul id="menu">
+  <li><button data-name="ลาเต้">ลาเต้</button></li>
+  <li><button data-name="ชาไทย">ชาไทย</button></li>
+</ul>
+<p id="picked"></p>
+<script>
+  document.querySelector("#menu").addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    document.querySelector("#picked").textContent = `เลือก ${button.dataset.name}`;
+  });
+</script>
+```
+
+## จุดที่พลาดบ่อย
+- เขียน `addEventListener("click", save())` คือเรียกทันที ต้องส่ง `save` เฉย ๆ
+- ลืม `preventDefault()` ฟอร์มจึงโหลดหน้าใหม่ ทุกอย่างหาย
+- ใช้ `<div>` แทน `<button>` คนที่ใช้แป้นพิมพ์จะกดไม่ได้
+
+## สรุป
+- `el.addEventListener("click", fn)`
+- ฟอร์มฟังที่ `submit` แล้ว `preventDefault()` ก่อนเสมอ
+- ค่าจากช่องกรอกเป็นข้อความ
+=== ควิซ
+? ข้อใดผูกฟังก์ชัน `save` กับการกดปุ่มได้ถูกต้อง
++ `button.addEventListener("click", save)`
+- `button.addEventListener("click", save())`
+- `button.addEventListener(save, "click")`
+- `button.click = "save"`
+! `save()` จะเรียกทันทีตอนผูก
+? `event.preventDefault()` ในฟอร์มทำอะไร
++ กันไม่ให้หน้าโหลดใหม่
+- ล้างช่องกรอก
+- ตรวจข้อมูล
+- ปิดปุ่ม
+! พฤติกรรมปกติของฟอร์มคือส่งข้อมูลแล้วเปลี่ยนหน้า
+? ทำไมควรฟัง `submit` ที่ฟอร์ม แทน `click` ที่ปุ่ม
++ ทำงานตอนกด Enter ด้วย และผ่านการตรวจ `required` ก่อน
+- ทำงานเร็วกว่า
+- `click` ใช้กับปุ่มไม่ได้
+- ไม่ต้องใช้ `preventDefault()`
+! ผู้ใช้ส่งฟอร์มได้หลายวิธี `submit` ครอบคลุมทุกวิธี
+? ช่อง `<input type="number">` ค่าใน `.value` เป็นชนิดใด
++ ข้อความ
+- ตัวเลข
+- `NaN`
+- ขึ้นกับสิ่งที่พิมพ์
+! ต้อง `Number()` เองทุกครั้ง
+? อยากให้หน้าจอเปลี่ยนทุกครั้งที่พิมพ์ ใช้เหตุการณ์ใด
++ `input`
+- `change`
+- `submit`
+- `click`
+! `change` จะรอจนออกจากช่อง
+? ฟังเหตุการณ์ที่ตัวครอบแทนที่ปุ่มแต่ละปุ่ม มีข้อดีอะไร
++ ปุ่มที่เพิ่มทีหลังใช้ได้โดยไม่ต้องผูกใหม่
+- ปุ่มสวยขึ้น
+- ไม่ต้องเขียนฟังก์ชัน
+- เหตุการณ์ไม่ลอยขึ้น
+! เหตุการณ์จากลูกลอยขึ้นมาหาตัวครอบ
+=== โจทย์(html): ตัวนับสองทาง
+ทำให้ปุ่ม `#plus` เพิ่มเลขใน `#count` ทีละ 1 และ `#minus` ลดทีละ 1 แต่ **ห้ามต่ำกว่า 0**
+--- start
+<button id="minus">-</button>
+<span id="count">0</span>
+<button id="plus">+</button>
+<script>
+  let count = 0;
+
+</script>
+--- hint
+ตอนลดใช้ `count = Math.max(0, count - 1)` แล้วเขียนลงหน้าจอทั้งสองปุ่ม
+--- solution
+<button id="minus">-</button>
+<span id="count">0</span>
+<button id="plus">+</button>
+<script>
+  let count = 0;
+  const show = () => { document.querySelector("#count").textContent = count; };
+  document.querySelector("#plus").addEventListener("click", () => {
+    count++;
+    show();
+  });
+  document.querySelector("#minus").addEventListener("click", () => {
+    count = Math.max(0, count - 1);
+    show();
+  });
+</script>
+--- check
+need(text("#count") === "0", "เริ่มที่ 0");
+click("#plus"); click("#plus"); click("#plus");
+need(text("#count") === "3", `กด + สามครั้งควรได้ 3 แต่ได้ ${text("#count")}`);
+click("#minus");
+need(text("#count") === "2", `กด - แล้วควรได้ 2 แต่ได้ ${text("#count")}`);
+for (let i = 0; i < 5; i++) click("#minus");
+need(text("#count") === "0", `ห้ามต่ำกว่า 0 แต่ได้ ${text("#count")}`);
+click("#plus");
+need(text("#count") === "1", "หลังลดจนถึง 0 กด + ครั้งเดียวต้องได้ 1");
+=== โจทย์(html): ฟอร์มสมัครที่ตรวจข้อมูล
+เมื่อส่งฟอร์ม
+
+- ชื่อว่าง (หรือมีแต่ช่องว่าง) แสดง `กรุณากรอกชื่อ` ใน `#message`
+- อายุต่ำกว่า 13 แสดง `ต้องอายุ 13 ปีขึ้นไป`
+- ถูกต้อง แสดง `ยินดีต้อนรับ ` ตามด้วยชื่อที่ตัดช่องว่างแล้ว
+
+หน้าต้องไม่โหลดใหม่
+--- start
+<form>
+  <label>ชื่อ <input name="name"></label>
+  <label>อายุ <input name="age" type="number"></label>
+  <button>สมัคร</button>
+</form>
+<p id="message" role="alert"></p>
+<script>
+
+</script>
+--- hint
+เริ่มด้วย `event.preventDefault()` แล้วอ่านค่าด้วย `new FormData(event.target)` ใช้ `if` ออกก่อนทีละกรณี
+--- solution
+<form>
+  <label>ชื่อ <input name="name"></label>
+  <label>อายุ <input name="age" type="number"></label>
+  <button>สมัคร</button>
+</form>
+<p id="message" role="alert"></p>
+<script>
+  function validate(name, age) {
+    if (!name) return "กรุณากรอกชื่อ";
+    if (age < 13) return "ต้องอายุ 13 ปีขึ้นไป";
+    return `ยินดีต้อนรับ ${name}`;
+  }
+  document.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(event.target);
+    document.querySelector("#message").textContent =
+      validate(data.get("name").trim(), Number(data.get("age")));
+  });
+</script>
+--- check
+const tryForm = (name, age, want) => {
+  type("[name=name]", name);
+  type("[name=age]", age);
+  submit("form");
+  need(text("#message") === want, `ชื่อ "${name}" อายุ ${age} ควรแสดง "${want}" แต่ได้ "${text("#message")}"`);
+};
+tryForm("   ", "20", "กรุณากรอกชื่อ");
+tryForm("มะลิ", "12", "ต้องอายุ 13 ปีขึ้นไป");
+tryForm(" มะลิ ", "13", "ยินดีต้อนรับ มะลิ");
+need(/preventDefault/.test(code), "ต้องเรียก event.preventDefault()");
+=== โจทย์(html): ค้นหาเมนู
+พิมพ์ใน `#search` แล้วซ่อน `<li>` ที่ไม่มีคำนั้น ไม่สนตัวเล็กใหญ่ ช่องว่างเปล่าให้แสดงทั้งหมด ซ่อนด้วย `li.hidden = true`
+--- start
+<input id="search" aria-label="ค้นหา">
+<ul>
+  <li>Latte</li>
+  <li>Matcha Latte</li>
+  <li>Cocoa</li>
+</ul>
+<script>
+
+</script>
+--- hint
+ฟัง `input` แล้ววนทุก `li` ให้ `li.hidden = !li.textContent.toLowerCase().includes(word)`
+--- solution
+<input id="search" aria-label="ค้นหา">
+<ul>
+  <li>Latte</li>
+  <li>Matcha Latte</li>
+  <li>Cocoa</li>
+</ul>
+<script>
+  document.querySelector("#search").addEventListener("input", (event) => {
+    const word = event.target.value.toLowerCase();
+    for (const li of document.querySelectorAll("li")) {
+      li.hidden = !li.textContent.toLowerCase().includes(word);
+    }
+  });
+</script>
+--- check
+const shown = () => all("li").filter(li => !li.hidden).map(li => li.textContent).join(", ");
+const look = (word, want) => {
+  type("#search", word);
+  need(shown() === want, `พิมพ์ "${word}" ควรเห็น "${want}" แต่เห็น "${shown()}"`);
+};
+look("latte", "Latte, Matcha Latte");
+look("COCOA", "Cocoa");
+look("zzz", "");
+look("", "Latte, Matcha Latte, Cocoa");
+=== บท: สร้างหน้าจากข้อมูล และจำข้อมูลไว้
+แอปจริงไม่ได้เขียน HTML ทุกบรรทัดไว้ล่วงหน้า แต่มี **ข้อมูล** แล้วสร้างหน้าจอจากข้อมูลนั้น บทนี้จบด้วยแอปจดรายการที่ใช้ได้จริง
+
+## สร้าง element
+```html
+<ul id="menu"></ul>
+<script>
+  const menu = ["ลาเต้", "ชาไทย", "โกโก้"];
+  const list = document.querySelector("#menu");
+  for (const name of menu) {
+    const li = document.createElement("li");
+    li.textContent = name;
+    list.append(li);
+  }
+</script>
+```
+
+1. `createElement` สร้าง (ยังไม่อยู่บนหน้า)
+2. ใส่ข้อความและ class
+3. `append` ต่อท้ายตัวครอบ จึงมองเห็น
+
+ลบด้วย `el.remove()` ล้างข้างในทั้งหมดด้วย `list.replaceChildren()`
+
+## วาดใหม่จากข้อมูลทั้งหมด
+วิธีที่พลาดยากที่สุดคือมีข้อมูลเป็นตัวจริงที่เดียว แล้วมีฟังก์ชัน `render` วาดหน้าจอจากข้อมูลนั้น
+
+```html
+<button id="add">เพิ่มคิว</button>
+<ol id="queue"></ol>
+<script>
+  let queue = ["มะลิ"];
+  function render() {
+    const items = queue.map((name) => {
+      const li = document.createElement("li");
+      li.textContent = name;
+      return li;
+    });
+    document.querySelector("#queue").replaceChildren(...items);
+  }
+  document.querySelector("#add").addEventListener("click", () => {
+    queue = [...queue, `คนที่ ${queue.length + 1}`];
+    render();
+  });
+  render();
+</script>
+```
+
+เหตุการณ์แก้ **ข้อมูล** แล้วเรียก `render()` ไม่ไปแก้หน้าจอเองทีละจุด React คือแนวคิดนี้ที่ทำให้เร็วและเขียนง่ายขึ้น
+
+## แม่แบบด้วย template
+ชิ้นที่ซับซ้อนเขียนใน `<template>` แล้วคัดลอกมาใช้
+
+```html
+<div id="cards"></div>
+<template id="card">
+  <article><h3></h3><p></p></article>
+</template>
+<script>
+  const template = document.querySelector("#card");
+  for (const p of [{ name: "ลาเต้", price: 65 }, { name: "โกโก้", price: 60 }]) {
+    const card = template.content.cloneNode(true);
+    card.querySelector("h3").textContent = p.name;
+    card.querySelector("p").textContent = `${p.price} บาท`;
+    document.querySelector("#cards").append(card);
+  }
+</script>
+```
+
+## จำข้อมูลข้ามการปิดหน้า
+`localStorage` เก็บข้อความไว้ในเบราว์เซอร์ เปิดใหม่ยังอยู่
+
+```html
+<p id="out"></p>
+<script>
+  localStorage.setItem("cart", JSON.stringify([{ name: "ลาเต้", qty: 2 }]));
+  const cart = JSON.parse(localStorage.getItem("cart") ?? "[]");
+  document.querySelector("#out").textContent = `${cart[0].name} x${cart[0].qty}`;
+  console.log(localStorage.getItem("ไม่มี"));
+</script>
+```
+
+- เก็บได้แค่ข้อความ จึงคู่กับ `JSON.stringify` และ `JSON.parse`
+- ยังไม่เคยเก็บได้ `null` จึงใส่ค่าสำรองด้วย `??`
+- เก็บได้ราว 5 MB และอยู่แค่ในเบราว์เซอร์เครื่องนั้น
+
+> อย่าเก็บรหัสผ่านหรือข้อมูลลับใน `localStorage` โค้ดทุกตัวในหน้าอ่านได้ ในหน้านี้เป็น localStorage จำลอง เริ่มใหม่ทุกครั้งที่กดรัน
+
+## แอปจดรายการเต็มรูปแบบ
+อ่านทีละส่วน: ข้อมูล, บันทึก, วาด, เหตุการณ์
+
+```html
+<form>
+  <input name="task" aria-label="สิ่งที่ต้องทำ" required>
+  <button>เพิ่ม</button>
+</form>
+<ul></ul>
+<p id="left"></p>
+<style>.done { text-decoration: line-through; color: gray; }</style>
+<script>
+  let todos = JSON.parse(localStorage.getItem("todos") ?? "[]");
+  const list = document.querySelector("ul");
+
+  function update(next) {
+    todos = next;
+    localStorage.setItem("todos", JSON.stringify(todos));
+    render();
+  }
+
+  function render() {
+    list.replaceChildren(...todos.map((todo) => {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = todo.done;
+      box.addEventListener("change", () =>
+        update(todos.map((t) => (t.id === todo.id ? { ...t, done: !t.done } : t))));
+      label.append(box, todo.text);
+      label.classList.toggle("done", todo.done);
+      const remove = document.createElement("button");
+      remove.textContent = "ลบ";
+      remove.addEventListener("click", () => update(todos.filter((t) => t.id !== todo.id)));
+      li.append(label, remove);
+      return li;
+    }));
+    document.querySelector("#left").textContent = `เหลือ ${todos.filter((t) => !t.done).length} งาน`;
+  }
+
+  document.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = new FormData(event.target).get("task").trim();
+    if (!text) return;
+    update([...todos, { id: Date.now(), text, done: false }]);
+    event.target.reset();
+  });
+  render();
+</script>
+```
+
+## สรุป
+- ข้อมูลคือตัวจริง หน้าจอวาดจากข้อมูล
+- `createElement`, `append`, `replaceChildren`, `remove`
+- `localStorage` + JSON + ค่าสำรอง
+=== ควิซ
+? สร้าง element ด้วย `createElement` แล้วยังไม่เห็นบนหน้า เพราะอะไร
++ ยังไม่ได้ `append` เข้าไปในหน้า
+- ต้องรีเฟรช
+- ต้องใส่ CSS ก่อน
+- ต้องใช้ `innerHTML`
+! ตัวที่สร้างใหม่ลอยอยู่นอกหน้า จนกว่าจะต่อเข้าไป
+? `localStorage.getItem("x")` ที่ไม่เคยเก็บ ได้อะไร
++ `null`
+- `undefined`
+- `""`
+- เกิด error
+! จึงใช้ `?? "[]"` ก่อนส่งให้ `JSON.parse`
+? เก็บ array ใน `localStorage` อย่างไรให้อ่านกลับได้
++ `JSON.stringify` ก่อนเก็บ
+- เก็บตรง ๆ ได้เลย
+- แปลงด้วย `String()`
+- เก็บทีละตัวเท่านั้น
+! ค่าที่เก็บเป็นข้อความเสมอ object ที่ไม่แปลงจะกลายเป็น `[object Object]`
+? ทำไมควรวาดหน้าจอจากข้อมูล แทนการแก้หน้าจอทีละจุด
++ ข้อมูลกับหน้าจอไม่มีทางไม่ตรงกัน
+- ใช้หน่วยความจำน้อยกว่าเสมอ
+- เบราว์เซอร์บังคับ
+- ไม่ต้องใช้เหตุการณ์
+! มีตัวจริงที่เดียว
+? สิ่งใดไม่ควรเก็บใน `localStorage`
++ รหัสผ่าน
+- ธีมมืดหรือสว่าง
+- ตะกร้าสินค้า
+- ภาษาที่เลือก
+! โค้ดทุกตัวในหน้าอ่านได้ รวมถึงโค้ดที่คนร้ายฝังมา
+? `list.replaceChildren()` ไม่ใส่อะไร ทำอะไร
++ ล้างลูกทั้งหมด
+- ลบ `list` เอง
+- ไม่ทำอะไร
+- เกิด error
+! แทนที่ลูกเดิมด้วยไม่มีอะไร
+=== โจทย์(html): ตารางสินค้าจากข้อมูล
+สร้าง `<li>` ใน `#products` จาก `products` ทุกตัว ข้อความรูปแบบ `ลาเต้ 65 บาท` ใช้ `textContent`
+--- start
+<ul id="products"></ul>
+<script>
+  const products = [
+    { name: "ลาเต้", price: 65 },
+    { name: "ชาไทย", price: 55 },
+    { name: "<b>พิเศษ</b>", price: 99 },
+  ];
+
+</script>
+--- hint
+วน `products` สร้าง `li` แต่ละตัว ตั้ง `textContent` แล้ว `append`
+--- solution
+<ul id="products"></ul>
+<script>
+  const products = [
+    { name: "ลาเต้", price: 65 },
+    { name: "ชาไทย", price: 55 },
+    { name: "<b>พิเศษ</b>", price: 99 },
+  ];
+  for (const { name, price } of products) {
+    const li = document.createElement("li");
+    li.textContent = `${name} ${price} บาท`;
+    document.querySelector("#products").append(li);
+  }
+</script>
+--- check
+const got = all("#products li").map(li => li.textContent.trim());
+need(got.length === 3, `ควรมี 3 รายการ แต่มี ${got.length}`);
+need(got[0] === "ลาเต้ 65 บาท" && got[1] === "ชาไทย 55 บาท", `ข้อความยังไม่ตรง ได้ "${got[0]}"`);
+need(all("#products b").length === 0, "ชื่อสินค้าถูกแปลเป็น HTML ให้ใช้ textContent แทน innerHTML");
+need(got[2] === "<b>พิเศษ</b> 99 บาท", "รายการที่สามต้องแสดงชื่อตามตัวอักษร");
+=== โจทย์(html): จำจำนวนครั้งที่กด
+ปุ่ม `#tap` เพิ่มเลขใน `#count` และเก็บจำนวนล่าสุดไว้ใน `localStorage` ชื่อ `taps` ทุกครั้งที่กด ตอนเปิดหน้าให้อ่านค่าเดิมมาแสดง (ไม่เคยมีให้เป็น 0)
+--- start
+<button id="tap">กด</button>
+<p id="count"></p>
+<script>
+  let taps = 0;
+
+</script>
+--- hint
+`let taps = Number(localStorage.getItem("taps") ?? 0)` และ `setItem` ทุกครั้งที่กด
+--- solution
+<button id="tap">กด</button>
+<p id="count"></p>
+<script>
+  let taps = Number(localStorage.getItem("taps") ?? 0);
+  const show = () => { document.querySelector("#count").textContent = taps; };
+  document.querySelector("#tap").addEventListener("click", () => {
+    taps++;
+    localStorage.setItem("taps", taps);
+    show();
+  });
+  show();
+</script>
+--- check
+need(text("#count") === "0", `เปิดครั้งแรกควรแสดง 0 แต่ได้ "${text("#count")}"`);
+click("#tap"); click("#tap");
+need(text("#count") === "2", `กดสองครั้งควรได้ 2 แต่ได้ "${text("#count")}"`);
+need(localStorage.getItem("taps") === "2", "ยังไม่ได้เก็บจำนวนล่าสุดไว้ใน localStorage ชื่อ taps");
+need(/getItem\(\s*["'`]taps/.test(code), "ตอนเปิดหน้าต้องอ่านค่าเดิมด้วย getItem");
+=== โจทย์(html): รายการซื้อของ
+ทำแอปรายการซื้อของ
+
+- ส่งฟอร์มแล้วเพิ่มชื่อเป็น `<li>` ใน `#list` และล้างช่องกรอก ชื่อว่างไม่เพิ่ม
+- แต่ละ `<li>` มีปุ่ม `ลบ` ที่ลบเฉพาะรายการนั้น
+- `#total` แสดง `ทั้งหมด N รายการ` ให้ตรงเสมอ รวมถึงตอนเริ่ม (`ทั้งหมด 0 รายการ`)
+--- start
+<form>
+  <input name="item" aria-label="ของที่จะซื้อ">
+  <button>เพิ่ม</button>
+</form>
+<ul id="list"></ul>
+<p id="total"></p>
+<script>
+  let items = [];
+
+  function render() {
+
+  }
+
+  render();
+</script>
+--- hint
+เก็บ `{ id, name }` ใน `items` แล้วให้ `render` วาดทั้งรายการและจำนวน ปุ่มลบทำ `items = items.filter(i => i.id !== item.id)` แล้วเรียก `render()`
+--- solution
+<form>
+  <input name="item" aria-label="ของที่จะซื้อ">
+  <button>เพิ่ม</button>
+</form>
+<ul id="list"></ul>
+<p id="total"></p>
+<script>
+  let items = [];
+  let nextId = 1;
+
+  function render() {
+    document.querySelector("#list").replaceChildren(...items.map((item) => {
+      const li = document.createElement("li");
+      const button = document.createElement("button");
+      button.textContent = "ลบ";
+      button.addEventListener("click", () => {
+        items = items.filter((i) => i.id !== item.id);
+        render();
+      });
+      li.append(item.name, " ", button);
+      return li;
+    }));
+    document.querySelector("#total").textContent = `ทั้งหมด ${items.length} รายการ`;
+  }
+
+  document.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = new FormData(event.target).get("item").trim();
+    if (!name) return;
+    items = [...items, { id: nextId++, name }];
+    event.target.reset();
+    render();
+  });
+  render();
+</script>
+--- check
+const add = name => { type("[name=item]", name); submit("form"); };
+const names = () => all("#list li").map(li => li.textContent.replace("ลบ", "").trim()).join(",");
+const total = n => need(text("#total") === `ทั้งหมด ${n} รายการ`, `#total ควรเป็น "ทั้งหมด ${n} รายการ" แต่ได้ "${text("#total")}"`);
+total(0);
+add("นม");
+need($("[name=item]").value === "", "เพิ่มแล้วต้องล้างช่องกรอก");
+add("ไข่"); add("นม"); add("   ");
+need(names() === "นม,ไข่,นม", `ควรมี นม,ไข่,นม แต่ได้ "${names()}"`);
+total(3);
+const second = all("#list li")[1].querySelector("button");
+need(second, "แต่ละรายการต้องมีปุ่มลบ");
+click(second);
+need(names() === "นม,นม", `ลบไข่แล้วควรเหลือ นม,นม แต่ได้ "${names()}"`);
+click(all("#list li")[0].querySelector("button"));
+need(names() === "นม", "ลบนมตัวแรกแล้วต้องเหลือนมอีกตัว อย่าลบด้วยชื่อ");
+total(1);

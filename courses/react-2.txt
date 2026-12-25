@@ -1,0 +1,1587 @@
+=== บท: state ที่เป็น object และ array
+กฎเหล็กของ React: **ห้ามแก้ state เดิม ให้สร้างตัวใหม่**
+
+## ทำไมแก้ตรง ๆ ไม่ได้
+React เทียบว่าเป็น object ตัวเดิมไหม ถ้าใช่ก็ถือว่าไม่มีอะไรเปลี่ยน
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [list, setList] = useState(["ชา"]);
+  return (
+    <>
+      <p>{list.join(", ")}</p>
+      <button onClick={() => { list.push("นม"); setList(list); }}>ผิด</button>
+      <button onClick={() => setList([...list, "นม"])}>ถูก</button>
+    </>
+  );
+}
+```
+
+ปุ่มแรกกดแล้วหน้าจอนิ่ง ทั้งที่ข้อมูลเพิ่มแล้ว
+
+## ตำราแก้ array
+| อยากทำ | ใช้ | อย่าใช้ |
+| --- | --- | --- |
+| เพิ่ม | `[...list, x]` | `push` |
+| ลบ | `list.filter(...)` | `splice` |
+| แก้บางตัว | `list.map(...)` | `list[i] = x` |
+| เรียง | `list.toSorted(...)` | `sort` |
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [todos, setTodos] = useState([
+    { id: 1, text: "ซื้อนม", done: false },
+    { id: 2, text: "ล้างแก้ว", done: true },
+  ]);
+  const toggle = (id) => setTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  const remove = (id) => setTodos(todos.filter((t) => t.id !== id));
+  return (
+    <ul>
+      {todos.map((t) => (
+        <li key={t.id}>
+          <label>
+            <input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} />
+            {t.done ? <s>{t.text}</s> : t.text}
+          </label>
+          <button onClick={() => remove(t.id)}>ลบ</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+ใน `map` ตัวที่แก้ต้องเป็น object ใหม่ด้วย `{ ...t, done: !t.done }`
+
+## object
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [user, setUser] = useState({ name: "มะลิ", address: { city: "น่าน", zip: "55000" } });
+  return (
+    <>
+      <p>{user.name} {user.address.city} {user.address.zip}</p>
+      <button onClick={() => setUser({ ...user, name: "ต้น" })}>เปลี่ยนชื่อ</button>
+      <button onClick={() => setUser({ ...user, address: { ...user.address, city: "ตาก" } })}>ย้ายเมือง</button>
+    </>
+  );
+}
+```
+
+ซ้อนกี่ชั้นก็ต้องคัดลอกทุกชั้นที่ผ่าน ถ้าลึกเกินสองชั้นบ่อย ๆ ให้จัดข้อมูลให้แบนลง
+
+## สร้าง id
+ใช้ `crypto.randomUUID()` ตอน **เกิดเหตุการณ์** ไม่ใช่ตอนวาด
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [notes, setNotes] = useState([]);
+  const add = () => setNotes([...notes, { id: crypto.randomUUID(), text: `โน้ต ${notes.length + 1}` }]);
+  return (
+    <>
+      <button onClick={add}>เพิ่มโน้ต</button>
+      <ul>{notes.map((n) => <li key={n.id}>{n.text}</li>)}</ul>
+    </>
+  );
+}
+```
+
+> `crypto.randomUUID()` ใช้ได้บนเว็บที่เป็น https หรือ localhost เท่านั้น
+
+## เก็บให้น้อยที่สุด
+ถามทุกครั้งก่อนสร้าง state
+
+1. ค่านี้เปลี่ยนไหม ถ้าไม่ ใช้ค่าคงที่
+2. มาจาก props ไหม ถ้าใช่ ใช้ props
+3. คำนวณจาก state อื่นได้ไหม ถ้าได้ คำนวณตอนวาด
+
+เก็บ `selectedId` แทนการเก็บสำเนาของ object ที่เลือก สำเนาจะเก่าเมื่อของจริงเปลี่ยน
+
+## สรุป
+- เพิ่ม `[...list, x]` ลบ `filter` แก้ `map`
+- object ใช้ `{ ...obj, field: ใหม่ }` ทุกชั้นที่ผ่าน
+- เก็บ state ให้น้อย ที่เหลือคำนวณเอา
+=== ควิซ
+? `list.push(x); setList(list);` ทำไมหน้าจอไม่เปลี่ยน
++ เป็น array ตัวเดิม React จึงคิดว่าไม่เปลี่ยน
+- `push` ใช้ใน React ไม่ได้ จะเกิด error
+- ต้องเรียก `setList` สองครั้ง
+- ต้องใช้ `var`
+! ต้องส่ง array ใหม่ `[...list, x]`
+? ลบรายการที่ `id` เป็น 3 เขียนอย่างไร
++ `setList(list.filter((x) => x.id !== 3))`
+- `setList(list.filter((x) => x.id === 3))`
+- `list.splice(3, 1)`
+- `delete list[3]`
+! `filter` เก็บตัวที่เงื่อนไขเป็นจริง
+? แก้ `user.address.city` ให้ถูกวิธี เขียนอย่างไร
++ `setUser({ ...user, address: { ...user.address, city: "ตาก" } })`
+- `setUser({ ...user, city: "ตาก" })`
+- `user.address.city = "ตาก"`
+- `setUser({ address: { city: "ตาก" } })`
+! คัดลอกทุกชั้นที่ผ่าน
+? มี state `items` แล้ว อยากได้จำนวนที่ทำเสร็จ ควรทำอย่างไร
++ คำนวณ `items.filter((i) => i.done).length` ตอนวาด
+- สร้าง state `doneCount`
+- เก็บใน `localStorage`
+- ใช้ตัวแปรนอก component
+! state ซ้ำซ้อนมักลืมอัปเดตให้ตรงกัน
+? สร้าง id ด้วย `crypto.randomUUID()` ใน `key={...}` ตอนวาด มีปัญหาอะไร
++ key เปลี่ยนทุกครั้ง React จึงสร้างใหม่หมดและข้อมูลในช่องหาย
+- id ซ้ำกัน
+- เกิด error
+- ไม่มีปัญหา
+! สร้างครั้งเดียวตอนเพิ่มข้อมูล
+=== โจทย์: กดถูกใจรายตัว
+กดปุ่มของแต่ละโพสต์แล้ว `likes` ของโพสต์นั้นเพิ่ม 1 ตัวอื่นไม่เปลี่ยน ห้ามแก้ข้อมูลเดิม
+--- start
+import { useState } from "react";
+
+function App() {
+  const [posts, setPosts] = useState([
+    { id: 1, title: "เปิดร้าน", likes: 0 },
+    { id: 2, title: "เมนูใหม่", likes: 5 },
+  ]);
+  function like(id) {
+    posts.find((p) => p.id === id).likes++;
+    setPosts(posts);
+  }
+  return posts.map((p) => (
+    <p key={p.id}>
+      {p.title} <button onClick={() => like(p.id)}>{p.likes}</button>
+    </p>
+  ));
+}
+--- hint
+`setPosts(posts.map((p) => p.id === id ? { ...p, likes: p.likes + 1 } : p))`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [posts, setPosts] = useState([
+    { id: 1, title: "เปิดร้าน", likes: 0 },
+    { id: 2, title: "เมนูใหม่", likes: 5 },
+  ]);
+  function like(id) {
+    setPosts(posts.map((p) => (p.id === id ? { ...p, likes: p.likes + 1 } : p)));
+  }
+  return posts.map((p) => (
+    <p key={p.id}>
+      {p.title} <button onClick={() => like(p.id)}>{p.likes}</button>
+    </p>
+  ));
+}
+--- check
+const likes = () => all("button").map(b => b.textContent).join();
+click(all("button")[1]); await wait(20);
+need(likes() === "0,6", `กดโพสต์ที่สองควรได้ 0,6 แต่ได้ ${likes()}`);
+click(all("button")[0]); await wait(20); click(all("button")[0]); await wait(20);
+need(likes() === "2,6", `กดโพสต์แรกสองครั้งควรได้ 2,6 แต่ได้ ${likes()}`);
+need(!/likes\s*(\+\+|\+=)/.test(code), "ห้ามแก้ likes ของเดิมตรง ๆ");
+=== โจทย์: ตะกร้าสินค้า
+ปุ่มใน `#shop` เพิ่มสินค้าลงตะกร้า ถ้ามีแล้วให้ `qty` เพิ่ม `#cart` แสดง `<li>` เป็น `ลาเต้ x2` พร้อมปุ่ม `ลด` ที่ลด 1 ถ้าเหลือ 0 ให้หายไป `#total` แสดง `รวม 130 บาท`
+--- start
+import { useState } from "react";
+
+const PRODUCTS = [
+  { id: 1, name: "ลาเต้", price: 65 },
+  { id: 2, name: "คุกกี้", price: 40 },
+];
+
+function App() {
+  const [cart, setCart] = useState([]);
+  return (
+    <>
+      <div id="shop">
+        {PRODUCTS.map((p) => <button key={p.id}>{p.name}</button>)}
+      </div>
+      <ul id="cart"></ul>
+      <p id="total">รวม 0 บาท</p>
+    </>
+  );
+}
+--- hint
+ลดแล้วเอาตัวที่เป็น 0 ออก: `cart.map(...ลด 1...).filter((c) => c.qty > 0)`
+--- solution
+import { useState } from "react";
+
+const PRODUCTS = [
+  { id: 1, name: "ลาเต้", price: 65 },
+  { id: 2, name: "คุกกี้", price: 40 },
+];
+
+function App() {
+  const [cart, setCart] = useState([]);
+  const change = (id, by) => cart.map((c) => (c.id === id ? { ...c, qty: c.qty + by } : c));
+  function add(product) {
+    setCart(cart.some((c) => c.id === product.id) ? change(product.id, 1) : [...cart, { ...product, qty: 1 }]);
+  }
+  const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+  return (
+    <>
+      <div id="shop">
+        {PRODUCTS.map((p) => <button key={p.id} onClick={() => add(p)}>{p.name}</button>)}
+      </div>
+      <ul id="cart">
+        {cart.map((c) => (
+          <li key={c.id}>
+            {c.name} x{c.qty} <button onClick={() => setCart(change(c.id, -1).filter((x) => x.qty > 0))}>ลด</button>
+          </li>
+        ))}
+      </ul>
+      <p id="total">รวม {total} บาท</p>
+    </>
+  );
+}
+--- check
+const [latte, cookie] = all("#shop button");
+const tap = async b => { click(b); await wait(20); };
+const rows = () => all("#cart li").map(l => l.textContent.replace("ลด", "").trim()).join();
+const see = (list, total) => { need(rows() === list, `ตะกร้าควรเป็น "${list}" แต่ได้ "${rows()}"`); need(text("#total") === `รวม ${total} บาท`, `ควรเป็น "รวม ${total} บาท" แต่ได้ "${text("#total")}"`); };
+await tap(latte); await tap(cookie); await tap(latte);
+see("ลาเต้ x2,คุกกี้ x1", 170);
+await tap(all("#cart button")[1]);
+see("ลาเต้ x2", 130);
+await tap(all("#cart button")[0]);
+see("ลาเต้ x1", 65);
+await tap(all("#cart button")[0]);
+see("", 0);
+=== โจทย์: แก้ข้อมูลซ้อนชั้น
+ช่อง `#city` แก้ `profile.address.city` โดย **ข้อมูลอื่นต้องไม่หาย** ตอนนี้พิมพ์แล้วพัง
+--- start
+import { useState } from "react";
+
+function App() {
+  const [profile, setProfile] = useState({
+    name: "ฟ้า",
+    address: { city: "เลย", zip: "42000" },
+  });
+  return (
+    <>
+      <input id="city" aria-label="เมือง" value={profile.address.city}
+        onChange={(e) => setProfile({ city: e.target.value })} />
+      <p>{profile.name} {profile.address.city} {profile.address.zip}</p>
+    </>
+  );
+}
+--- hint
+`{ ...profile, address: { ...profile.address, city: e.target.value } }`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [profile, setProfile] = useState({
+    name: "ฟ้า",
+    address: { city: "เลย", zip: "42000" },
+  });
+  return (
+    <>
+      <input id="city" aria-label="เมือง" value={profile.address.city}
+        onChange={(e) => setProfile({ ...profile, address: { ...profile.address, city: e.target.value } })} />
+      <p>{profile.name} {profile.address.city} {profile.address.zip}</p>
+    </>
+  );
+}
+--- check
+type("#city", "น่าน"); await wait(20);
+need(text("p") === "ฟ้า น่าน 42000", `ควรเป็น "ฟ้า น่าน 42000" แต่ได้ "${text("p")}"`);
+type("#city", "ตาก"); await wait(20);
+need(text("p") === "ฟ้า ตาก 42000", `แก้ครั้งที่สองควรเป็น "ฟ้า ตาก 42000" แต่ได้ "${text("p")}"`);
+=== บท: แชร์ state ระหว่าง component
+เมื่อสอง component ต้องใช้ข้อมูลเดียวกัน ให้ยก state ไปไว้ที่ **พ่อร่วมที่ใกล้ที่สุด** แล้วส่งลงมา
+
+## ยก state ขึ้น
+```jsx
+import { useState } from "react";
+
+function Search({ value, onChange }) {
+  return <input aria-label="ค้นหา" value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+function List({ items }) {
+  if (items.length === 0) return <p>ไม่พบ</p>;
+  return <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>;
+}
+function App() {
+  const [query, setQuery] = useState("");
+  const menu = ["ลาเต้", "ชาไทย", "ชาเขียว"];
+  return (
+    <>
+      <Search value={query} onChange={setQuery} />
+      <List items={menu.filter((m) => m.includes(query))} />
+    </>
+  );
+}
+```
+
+- ข้อมูลไหลลงทาง props
+- เหตุการณ์ไหลขึ้นทาง **ฟังก์ชันที่ส่งลงมา** ตั้งชื่อขึ้นต้นด้วย `on`
+- `Search` ไม่รู้เลยว่าใครใช้ จึงเอาไปใช้ที่อื่นได้
+
+## เลือกได้ทีละตัว
+```jsx
+import { useState } from "react";
+
+function Tab({ label, active, onSelect }) {
+  return <button aria-pressed={active} onClick={onSelect}>{active ? `[${label}]` : label}</button>;
+}
+function App() {
+  const tabs = ["ร้อน", "เย็น", "ปั่น"];
+  const [current, setCurrent] = useState("ร้อน");
+  return (
+    <>
+      {tabs.map((t) => <Tab key={t} label={t} active={t === current} onSelect={() => setCurrent(t)} />)}
+      <p>เลือก {current}</p>
+    </>
+  );
+}
+```
+
+ถ้าแต่ละ `Tab` จำสถานะเอง จะเปิดพร้อมกันหลายตัวได้ พ่อจำว่า "ตัวไหน" ตัวเดียวพอ
+
+## คำนวณ อย่าซ้ำ
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [people, setPeople] = useState(2);
+  const bill = 860;
+  const perPerson = Math.ceil(bill / people);
+  return (
+    <>
+      <button onClick={() => setPeople(people + 1)}>เพิ่มคน</button>
+      <p>{people} คน คนละ {perPerson} บาท</p>
+    </>
+  );
+}
+```
+
+`perPerson` ไม่ใช่ state เพราะคำนวณได้เสมอ
+
+## ล้าง state ด้วย key
+key เปลี่ยน React ถือว่าเป็นคนละตัว สร้างใหม่ทั้งหมด
+
+```jsx
+import { useState } from "react";
+
+function Note({ person }) {
+  const [text, setText] = useState("");
+  return <input aria-label={`โน้ตถึง ${person}`} placeholder={`ถึง ${person}`} value={text} onChange={(e) => setText(e.target.value)} />;
+}
+function App() {
+  const [person, setPerson] = useState("มะลิ");
+  return (
+    <>
+      <button onClick={() => setPerson(person === "มะลิ" ? "ต้น" : "มะลิ")}>สลับคน</button>
+      <Note key={person} person={person} />
+    </>
+  );
+}
+```
+
+ลองพิมพ์แล้วกดสลับ จากนั้นลบ `key` ออกแล้วลองใหม่ ข้อความจะค้างไปถึงคนใหม่
+
+## วิธีวางโครงหน้า
+1. วาดกรอบแบ่งเป็น component
+2. เขียนแบบนิ่งด้วย props ก่อน ยังไม่มี state
+3. หา state ที่น้อยที่สุดที่จำเป็น
+4. วางไว้ที่พ่อร่วมที่ใกล้ที่สุด
+5. ส่งฟังก์ชันลงไปให้ลูกแจ้งกลับ
+
+## สรุป
+- ใช้ร่วมกันก็ยกขึ้นไปที่พ่อ
+- props ลง ฟังก์ชัน `on...` ขึ้น
+- เปลี่ยน `key` คือเริ่มใหม่
+=== ควิซ
+? สอง component พี่น้องต้องใช้ข้อมูลเดียวกัน เก็บ state ที่ไหน
++ พ่อร่วมที่ใกล้ที่สุด
+- ทั้งสองตัว แล้วคัดลอกหากัน
+- ตัวแปรนอก component
+- ตัวใดตัวหนึ่ง
+! มีเจ้าของคนเดียวจึงไม่มีทางไม่ตรงกัน
+? ลูกบอกพ่อว่าเกิดเหตุการณ์อย่างไร
++ เรียกฟังก์ชันที่พ่อส่งมาทาง props
+- แก้ props
+- ใช้ `return`
+- เรียก `useState` ของพ่อ
+! ธรรมเนียมคือตั้งชื่อ `onSomething`
+? เปลี่ยน `key` ของ component แล้วเกิดอะไร
++ สร้างใหม่และ state ข้างในเริ่มใหม่
+- state คงเดิม
+- เกิด error
+- เรียงลำดับใหม่
+! มีประโยชน์เมื่อสลับไปแก้ข้อมูลของอีกคน
+? แท็บที่เลือกได้ทีละตัว ควรเก็บ state แบบใด
++ พ่อเก็บว่าตัวไหนถูกเลือก
+- แต่ละแท็บเก็บ `active` ของตัวเอง
+- เก็บ `true/false` ทุกตัวใน array
+- ไม่ต้องมี state
+! ค่าเดียวจึงเลือกซ้อนกันไม่ได้
+? ราคารวมภาษีคำนวณจาก `price` ที่เป็น state ควรทำอย่างไร
++ คำนวณตอนวาด
+- เก็บเป็น state แล้วอัปเดตทุกครั้ง
+- ส่งเป็น props ให้ตัวเอง
+- เก็บใน `key`
+! ค่าที่คำนวณได้ไม่ใช่ state
+=== โจทย์: ช่องแปลงหน่วย
+สองช่อง `#c` (เซลเซียส) และ `#f` (ฟาเรนไฮต์) พิมพ์ช่องใด อีกช่องเปลี่ยนตาม ใช้ `Temp` ตัวเดียวกันทั้งสองช่อง โดยเก็บ state เป็นเซลเซียสที่ `App` เริ่มที่ 25 (F = C × 9 ÷ 5 + 32)
+--- start
+import { useState } from "react";
+
+function Temp({ id, label }) {
+  const [value, setValue] = useState(0);
+  return (
+    <label>
+      {label} <input id={id} type="number" value={value} onChange={(e) => setValue(Number(e.target.value))} />
+    </label>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Temp id="c" label="°C" />
+      <Temp id="f" label="°F" />
+    </>
+  );
+}
+--- hint
+`Temp` รับ `value` กับ `onChange` ส่วนช่อง F ส่ง `value={c * 9 / 5 + 32}` และ `onChange={(f) => setC((f - 32) * 5 / 9)}`
+--- solution
+import { useState } from "react";
+
+function Temp({ id, label, value, onChange }) {
+  return (
+    <label>
+      {label} <input id={id} type="number" value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+
+function App() {
+  const [c, setC] = useState(25);
+  return (
+    <>
+      <Temp id="c" label="°C" value={c} onChange={setC} />
+      <Temp id="f" label="°F" value={(c * 9) / 5 + 32} onChange={(f) => setC(((f - 32) * 5) / 9)} />
+    </>
+  );
+}
+--- check
+const near = (sel, want) => Math.abs(Number($(sel).value) - want) < 0.01;
+need(near("#c", 25) && near("#f", 77), "เริ่มต้นต้องเป็น 25 °C และ 77 °F");
+type("#c", "100"); await wait(20);
+need(near("#f", 212), `100 °C ควรได้ 212 °F แต่ได้ ${$("#f").value}`);
+type("#f", "32"); await wait(20);
+need(near("#c", 0), `32 °F ควรได้ 0 °C แต่ได้ ${$("#c").value}`);
+need((code.match(/useState\(/g) ?? []).length === 1, "ใช้ state ตัวเดียวที่ App");
+=== โจทย์: เปิดได้ทีละข้อ
+แก้ให้เปิดคำตอบได้ทีละข้อเท่านั้น เปิดข้อใหม่แล้วข้อเดิมปิดเอง กดข้อที่เปิดอยู่ให้ปิด
+--- start
+import { useState } from "react";
+
+const FAQ = [
+  { id: 1, q: "เปิดกี่โมง", a: "8:00" },
+  { id: 2, q: "มีที่จอดรถไหม", a: "มี 10 คัน" },
+  { id: 3, q: "รับบัตรไหม", a: "รับ" },
+];
+
+function Item({ q, a }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button onClick={() => setOpen(!open)}>{q}</button>
+      {open && <p>{a}</p>}
+    </div>
+  );
+}
+
+function App() {
+  return FAQ.map((f) => <Item key={f.id} q={f.q} a={f.a} />);
+}
+--- hint
+`App` เก็บ `openId` (เริ่มที่ `null`) ส่ง `open={f.id === openId}` และ `onToggle` ลงไป
+--- solution
+import { useState } from "react";
+
+const FAQ = [
+  { id: 1, q: "เปิดกี่โมง", a: "8:00" },
+  { id: 2, q: "มีที่จอดรถไหม", a: "มี 10 คัน" },
+  { id: 3, q: "รับบัตรไหม", a: "รับ" },
+];
+
+function Item({ q, a, open, onToggle }) {
+  return (
+    <div>
+      <button onClick={onToggle}>{q}</button>
+      {open && <p>{a}</p>}
+    </div>
+  );
+}
+
+function App() {
+  const [openId, setOpenId] = useState(null);
+  return FAQ.map((f) => (
+    <Item key={f.id} q={f.q} a={f.a} open={f.id === openId}
+      onToggle={() => setOpenId(f.id === openId ? null : f.id)} />
+  ));
+}
+--- check
+const shown = () => all("p").map(p => p.textContent).join();
+const tap = async i => { click(all("button")[i]); await wait(20); };
+need(shown() === "", "เริ่มต้นต้องปิดทุกข้อ");
+await tap(0); need(shown() === "8:00", "กดข้อแรกต้องเห็น 8:00");
+await tap(2); need(shown() === "รับ", `กดข้อสามแล้วข้อแรกต้องปิด แต่เห็น "${shown()}"`);
+await tap(2); need(shown() === "", "กดข้อที่เปิดอยู่ต้องปิด");
+=== โจทย์: กรองและนับ
+แยกเป็น `Filter` (ปุ่ม `ทั้งหมด`, `เหลือ`, `เสร็จ`) และ `TaskList` (`<li>` แต่ละงาน กดที่ปุ่มในงานเพื่อสลับเสร็จหรือไม่) state อยู่ที่ `App` และ `#left` แสดง `เหลือ 2 งาน` ถูกต้องเสมอไม่ว่ากรองแบบใด
+--- start
+import { useState } from "react";
+
+const START = [
+  { id: 1, text: "ชงกาแฟ", done: false },
+  { id: 2, text: "ล้างแก้ว", done: true },
+  { id: 3, text: "ปิดร้าน", done: false },
+];
+
+function App() {
+  return (
+    <>
+      <div id="filter"></div>
+      <ul></ul>
+      <p id="left"></p>
+    </>
+  );
+}
+--- hint
+state มีสองตัว: `tasks` กับ `filter` รายการที่แสดงและจำนวนที่เหลือคำนวณตอนวาด
+--- solution
+import { useState } from "react";
+
+const START = [
+  { id: 1, text: "ชงกาแฟ", done: false },
+  { id: 2, text: "ล้างแก้ว", done: true },
+  { id: 3, text: "ปิดร้าน", done: false },
+];
+const FILTERS = {
+  ทั้งหมด: () => true,
+  เหลือ: (t) => !t.done,
+  เสร็จ: (t) => t.done,
+};
+
+function Filter({ current, onSelect }) {
+  return (
+    <div id="filter">
+      {Object.keys(FILTERS).map((name) => (
+        <button key={name} aria-pressed={name === current} onClick={() => onSelect(name)}>{name}</button>
+      ))}
+    </div>
+  );
+}
+function TaskList({ tasks, onToggle }) {
+  return (
+    <ul>
+      {tasks.map((t) => <li key={t.id}><button onClick={() => onToggle(t.id)}>{t.text}</button></li>)}
+    </ul>
+  );
+}
+function App() {
+  const [tasks, setTasks] = useState(START);
+  const [filter, setFilter] = useState("ทั้งหมด");
+  const toggle = (id) => setTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  return (
+    <>
+      <Filter current={filter} onSelect={setFilter} />
+      <TaskList tasks={tasks.filter(FILTERS[filter])} onToggle={toggle} />
+      <p id="left">เหลือ {tasks.filter((t) => !t.done).length} งาน</p>
+    </>
+  );
+}
+--- check
+const tasks = () => all("ul li").map(l => l.textContent.trim()).join();
+const pick = async name => { const b = all("#filter button").find(b => b.textContent === name); need(b, `ไม่มีปุ่ม ${name} ใน #filter`); click(b); await wait(20); };
+const see = (list, left) => { need(tasks() === list, `ควรเห็น "${list}" แต่เห็น "${tasks()}"`); need(text("#left") === `เหลือ ${left} งาน`, `ควรเป็น "เหลือ ${left} งาน" แต่ได้ "${text("#left")}"`); };
+see("ชงกาแฟ,ล้างแก้ว,ปิดร้าน", 2);
+await pick("เสร็จ"); see("ล้างแก้ว", 2);
+await pick("เหลือ"); see("ชงกาแฟ,ปิดร้าน", 2);
+click(all("ul li button")[0]); await wait(20);
+see("ปิดร้าน", 1);
+await pick("ทั้งหมด"); see("ชงกาแฟ,ล้างแก้ว,ปิดร้าน", 1);
+=== บท: effect และการโหลดข้อมูล
+component ควรแค่คำนวณหน้าตา แต่บางครั้งต้องเชื่อมกับ **ของข้างนอก React** เช่น โหลดข้อมูล ตั้งเวลา หรือชื่อแท็บ ใช้ `useEffect`
+
+## useEffect
+ทำงาน **หลัง** วาดเสร็จ
+
+```jsx
+import { useEffect, useState } from "react";
+
+function App() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    console.log("หลังวาด n =", n);
+    document.title = `กด ${n} ครั้ง`;
+  }, [n]);
+  return <button onClick={() => setN(n + 1)}>{n}</button>;
+}
+```
+
+ตัวที่สองคือรายการ **สิ่งที่ effect ใช้**
+
+- `[n]` ทำครั้งแรกและเมื่อ `n` เปลี่ยน
+- `[]` ทำครั้งแรกครั้งเดียว
+- ไม่ใส่ ทำทุกครั้งที่วาด
+
+ทุกค่าจาก props หรือ state ที่ใช้ใน effect ต้องอยู่ในรายการ ขาดไปจะได้ค่าเก่า
+
+## เก็บกวาด
+คืนฟังก์ชันไว้ React จะเรียกก่อนทำรอบใหม่และตอน component หายไป
+
+```jsx
+import { useEffect, useState } from "react";
+
+function Clock() {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSec((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <p>ผ่านไป {sec} วินาที</p>;
+}
+function App() {
+  const [on, setOn] = useState(true);
+  return <><button onClick={() => setOn(!on)}>เปิด/ปิด</button>{on && <Clock />}</>;
+}
+```
+
+ไม่เก็บกวาดแล้วเปิดปิดหลายครั้ง ตัวจับเวลาจะซ้อนกัน
+
+> ตอนพัฒนา React โหมด Strict จะเรียก effect สองรอบโดยตั้งใจ เพื่อให้เห็นว่าลืมเก็บกวาดไหม ไม่ใช่บั๊ก
+
+## โหลดข้อมูล
+```jsx
+import { useEffect, useState } from "react";
+
+const URLS = {
+  hot: 'data:application/json,["latte","mocha"]',
+  cold: 'data:application/json,["iced tea","cold brew"]',
+};
+
+function App() {
+  const [kind, setKind] = useState("hot");
+  const [state, setState] = useState({ status: "loading" });
+
+  useEffect(() => {
+    let ignore = false;
+    setState({ status: "loading" });
+    fetch(URLS[kind])
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((items) => { if (!ignore) setState({ status: "done", items }); })
+      .catch(() => { if (!ignore) setState({ status: "error" }); });
+    return () => { ignore = true; };
+  }, [kind]);
+
+  return (
+    <>
+      <button onClick={() => setKind(kind === "hot" ? "cold" : "hot")}>สลับ</button>
+      {state.status === "loading" && <p>กำลังโหลด...</p>}
+      {state.status === "error" && <p>โหลดไม่สำเร็จ</p>}
+      {state.status === "done" && <ul>{state.items.map((i) => <li key={i}>{i}</li>)}</ul>}
+    </>
+  );
+}
+```
+
+- มีครบ 3 สถานะ
+- `ignore` กันปัญหา **คำตอบมาผิดลำดับ**: กดสลับเร็ว ๆ แล้วคำตอบเก่ามาทีหลัง จะได้ไม่ทับของใหม่
+
+ฟังก์ชันใน `useEffect` ใส่ `async` ตรง ๆ ไม่ได้ ถ้าอยากใช้ `await` ให้สร้างฟังก์ชันข้างในแล้วเรียก
+
+> งานจริงมักใช้ **TanStack Query** หรือความสามารถของ Next.js แทนการเขียนเอง เพราะจัดการแคช ลองใหม่ และโหลดซ้ำให้
+
+## วนไม่จบ
+effect เปลี่ยน state ที่ตัวเองเฝ้าอยู่ วาดใหม่ effect ทำอีก วนไปเรื่อย
+
+```
+useEffect(() => {
+  setList([...list, "ใหม่"]);
+}, [list]);
+```
+
+## ไม่ต้องใช้ effect เมื่อ
+- **คำนวณจาก props หรือ state** ทำตอนวาดเลย
+- **ตอบสนองการกดของผู้ใช้** ทำในฟังก์ชันของเหตุการณ์
+
+```
+// ไม่ดี
+const [total, setTotal] = useState(0);
+useEffect(() => { setTotal(price * qty); }, [price, qty]);
+
+// ดี
+const total = price * qty;
+```
+
+ถามตัวเอง: "ฉันกำลังคุยกับของข้างนอก React ไหม" ถ้าไม่ ก็ไม่ต้องใช้
+
+## สรุป
+- `useEffect(ทำงาน, [สิ่งที่ใช้])` และคืนฟังก์ชันเก็บกวาด
+- โหลดข้อมูลต้องมี 3 สถานะและกันคำตอบเก่า
+- คำนวณหรือตอบสนองการกด ไม่ใช่งานของ effect
+=== ควิซ
+? `useEffect(fn, [])` ทำงานเมื่อไร
++ หลังวาดครั้งแรก
+- ทุกครั้งที่วาด
+- ก่อนวาด
+- ไม่ทำงานเลย
+! ไม่มีสิ่งที่เฝ้า จึงไม่ทำซ้ำ
+? ฟังก์ชันที่ effect คืนออกมาใช้ทำอะไร
++ เก็บกวาด ก่อนทำรอบใหม่และตอน component หายไป
+- เปลี่ยน state
+- วาดหน้าใหม่
+- โหลดข้อมูล
+! เช่น `clearInterval` หรือเลิกฟังเหตุการณ์
+? ยอดรวมจาก `price` และ `qty` ควรทำอย่างไร
++ คำนวณเป็นตัวแปรตอนวาด
+- ใช้ `useEffect` อัปเดต state
+- ใช้ `setInterval`
+- เก็บใน `localStorage`
+! ใช้ effect จะวาดสองรอบและเสี่ยงค่าไม่ตรง
+? ตัวแปร `ignore` ในการโหลดข้อมูลกันอะไร
++ คำตอบเก่าที่มาช้าทับคำตอบใหม่
+- อินเทอร์เน็ตหลุด
+- ข้อมูลผิดรูปแบบ
+- ผู้ใช้กดปุ่มซ้ำ
+! เรียกว่า race condition
+? effect ใช้ `userId` แต่ใส่รายการเป็น `[]` จะเกิดอะไร
++ เปลี่ยนผู้ใช้แล้วข้อมูลยังเป็นของคนเดิม
+- เกิด error
+- ทำงานทุกครั้งที่วาด
+- `userId` เป็น `undefined`
+! ทุกค่าที่ใช้ต้องอยู่ในรายการ
+=== โจทย์: ชื่อแท็บตามจำนวนข้อความ
+ให้ชื่อแท็บ (`document.title`) เป็น `(3) กล่องข้อความ` ตามจำนวน และเป็น `กล่องข้อความ` เมื่อเป็น 0
+--- start
+import { useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <button id="add" onClick={() => setCount(count + 1)}>ข้อความเข้า</button>
+      <button id="read" onClick={() => setCount(0)}>อ่านแล้ว</button>
+    </>
+  );
+}
+--- hint
+ใน `useEffect` ที่เฝ้า `[count]` ตั้ง `document.title`
+--- solution
+import { useEffect, useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    document.title = count > 0 ? `(${count}) กล่องข้อความ` : "กล่องข้อความ";
+  }, [count]);
+  return (
+    <>
+      <button id="add" onClick={() => setCount(count + 1)}>ข้อความเข้า</button>
+      <button id="read" onClick={() => setCount(0)}>อ่านแล้ว</button>
+    </>
+  );
+}
+--- check
+const title = async want => { await wait(40); need(document.title === want, `ชื่อแท็บควรเป็น "${want}" แต่ได้ "${document.title}"`); };
+await title("กล่องข้อความ");
+click("#add"); await title("(1) กล่องข้อความ");
+click("#add"); await title("(2) กล่องข้อความ");
+click("#read"); await title("กล่องข้อความ");
+need(/useEffect/.test(code), "ใช้ useEffect");
+=== โจทย์: โหลดข้อมูลครบสามสถานะ
+`Profile` เรียก `loadUser(id)` (ให้ไว้แล้ว ห้ามแก้) แสดงใน `<p>`
+
+- ระหว่างรอ `กำลังโหลด...`
+- สำเร็จ ชื่อผู้ใช้
+- พัง `ไม่พบผู้ใช้`
+
+เปลี่ยน `id` แล้วต้องโหลดใหม่ และคำตอบเก่าที่มาช้าต้องไม่ทับของใหม่
+--- start
+import { useEffect, useState } from "react";
+
+const DATA = { 1: ["มะลิ", 150], 2: ["ต้น", 30] };
+async function loadUser(id) {
+  const [name, ms] = DATA[id] ?? [null, 30];
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  if (!name) throw new Error("ไม่พบ");
+  return { name };
+}
+
+function Profile({ id }) {
+  return <p></p>;
+}
+
+function App() {
+  const [id, setId] = useState(1);
+  return (
+    <>
+      {[1, 2, 3].map((n) => <button key={n} onClick={() => setId(n)}>{n}</button>)}
+      <Profile id={id} />
+    </>
+  );
+}
+--- hint
+ใน effect ที่เฝ้า `[id]`: ตั้งข้อความกำลังโหลด, `let ignore = false`, เรียก `loadUser(id).then(...).catch(...)` โดยเช็ก `ignore` แล้วคืนฟังก์ชันที่ตั้ง `ignore = true`
+--- solution
+import { useEffect, useState } from "react";
+
+const DATA = { 1: ["มะลิ", 150], 2: ["ต้น", 30] };
+async function loadUser(id) {
+  const [name, ms] = DATA[id] ?? [null, 30];
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  if (!name) throw new Error("ไม่พบ");
+  return { name };
+}
+
+function Profile({ id }) {
+  const [message, setMessage] = useState("กำลังโหลด...");
+  useEffect(() => {
+    let ignore = false;
+    setMessage("กำลังโหลด...");
+    loadUser(id)
+      .then((user) => { if (!ignore) setMessage(user.name); })
+      .catch(() => { if (!ignore) setMessage("ไม่พบผู้ใช้"); });
+    return () => { ignore = true; };
+  }, [id]);
+  return <p>{message}</p>;
+}
+
+function App() {
+  const [id, setId] = useState(1);
+  return (
+    <>
+      {[1, 2, 3].map((n) => <button key={n} onClick={() => setId(n)}>{n}</button>)}
+      <Profile id={id} />
+    </>
+  );
+}
+--- check
+const go = n => click(all("button")[n - 1]);
+await wait(250);
+need(text("p") === "มะลิ", `โหลดคนที่ 1 เสร็จควรเห็น มะลิ แต่ได้ "${text("p")}"`);
+go(3); await wait(10);
+need(text("p") === "กำลังโหลด...", "เปลี่ยน id แล้วต้องขึ้น กำลังโหลด... ก่อน");
+await wait(100);
+need(text("p") === "ไม่พบผู้ใช้", `คนที่ 3 ไม่มีจริง ควรเห็น ไม่พบผู้ใช้ แต่ได้ "${text("p")}"`);
+go(1); await wait(20); go(2); await wait(300);
+need(text("p") === "ต้น", `กด 1 แล้วกด 2 ทันที ต้องเห็น ต้น แต่ได้ "${text("p")}" (คำตอบเก่ามาทับ)`);
+=== โจทย์: นาฬิกาจับเวลาที่ไม่รั่ว
+ปุ่ม `#toggle` เริ่มและหยุดตัวนับใน `<p>` ที่เพิ่ม 1 ทุก 50 มิลลิวินาที หยุดแล้วเลขต้องค้าง เริ่มใหม่ต้องนับต่อด้วยความเร็วเดิม
+--- start
+import { useEffect, useState } from "react";
+
+function App() {
+  const [running, setRunning] = useState(false);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (running) setInterval(() => setN((x) => x + 1), 50);
+  }, [running]);
+  return (
+    <>
+      <p>{n}</p>
+      <button id="toggle" onClick={() => setRunning(!running)}>{running ? "หยุด" : "เริ่ม"}</button>
+    </>
+  );
+}
+--- hint
+ถ้าไม่ `running` ให้ `return` ไปเลย ถ้าใช่ เก็บ `timer` แล้วคืน `() => clearInterval(timer)`
+--- solution
+import { useEffect, useState } from "react";
+
+function App() {
+  const [running, setRunning] = useState(false);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setN((x) => x + 1), 50);
+    return () => clearInterval(timer);
+  }, [running]);
+  return (
+    <>
+      <p>{n}</p>
+      <button id="toggle" onClick={() => setRunning(!running)}>{running ? "หยุด" : "เริ่ม"}</button>
+    </>
+  );
+}
+--- check
+const n = () => Number(text("p"));
+need(n() === 0, "ยังไม่กดเริ่ม ต้องเป็น 0");
+click("#toggle"); await wait(300);
+need(n() >= 2, `กดเริ่มแล้วเลขต้องเพิ่ม ตอนนี้ ${n()}`);
+click("#toggle"); await wait(60);
+const stopped = n(); await wait(250);
+need(n() === stopped, "กดหยุดแล้วเลขต้องค้าง ตัวจับเวลาเดิมยังทำงานอยู่");
+for (let i = 0; i < 6; i++) { click("#toggle"); await wait(15); }
+const before = n(); click("#toggle"); await wait(400);
+need(n() - before <= 10, `เปิดปิดหลายครั้งแล้วนับเร็วผิดปกติ เพิ่ม ${n() - before} ใน 400 ms ตัวจับเวลาซ้อนกัน`);
+need(n() > before, "เริ่มใหม่แล้วต้องนับต่อ");
+=== บท: ref และ hook ของตัวเอง
+## useRef: กล่องที่เปลี่ยนแล้วไม่วาดใหม่
+ใช้สองแบบ แบบแรกคือจับ element จริงบนหน้า
+
+```jsx
+import { useRef } from "react";
+
+function App() {
+  const input = useRef(null);
+  return (
+    <>
+      <input ref={input} aria-label="ค้นหา" />
+      <button onClick={() => input.current.focus()}>ไปที่ช่องค้นหา</button>
+    </>
+  );
+}
+```
+
+- `input.current` คือ element (เป็น `null` ก่อนวาดเสร็จ)
+- ใช้กับ focus, เลื่อนหน้า, เล่นวิดีโอ, วัดขนาด
+- อย่าใช้แก้ข้อความหรือ class ให้ state ทำ
+
+แบบที่สองคือจำค่าที่ไม่เกี่ยวกับหน้าจอ
+
+```jsx
+import { useRef, useState } from "react";
+
+function App() {
+  const timer = useRef(null);
+  const [message, setMessage] = useState("");
+  function save() {
+    setMessage("บันทึกแล้ว");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMessage(""), 1500);
+  }
+  return <><button onClick={save}>บันทึก</button> <span role="status">{message}</span></>;
+}
+```
+
+| | state | ref |
+| --- | --- | --- |
+| เปลี่ยนแล้ววาดใหม่ | ใช่ | ไม่ |
+| ใช้เมื่อ | แสดงบนหน้าจอ | id ของตัวจับเวลา, element |
+| อ่านตอนวาด | ได้ | ไม่ควร |
+
+## สร้าง hook เอง
+ตรรกะที่ใช้ state หรือ effect ซ้ำหลายที่ แยกเป็นฟังก์ชันที่ชื่อขึ้นต้นด้วย `use`
+
+```jsx
+import { useState } from "react";
+
+function useToggle(start = false) {
+  const [on, setOn] = useState(start);
+  return [on, () => setOn((x) => !x)];
+}
+
+function App() {
+  const [menu, toggleMenu] = useToggle();
+  const [dark, toggleDark] = useToggle(true);
+  return (
+    <>
+      <button onClick={toggleMenu}>เมนู {menu ? "เปิด" : "ปิด"}</button>
+      <button onClick={toggleDark}>{dark ? "มืด" : "สว่าง"}</button>
+    </>
+  );
+}
+```
+
+hook แชร์ **วิธีทำงาน** ไม่ใช่ข้อมูล แต่ละครั้งที่เรียกได้ state ของตัวเอง
+
+## จำค่าไว้ในเบราว์เซอร์
+```jsx
+import { useEffect, useState } from "react";
+
+function useLocalStorage(key, start) {
+  const [value, setValue] = useState(() => JSON.parse(localStorage.getItem(key)) ?? start);
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+  return [value, setValue];
+}
+
+function App() {
+  const [name, setName] = useLocalStorage("name", "มะลิ");
+  return (
+    <>
+      <input aria-label="ชื่อ" value={name} onChange={(e) => setName(e.target.value)} />
+      <button onClick={() => console.log(localStorage.getItem("name"))}>ดูที่เก็บไว้</button>
+    </>
+  );
+}
+```
+
+`useState(() => ...)` ส่งฟังก์ชันเข้าไป React จะเรียกครั้งแรกครั้งเดียว ไม่อ่านที่เก็บทุกครั้งที่วาด
+
+## โหลดข้อมูลเป็น hook
+```jsx
+import { useEffect, useState } from "react";
+
+function useJson(url) {
+  const [state, setState] = useState({ status: "loading" });
+  useEffect(() => {
+    let ignore = false;
+    setState({ status: "loading" });
+    fetch(url)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((data) => { if (!ignore) setState({ status: "done", data }); })
+      .catch(() => { if (!ignore) setState({ status: "error" }); });
+    return () => { ignore = true; };
+  }, [url]);
+  return state;
+}
+
+function App() {
+  const menu = useJson('data:application/json,["latte","mocha"]');
+  if (menu.status === "loading") return <p>กำลังโหลด...</p>;
+  if (menu.status === "error") return <p>โหลดไม่สำเร็จ</p>;
+  return <ul>{menu.data.map((m) => <li key={m}>{m}</li>)}</ul>;
+}
+```
+
+component เหลือแค่เรื่องหน้าตา
+
+## แล้ว useMemo กับ useCallback ล่ะ
+สองตัวนี้จำผลไว้ไม่ต้องคำนวณใหม่ ใช้เมื่อ **วัดแล้วช้าจริง** เท่านั้น โปรเจกต์ใหม่ที่เปิด React Compiler จะทำให้อัตโนมัติ มือใหม่ยังไม่ต้องใช้
+
+## สรุป
+- `useRef` จับ element หรือจำค่าที่ไม่แสดงบนจอ
+- ตรรกะซ้ำแยกเป็น hook ชื่อ `use...`
+- อย่ารีบใช้ `useMemo` และ `useCallback`
+=== ควิซ
+? เปลี่ยน `ref.current` แล้วเกิดอะไรกับหน้าจอ
++ ไม่วาดใหม่
+- วาดใหม่ทันที
+- เกิด error
+- วาดใหม่ถ้าค่าต่างจากเดิม
+! ถ้าต้องแสดงบนจอให้ใช้ state
+? สั่ง focus ช่องกรอก ใช้อะไร
++ `useRef` แล้ว `ref.current.focus()`
+- `useState`
+- `useEffect` อย่างเดียว
+- props ชื่อ `focused`
+! ต้องเรียกคำสั่งของ element จริง
+? ชื่อ hook ของตัวเองต้องเป็นอย่างไร
++ ขึ้นต้นด้วย `use`
+- ลงท้ายด้วย `Hook`
+- ขึ้นต้นด้วยตัวใหญ่
+- ตั้งอะไรก็ได้
+! React และเครื่องมือตรวจใช้ชื่อนี้บังคับกฎของ hook
+? สอง component เรียก `useToggle()` เหมือนกัน จะแชร์ค่ากันไหม
++ ไม่ แต่ละที่ได้ state ของตัวเอง
+- แชร์กัน
+- แชร์ถ้าอยู่พ่อเดียวกัน
+- เกิด error
+! hook แชร์วิธีทำงาน ไม่ใช่ข้อมูล
+? ทำไมเขียน `useState(() => อ่านจากที่เก็บ())` แทน `useState(อ่านจากที่เก็บ())`
++ ให้อ่านครั้งแรกครั้งเดียว
+- ให้อ่านทุกครั้งที่วาด
+- เพราะ state เก็บข้อความไม่ได้
+- เพื่อให้เป็น async
+! แบบหลังอ่านใหม่ทุกครั้งที่วาดแล้วทิ้งผล
+=== โจทย์: กลับไปที่ช่องกรอก
+กดปุ่ม `ล้าง` แล้วช่องว่าง **และ** เคอร์เซอร์กลับไปอยู่ในช่อง
+--- start
+import { useState } from "react";
+
+function App() {
+  const [text, setText] = useState("กาแฟ");
+  return (
+    <>
+      <input aria-label="ค้นหา" value={text} onChange={(e) => setText(e.target.value)} />
+      <button onClick={() => setText("")}>ล้าง</button>
+    </>
+  );
+}
+--- hint
+`const box = useRef(null)`, `<input ref={box} ...>` แล้วเรียก `box.current.focus()` ในฟังก์ชันของปุ่ม
+--- solution
+import { useRef, useState } from "react";
+
+function App() {
+  const [text, setText] = useState("กาแฟ");
+  const box = useRef(null);
+  function clear() {
+    setText("");
+    box.current.focus();
+  }
+  return (
+    <>
+      <input ref={box} aria-label="ค้นหา" value={text} onChange={(e) => setText(e.target.value)} />
+      <button onClick={clear}>ล้าง</button>
+    </>
+  );
+}
+--- check
+click("button"); await wait(20);
+need($("input").value === "", "กดล้างแล้วช่องต้องว่าง");
+need(focused() === $("input"), "กดล้างแล้วเคอร์เซอร์ต้องกลับไปที่ช่อง");
+need(/useRef/.test(code) && !/querySelector|getElementById/.test(code), "ใช้ useRef แทนการค้นหา element เอง");
+=== โจทย์: hook ตัวนับ
+เขียน `useCounter(start, { min, max })` คืน `{ value, up, down, reset }` ห้ามเกินขอบเขต `App` ที่ให้ไว้ต้องใช้งานได้โดยไม่แก้
+--- start
+import { useState } from "react";
+
+function useCounter(start, { min, max }) {
+  return { value: start, up() {}, down() {}, reset() {} };
+}
+
+function App() {
+  const cups = useCounter(1, { min: 1, max: 3 });
+  const sugar = useCounter(0, { min: 0, max: 2 });
+  return (
+    <>
+      <p id="cups">{cups.value}</p>
+      <button id="cups-up" onClick={cups.up}>+</button>
+      <button id="cups-down" onClick={cups.down}>-</button>
+      <button id="cups-reset" onClick={cups.reset}>ล้าง</button>
+      <p id="sugar">{sugar.value}</p>
+      <button id="sugar-up" onClick={sugar.up}>+</button>
+    </>
+  );
+}
+--- hint
+`up: () => setValue((v) => Math.min(max, v + 1))`
+--- solution
+import { useState } from "react";
+
+function useCounter(start, { min, max }) {
+  const [value, setValue] = useState(start);
+  return {
+    value,
+    up: () => setValue((v) => Math.min(max, v + 1)),
+    down: () => setValue((v) => Math.max(min, v - 1)),
+    reset: () => setValue(start),
+  };
+}
+
+function App() {
+  const cups = useCounter(1, { min: 1, max: 3 });
+  const sugar = useCounter(0, { min: 0, max: 2 });
+  return (
+    <>
+      <p id="cups">{cups.value}</p>
+      <button id="cups-up" onClick={cups.up}>+</button>
+      <button id="cups-down" onClick={cups.down}>-</button>
+      <button id="cups-reset" onClick={cups.reset}>ล้าง</button>
+      <p id="sugar">{sugar.value}</p>
+      <button id="sugar-up" onClick={sugar.up}>+</button>
+    </>
+  );
+}
+--- check
+const tap = async (id, times = 1) => { for (let i = 0; i < times; i++) { click(id); await wait(15); } };
+const see = (id, want, why) => need(text(id) === String(want), `${why} ควรเป็น ${want} แต่ได้ ${text(id)}`);
+await tap("#cups-down"); see("#cups", 1, "ลดจากค่าต่ำสุด");
+await tap("#cups-up"); see("#cups", 2, "เพิ่มหนึ่งครั้ง");
+await tap("#cups-up", 5); see("#cups", 3, "เพิ่มเกินค่าสูงสุด");
+see("#sugar", 0, "น้ำตาลต้องแยกจากแก้ว");
+await tap("#sugar-up", 4); see("#sugar", 2, "น้ำตาลเพิ่มจนสุด");
+await tap("#cups-down"); see("#cups", 2, "ลดหนึ่งครั้ง");
+await tap("#cups-reset"); see("#cups", 1, "กดล้าง");
+=== โจทย์: รอให้หยุดพิมพ์
+เขียน `useDebounced(value, ms)` คืนค่าที่ **ตามหลัง** `value` คือจะเปลี่ยนเมื่อ `value` นิ่งครบ `ms` มิลลิวินาที ใช้ลดจำนวนครั้งที่ค้นหาเซิร์ฟเวอร์ `App` ที่ให้ไว้ต้องใช้ได้โดยไม่แก้
+--- start
+import { useEffect, useState } from "react";
+
+function useDebounced(value, ms) {
+  return value;
+}
+
+function App() {
+  const [text, setText] = useState("");
+  const query = useDebounced(text, 150);
+  return (
+    <>
+      <input aria-label="ค้นหา" value={text} onChange={(e) => setText(e.target.value)} />
+      <p>{query}</p>
+    </>
+  );
+}
+--- hint
+เก็บ state อีกตัว แล้วใน effect ที่เฝ้า `[value, ms]` ตั้ง `setTimeout` และคืน `clearTimeout`
+--- solution
+import { useEffect, useState } from "react";
+
+function useDebounced(value, ms) {
+  const [late, setLate] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return late;
+}
+
+function App() {
+  const [text, setText] = useState("");
+  const query = useDebounced(text, 150);
+  return (
+    <>
+      <input aria-label="ค้นหา" value={text} onChange={(e) => setText(e.target.value)} />
+      <p>{query}</p>
+    </>
+  );
+}
+--- check
+const seen = [];
+new MutationObserver(() => seen.push($("p").textContent)).observe($("p"), { childList: true, characterData: true, subtree: true });
+for (const t of ["ล", "ลา", "ลาเ", "ลาเต้"]) { type("input", t); await wait(20); }
+need($("p").textContent === "", "ระหว่างพิมพ์ ค่าต้องยังไม่เปลี่ยน");
+await wait(300);
+need($("p").textContent === "ลาเต้", `หยุดพิมพ์แล้วควรเป็น ลาเต้ แต่ได้ "${$("p").textContent}"`);
+need(seen.every(t => t === "ลาเต้"), "ค่าระหว่างทางไม่ควรโผล่ออกมา ต้องยกเลิกตัวจับเวลาเดิมทุกครั้งที่พิมพ์");
+=== บท: context, reducer และโปรเจกต์ปิดท้าย
+## context: ส่งข้ามชั้น
+ข้อมูลที่ใช้หลายที่ทั่วแอป เช่น ผู้ใช้ปัจจุบัน ธีม หรือภาษา ส่งผ่าน props ทีละชั้นแล้วเหนื่อย ใช้ **context**
+
+```jsx
+import { createContext, useContext, useState } from "react";
+
+const ThemeContext = createContext("light");
+
+function Button({ children }) {
+  const theme = useContext(ThemeContext);
+  const dark = theme === "dark";
+  return <button style={{ background: dark ? "#222" : "#eee", color: dark ? "#fff" : "#000" }}>{children}</button>;
+}
+function Toolbar() {
+  return <div><Button>บันทึก</Button> <Button>พิมพ์</Button></div>;
+}
+function App() {
+  const [theme, setTheme] = useState("light");
+  return (
+    <ThemeContext value={theme}>
+      <label>
+        <input type="checkbox" onChange={(e) => setTheme(e.target.checked ? "dark" : "light")} /> มืด
+      </label>
+      <Toolbar />
+    </ThemeContext>
+  );
+}
+```
+
+1. `createContext(ค่าเริ่มต้น)`
+2. ครอบด้วย `<ThemeContext value={...}>`
+3. ลูกหลานชั้นไหนก็อ่านด้วย `useContext`
+
+`Toolbar` ไม่ต้องรู้เรื่องธีมเลย โค้ดก่อน React 19 จะเห็นเขียน `<ThemeContext.Provider value={...}>` ความหมายเดียวกัน
+
+> อย่ารีบใช้ ส่ง props สองสามชั้นเป็นเรื่องปกติ และชัดเจนกว่าว่าข้อมูลมาจากไหน
+
+## reducer: รวมกฎการเปลี่ยนไว้ที่เดียว
+เมื่อ state เปลี่ยนได้หลายแบบ แยกเป็นฟังก์ชันเดียวที่รับ **state เดิม** กับ **เหตุการณ์** แล้วคืน state ใหม่
+
+```jsx
+import { useReducer } from "react";
+
+function reducer(cart, action) {
+  switch (action.type) {
+    case "add": return [...cart, action.item];
+    case "remove": return cart.filter((_, i) => i !== action.index);
+    case "clear": return [];
+    default: throw new Error(`ไม่รู้จัก ${action.type}`);
+  }
+}
+function App() {
+  const [cart, dispatch] = useReducer(reducer, []);
+  return (
+    <>
+      <button onClick={() => dispatch({ type: "add", item: "ลาเต้" })}>เพิ่มลาเต้</button>
+      <button onClick={() => dispatch({ type: "clear" })}>ล้าง</button>
+      <ul>
+        {cart.map((c, i) => (
+          <li key={i}>{c} <button onClick={() => dispatch({ type: "remove", index: i })}>ลบ</button></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+```
+
+- `dispatch({ type: ... })` บอกว่า **เกิดอะไรขึ้น** ไม่ใช่บอกว่าให้ตั้งค่าเป็นอะไร
+- reducer เป็นฟังก์ชันธรรมดา ทดสอบง่าย ห้ามแก้ state เดิม
+
+state ไม่กี่ตัวใช้ `useState` ต่อไปได้เลย
+
+## เริ่มโปรเจกต์จริง
+```
+npm create vite@latest my-shop -- --template react
+cd my-shop
+npm install
+npm run dev
+```
+
+- **Vite** เหมาะกับแอปที่ทำงานในเบราว์เซอร์ล้วน เลือก `react-ts` ถ้าใช้ TypeScript
+- **Next.js** เมื่อต้องการหลังบ้าน การสร้างหน้าจากเซิร์ฟเวอร์ และให้ Google ค้นเจอง่าย
+- `npm run build` สร้างไฟล์สำหรับเอาขึ้นเว็บ
+
+ใน `src` แยกไฟล์ละ component แล้ว `export default function Card() { ... }` กับ `import Card from "./Card.jsx"`
+
+## ของที่มักใช้คู่กัน
+- เปลี่ยนหน้า: React Router (Next.js มีให้ในตัว)
+- โหลดข้อมูล: TanStack Query
+- หน้าตา: Tailwind CSS หรือ CSS Modules
+- ทดสอบ: Vitest กับ React Testing Library
+
+เริ่มจากไม่ใช้อะไรเลย แล้วเพิ่มเมื่อเจอปัญหาที่มันแก้
+
+## สรุป
+- context สำหรับข้อมูลที่ใช้ทั่วแอป
+- reducer เมื่อการเปลี่ยน state ซับซ้อน
+- เริ่มด้วย Vite แยกไฟล์ละ component
+=== ควิซ
+? context เหมาะกับข้อมูลแบบใด
++ ใช้หลายที่ทั่วแอป เช่น ผู้ใช้ปัจจุบัน
+- ข้อความในช่องกรอกช่องเดียว
+- ทุกอย่างเสมอ
+- ค่าที่คำนวณได้
+! ข้อมูลใช้ใกล้ ๆ ส่ง props ชัดเจนกว่า
+? reducer ต้องทำอะไร
++ คืน state ใหม่จาก state เดิมและ action
+- แก้ state เดิมแล้วคืนตัวเดิม
+- โหลดข้อมูลจากเซิร์ฟเวอร์
+- วาดหน้าจอ
+! ต้องเป็นฟังก์ชันบริสุทธิ์ ห้ามแก้ของเดิม
+? `dispatch({ type: "add", item })` ควรสื่ออะไร
++ เกิดอะไรขึ้น
+- ตั้งค่า state เป็นอะไร
+- component ไหนต้องวาดใหม่
+- ชื่อฟังก์ชันที่จะเรียก
+! ส่วนผลที่ตามมา reducer เป็นคนตัดสิน
+? ไม่มี `<ThemeContext value=...>` ครอบอยู่ `useContext` ได้อะไร
++ ค่าเริ่มต้นที่ใส่ใน `createContext`
+- เกิด error
+- `null` เสมอ
+- ค่าล่าสุดที่เคยใช้
+! จึงควรใส่ค่าเริ่มต้นที่สมเหตุสมผล
+? เริ่มแอป React ใหม่ที่ทำงานในเบราว์เซอร์ล้วน เครื่องมือใดเหมาะ
++ Vite
+- jQuery
+- Express
+- SQLite
+! ถ้าต้องการหลังบ้านและหน้าที่สร้างจากเซิร์ฟเวอร์ ดู Next.js
+=== โจทย์: ชื่อผู้ใช้ทั่วแอป
+ใช้ context ชื่อ `UserContext` ให้ `Greeting` ที่อยู่ลึกแสดง `สวัสดี มะลิ` โดย `Page` และ `Sidebar` **ห้ามรับหรือส่ง props** กดปุ่มเปลี่ยนผู้ใช้แล้วต้องเปลี่ยนตาม
+--- start
+import { useState } from "react";
+
+function Greeting() {
+  return <p>สวัสดี</p>;
+}
+function Sidebar() {
+  return <aside><Greeting /></aside>;
+}
+function Page() {
+  return <main><Sidebar /></main>;
+}
+function App() {
+  const [user, setUser] = useState("มะลิ");
+  return (
+    <>
+      <button onClick={() => setUser("ต้น")}>เปลี่ยนเป็นต้น</button>
+      <Page />
+    </>
+  );
+}
+--- hint
+`const UserContext = createContext("")` แล้วครอบ `<Page />` ด้วย `<UserContext value={user}>`
+--- solution
+import { createContext, useContext, useState } from "react";
+
+const UserContext = createContext("");
+
+function Greeting() {
+  const user = useContext(UserContext);
+  return <p>สวัสดี {user}</p>;
+}
+function Sidebar() {
+  return <aside><Greeting /></aside>;
+}
+function Page() {
+  return <main><Sidebar /></main>;
+}
+function App() {
+  const [user, setUser] = useState("มะลิ");
+  return (
+    <UserContext value={user}>
+      <button onClick={() => setUser("ต้น")}>เปลี่ยนเป็นต้น</button>
+      <Page />
+    </UserContext>
+  );
+}
+--- check
+need(text("main aside p") === "สวัสดี มะลิ", `ควรเป็น "สวัสดี มะลิ" แต่ได้ "${text("main aside p")}"`);
+click("button"); await wait(20);
+need(text("main aside p") === "สวัสดี ต้น", `เปลี่ยนผู้ใช้แล้วควรเป็น "สวัสดี ต้น" แต่ได้ "${text("main aside p")}"`);
+need(/<Page\s*\/>/.test(code) && /<Sidebar\s*\/>/.test(code) && /useContext|use\(/.test(code), "ห้ามส่ง props ผ่าน Page และ Sidebar ให้ใช้ context");
+=== โจทย์: ย้ายกฎไป reducer
+เขียน `reducer(state, action)` ให้ `App` ที่ให้ไว้ทำงาน state คือ `{ score, history }`
+
+- `add` เพิ่ม `action.points` และเก็บคะแนนก่อนหน้าไว้ท้าย `history`
+- `undo` ย้อนกลับไปคะแนนก่อนหน้า ถ้าไม่มีให้คืน state เดิม
+- `reset` กลับเป็น `{ score: 0, history: [] }`
+--- start
+import { useReducer } from "react";
+
+const START = { score: 0, history: [] };
+
+function reducer(state, action) {
+  return state;
+}
+
+function App() {
+  const [state, dispatch] = useReducer(reducer, START);
+  return (
+    <>
+      <p>{state.score}</p>
+      <button id="one" onClick={() => dispatch({ type: "add", points: 1 })}>+1</button>
+      <button id="five" onClick={() => dispatch({ type: "add", points: 5 })}>+5</button>
+      <button id="undo" disabled={state.history.length === 0} onClick={() => dispatch({ type: "undo" })}>ย้อน</button>
+      <button id="reset" onClick={() => dispatch({ type: "reset" })}>ล้าง</button>
+    </>
+  );
+}
+--- hint
+ใน `undo` คะแนนก่อนหน้าคือ `state.history.at(-1)` และ history ใหม่คือ `state.history.slice(0, -1)`
+--- solution
+import { useReducer } from "react";
+
+const START = { score: 0, history: [] };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "add":
+      return { score: state.score + action.points, history: [...state.history, state.score] };
+    case "undo":
+      if (state.history.length === 0) return state;
+      return { score: state.history.at(-1), history: state.history.slice(0, -1) };
+    case "reset":
+      return START;
+    default:
+      throw new Error(`ไม่รู้จัก ${action.type}`);
+  }
+}
+
+function App() {
+  const [state, dispatch] = useReducer(reducer, START);
+  return (
+    <>
+      <p>{state.score}</p>
+      <button id="one" onClick={() => dispatch({ type: "add", points: 1 })}>+1</button>
+      <button id="five" onClick={() => dispatch({ type: "add", points: 5 })}>+5</button>
+      <button id="undo" disabled={state.history.length === 0} onClick={() => dispatch({ type: "undo" })}>ย้อน</button>
+      <button id="reset" onClick={() => dispatch({ type: "reset" })}>ล้าง</button>
+    </>
+  );
+}
+--- check
+const tap = async (id, want) => { click(id); await wait(20); need(text("p") === String(want), `กด ${id} แล้วควรได้ ${want} แต่ได้ ${text("p")}`); };
+await tap("#five", 5); await tap("#one", 6); await tap("#five", 11);
+await tap("#undo", 6); await tap("#undo", 5); await tap("#undo", 0);
+need($("#undo").disabled, "ย้อนจนสุดแล้วปุ่มย้อนต้องกดไม่ได้");
+await tap("#one", 1); await tap("#reset", 0);
+need($("#undo").disabled, "ล้างแล้ว history ต้องว่าง");
+need(!/history\.(push|pop)\(/.test(code), "ห้ามแก้ history เดิม");
+=== โจทย์: โปรเจกต์ บันทึกรายจ่าย
+รวมทุกบท ทำแอปบันทึกรายจ่าย
+
+- ฟอร์มมีช่อง `name="title"` และ `name="amount"` ส่งแล้วเพิ่มรายการและล้างช่อง ชื่อว่างหรือจำนวนไม่มากกว่า 0 ไม่เพิ่ม
+- `#list` แสดง `<li>` เช่น `กาแฟ 65 บาท` พร้อมปุ่ม `ลบ`
+- ช่อง `#search` กรองตามชื่อ
+- `#total` แสดง `รวม 65 บาท` ของ **รายการที่เห็นอยู่**
+- ไม่มีรายการให้เห็น `ยังไม่มีรายการ` ใน `#empty`
+- เก็บรายการใน `localStorage` ชื่อ `expenses`
+--- start
+import { useEffect, useState } from "react";
+
+function App() {
+  return (
+    <>
+      <form>
+        <input name="title" aria-label="รายการ" />
+        <input name="amount" type="number" aria-label="จำนวนเงิน" />
+        <button>เพิ่ม</button>
+      </form>
+      <input id="search" aria-label="ค้นหา" />
+      <ul id="list"></ul>
+      <p id="total"></p>
+    </>
+  );
+}
+--- hint
+state ที่จำเป็นมี 4 ตัว: `items`, `title`, `amount`, `query` ที่เหลือ (รายการที่เห็น, ยอดรวม) คำนวณตอนวาด และบันทึกด้วย `useEffect` ที่เฝ้า `[items]`
+--- solution
+import { useEffect, useState } from "react";
+
+function AddForm({ onAdd }) {
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  function submit(e) {
+    e.preventDefault();
+    if (!title.trim() || !(Number(amount) > 0)) return;
+    onAdd({ id: crypto.randomUUID(), title: title.trim(), amount: Number(amount) });
+    setTitle("");
+    setAmount("");
+  }
+  return (
+    <form onSubmit={submit}>
+      <input name="title" aria-label="รายการ" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input name="amount" type="number" aria-label="จำนวนเงิน" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <button>เพิ่ม</button>
+    </form>
+  );
+}
+
+function App() {
+  const [items, setItems] = useState(() => JSON.parse(localStorage.getItem("expenses")) ?? []);
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    localStorage.setItem("expenses", JSON.stringify(items));
+  }, [items]);
+  const shown = items.filter((i) => i.title.includes(query));
+  return (
+    <>
+      <AddForm onAdd={(item) => setItems([...items, item])} />
+      <input id="search" aria-label="ค้นหา" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {shown.length === 0 && <p id="empty">ยังไม่มีรายการ</p>}
+      <ul id="list">
+        {shown.map((i) => (
+          <li key={i.id}>
+            {i.title} {i.amount} บาท <button onClick={() => setItems(items.filter((x) => x.id !== i.id))}>ลบ</button>
+          </li>
+        ))}
+      </ul>
+      <p id="total">รวม {shown.reduce((sum, i) => sum + i.amount, 0)} บาท</p>
+    </>
+  );
+}
+--- check
+const add = async (t, a) => { type("[name=title]", t); type("[name=amount]", a); await wait(20); submit("form"); await wait(20); };
+const rows = () => all("#list li").map(l => l.textContent.replace("ลบ", "").trim()).join();
+const see = (list, total) => { need(rows() === list, `รายการควรเป็น "${list}" แต่ได้ "${rows()}"`); need(text("#total") === `รวม ${total} บาท`, `ควรเป็น "รวม ${total} บาท" แต่ได้ "${text("#total")}"`); };
+see("", 0);
+need(text("#empty") === "ยังไม่มีรายการ", "ตอนว่างต้องมี #empty");
+await add("กาแฟ", "65"); await add("ข้าว", "50"); await add("กาแฟเย็น", "70");
+see("กาแฟ 65 บาท,ข้าว 50 บาท,กาแฟเย็น 70 บาท", 185);
+need($("[name=title]").value === "" && $("[name=amount]").value === "", "เพิ่มแล้วต้องล้างทั้งสองช่อง");
+need(all("#empty").length === 0, "มีรายการแล้วต้องไม่มี #empty");
+await add("  ", "10"); await add("ฟรี", "0"); await add("ติดลบ", "-5");
+see("กาแฟ 65 บาท,ข้าว 50 บาท,กาแฟเย็น 70 บาท", 185);
+type("#search", "กาแฟ"); await wait(20);
+see("กาแฟ 65 บาท,กาแฟเย็น 70 บาท", 135);
+click(all("#list li")[0].querySelector("button")); await wait(20);
+see("กาแฟเย็น 70 บาท", 70);
+type("#search", ""); await wait(40);
+see("ข้าว 50 บาท,กาแฟเย็น 70 บาท", 120);
+need(JSON.parse(localStorage.getItem("expenses") ?? "[]").length === 2, "ยังไม่ได้เก็บรายการล่าสุดใน localStorage ชื่อ expenses");

@@ -1,0 +1,1342 @@
+=== บท: component และ JSX
+React คือไลบรารีสำหรับสร้างหน้าเว็บจากชิ้นส่วนที่ใช้ซ้ำได้ ความคิดหลักมีข้อเดียว: **บอกว่าหน้าจอควรหน้าตาอย่างไรเมื่อข้อมูลเป็นแบบนี้** แล้ว React จัดการแก้หน้าเว็บให้เอง
+
+> ควรจบคอร์ส JavaScript ก่อน โดยเฉพาะบท map/filter, การแกะ object และการสร้างหน้าจากข้อมูล
+
+## component แรก
+component คือฟังก์ชันที่คืนหน้าตา
+
+```jsx
+function App() {
+  return <h1>สวัสดี React</h1>;
+}
+```
+
+- ชื่อต้องขึ้นต้นด้วย **ตัวใหญ่** เสมอ
+- ในคอร์สนี้ component ชื่อ `App` จะถูกแสดงให้อัตโนมัติ โปรเจกต์จริงมีไฟล์เริ่มต้นทำหน้าที่นี้
+
+## JSX คือ HTML ใน JavaScript
+หน้าตาคล้าย HTML แต่จริง ๆ เป็น JavaScript จึงมีกฎเพิ่ม
+
+```jsx
+function App() {
+  return (
+    <div className="card">
+      <h2>มะลิคาเฟ่</h2>
+      <img src="cat.svg" alt="แมวของร้าน" width="100" />
+      <p>เปิดทุกวัน</p>
+    </div>
+  );
+}
+```
+
+- คืนได้ **ตัวครอบเดียว** ถ้าไม่อยากมี `<div>` เกิน ใช้ `<>...</>`
+- ทุกแท็กต้องปิด แม้ตัวที่ HTML ไม่ต้องปิด เช่น `<img />`, `<br />`, `<input />`
+- `class` เขียน `className` และ `for` เขียน `htmlFor`
+- หลายบรรทัดครอบด้วย `( )`
+
+```jsx error
+function App() {
+  return (
+    <h1>หนึ่ง</h1>
+    <h2>สอง</h2>
+  );
+}
+```
+
+## ใส่ค่าด้วย { }
+ในวงเล็บปีกกาใส่ JavaScript อะไรก็ได้ที่ **ได้ค่าออกมา**
+
+```jsx
+const shop = { name: "มะลิคาเฟ่", open: 8, close: 17 };
+
+function App() {
+  const hours = shop.close - shop.open;
+  return (
+    <>
+      <h1>{shop.name.toUpperCase()}</h1>
+      <p>เปิด {hours} ชั่วโมง</p>
+      <p>1 + 1 = {1 + 1}</p>
+      <img src="tree.svg" alt={`ต้นไม้หน้า${shop.name}`} width={80} />
+    </>
+  );
+}
+```
+
+- ใน `{ }` ใส่ `if` หรือ `for` ไม่ได้ เพราะไม่ใช่ค่า ให้คำนวณไว้ก่อน `return`
+- ข้อความที่ใส่ผ่าน `{ }` ปลอดภัยจาก XSS เพราะ React ใส่เป็นข้อความล้วน
+
+## style
+รับ object ชื่อแบบ camelCase จึงเห็นปีกกาสองชั้น
+
+```jsx
+function App() {
+  return <p style={{ color: "white", backgroundColor: "teal", padding: 12 }}>โปรวันนี้</p>;
+}
+```
+
+ใช้กับค่าที่คำนวณมา ส่วนหน้าตาทั่วไปใช้ `className` กับ CSS
+
+## ประกอบหลาย component
+ใช้เหมือนแท็กของตัวเอง
+
+```jsx
+function Header() {
+  return <h1>มะลิคาเฟ่</h1>;
+}
+function Footer() {
+  return <small>เชียงใหม่ ตั้งแต่ 2020</small>;
+}
+function App() {
+  return (
+    <>
+      <Header />
+      <p>ยินดีต้อนรับ</p>
+      <Footer />
+    </>
+  );
+}
+```
+
+> ประกาศ component ไว้ชั้นนอกสุดเสมอ อย่าประกาศซ้อนใน component อื่น เพราะ React จะคิดว่าเป็นตัวใหม่ทุกครั้งและล้างข้อมูลข้างในทิ้ง
+
+## สรุป
+- component คือฟังก์ชันชื่อขึ้นต้นตัวใหญ่ที่คืน JSX
+- ตัวครอบเดียว ปิดทุกแท็ก ใช้ `className`
+- `{ }` ใส่ค่าจาก JavaScript
+=== ควิซ
+? ชื่อ component ต้องเป็นอย่างไร
++ ขึ้นต้นด้วยตัวใหญ่
+- ขึ้นต้นด้วยตัวเล็ก
+- ลงท้ายด้วย Component
+- เป็นภาษาอังกฤษตัวเล็กทั้งหมด
+! ตัวเล็กจะถูกมองเป็นแท็ก HTML ธรรมดา
+? ใส่ class ให้ element ใน JSX เขียนอย่างไร
++ `className="card"`
+- `class="card"`
+- `css="card"`
+- `classList="card"`
+! `class` เป็นคำสงวนของ JavaScript
+? คืน element สองตัวโดยไม่อยากมี `<div>` ครอบ ใช้อะไร
++ `<>...</>`
+- `[...]` ไม่ต้องมีอะไร
+- `return` สองครั้ง
+- `<null>...</null>`
+! เรียกว่า Fragment ไม่เกิด element เพิ่มบนหน้า
+? ข้อใดใส่ใน `{ }` ของ JSX ไม่ได้
++ `if (x) { ... }`
+- `x + 1`
+- `name.toUpperCase()`
+- `x > 0 ? "มี" : "หมด"`
+! ต้องเป็นนิพจน์ที่ได้ค่า `if` เป็นคำสั่ง
+? `<img src="a.png">` ใน JSX ผิดตรงไหน
++ ไม่ได้ปิดแท็ก ต้องเขียน `<img src="a.png" />`
+- ต้องใช้ `Img`
+- ต้องใช้ `source`
+- ไม่ผิด
+! ทุกแท็กใน JSX ต้องปิด
+=== โจทย์: หน้าแนะนำตัว
+ให้ `App` แสดง
+
+- `<h1>` ชื่อจาก `me.name`
+- `<p>` ข้อความ `อายุ 24 ปี` โดยอายุคำนวณจาก `2026 - me.born`
+--- start
+const me = { name: "มะลิ ใจดี", born: 2002 };
+
+function App() {
+  return <h1>ชื่อ</h1>;
+}
+--- hint
+ครอบสอง element ด้วย `<>...</>` แล้วใช้ `{me.name}` กับ `{2026 - me.born}`
+--- solution
+const me = { name: "มะลิ ใจดี", born: 2002 };
+
+function App() {
+  return (
+    <>
+      <h1>{me.name}</h1>
+      <p>อายุ {2026 - me.born} ปี</p>
+    </>
+  );
+}
+--- check
+need(text("h1") === "มะลิ ใจดี", "h1 ต้องแสดงชื่อจาก me.name");
+need(text("p") === "อายุ 24 ปี", `p ควรเป็น "อายุ 24 ปี" แต่ได้ "${text("p")}"`);
+need(/\{\s*me\.name\s*\}/.test(code) && /me\.born/.test(code), "ใช้ค่าจาก me ผ่าน { }");
+=== โจทย์: แปลง HTML เป็น JSX
+โค้ดนี้คัดลอกจาก HTML ตรง ๆ จึงพัง แก้ให้ถูกกฎ JSX โดยหน้าตาเหมือนเดิม
+--- start
+function App() {
+  return (
+    <h2 class="title">เมนูวันนี้</h2>
+    <img src="cat.svg" alt="แมว" width="80">
+    <label for="qty">จำนวน</label>
+    <input id="qty">
+  );
+}
+--- hint
+มี 4 เรื่อง: ตัวครอบเดียว, `className`, `htmlFor`, และปิด `<img />` กับ `<input />`
+--- solution
+function App() {
+  return (
+    <>
+      <h2 className="title">เมนูวันนี้</h2>
+      <img src="cat.svg" alt="แมว" width="80" />
+      <label htmlFor="qty">จำนวน</label>
+      <input id="qty" />
+    </>
+  );
+}
+--- check
+need($("h2").className === "title", 'h2 ต้องมี class "title"');
+need($("img").alt === "แมว", "ต้องมีรูปพร้อม alt");
+need($("label").htmlFor === "qty" && $("#qty"), "label ต้องผูกกับช่อง qty");
+need(!logs.some(l => /Invalid DOM property/.test(l)), "ยังมีชื่อแอตทริบิวต์แบบ HTML อยู่: " + logs[0]);
+=== โจทย์: แยกเป็นชิ้น
+แยก `App` เป็น component `Header` (มี `<h1>`), `Menu` (มี `<ul>`) และ `Footer` (มี `<footer>`) แล้วให้ `App` เรียกใช้ทั้งสามตามลำดับ
+--- start
+function App() {
+  return (
+    <>
+      <h1>มะลิคาเฟ่</h1>
+      <ul>
+        <li>ลาเต้</li>
+        <li>ชาไทย</li>
+      </ul>
+      <footer>โทร 081-000-0000</footer>
+    </>
+  );
+}
+--- hint
+แต่ละตัวเป็นฟังก์ชันนอก `App` แล้วเขียน `<Header />`, `<Menu />`, `<Footer />`
+--- solution
+function Header() {
+  return <h1>มะลิคาเฟ่</h1>;
+}
+function Menu() {
+  return (
+    <ul>
+      <li>ลาเต้</li>
+      <li>ชาไทย</li>
+    </ul>
+  );
+}
+function Footer() {
+  return <footer>โทร 081-000-0000</footer>;
+}
+function App() {
+  return (
+    <>
+      <Header />
+      <Menu />
+      <Footer />
+    </>
+  );
+}
+--- check
+const root = [...$("#root").children].map(e => e.tagName).join(",");
+need(root === "H1,UL,FOOTER", `หน้าควรมี h1, ul, footer ตามลำดับ แต่ได้ ${root}`);
+need(all("li").length === 2, "ต้องมีเมนู 2 รายการ");
+for (const c of ["Header", "Menu", "Footer"]) need(new RegExp(`<${c}\\s*/>`).test(code), `App ต้องเรียก <${c} />`);
+=== บท: ส่งข้อมูลด้วย props
+component เดียวใช้ซ้ำกับข้อมูลต่างกันได้ ด้วยการส่ง **props** เหมือนส่งค่าให้ฟังก์ชัน
+
+## ส่งและรับ
+```jsx
+function Product({ name, price }) {
+  return <p>{name} ราคา {price} บาท</p>;
+}
+function App() {
+  return (
+    <>
+      <Product name="ลาเต้" price={65} />
+      <Product name="ชาไทย" price={55} />
+    </>
+  );
+}
+```
+
+- ข้อความส่งใน `" "` อย่างอื่นส่งใน `{ }`
+- React รวมทุกค่าเป็น object เดียว เราแกะที่พารามิเตอร์ด้วย `{ name, price }`
+- ลืมปีกกาตอนรับ `(name, price)` จะได้ object ทั้งก้อนใน `name`
+
+## ค่าเริ่มต้น
+```jsx
+function Badge({ text, color = "teal" }) {
+  return <span style={{ background: color, color: "white", padding: "4px 8px" }}>{text}</span>;
+}
+function App() {
+  return <><Badge text="ใหม่" /> <Badge text="ลดราคา" color="crimson" /></>;
+}
+```
+
+boolean ที่เป็นจริงเขียนแค่ชื่อได้ `<Badge big />` คือ `big={true}`
+
+## ส่งทั้ง object
+```jsx
+function Product({ item }) {
+  return <li>{item.name} {item.price} บาท</li>;
+}
+function App() {
+  const latte = { id: 1, name: "ลาเต้", price: 65 };
+  return <ul><Product item={latte} /></ul>;
+}
+```
+
+## children: สิ่งที่อยู่ระหว่างแท็ก
+ใช้ทำกรอบที่ข้างในเป็นอะไรก็ได้
+
+```jsx
+function Card({ title, children }) {
+  return (
+    <section style={{ border: "1px solid gray", padding: 12, marginBottom: 8 }}>
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+function App() {
+  return (
+    <>
+      <Card title="เวลาเปิด"><p>8:00 ถึง 17:00</p></Card>
+      <Card title="ที่อยู่"><p>เชียงใหม่</p><button>ดูแผนที่</button></Card>
+    </>
+  );
+}
+```
+
+## props อ่านได้อย่างเดียว
+```jsx error
+function Price({ item }) {
+  const locked = Object.freeze(item);
+  locked.price = 0;
+  return <p>{locked.price}</p>;
+}
+function App() {
+  return <Price item={{ price: 65 }} />;
+}
+```
+
+ห้ามแก้ props ข้อมูลไหลทางเดียวจาก **พ่อไปลูก** ถ้าลูกต้องการเปลี่ยนอะไร ให้พ่อส่งฟังก์ชันมาให้เรียก (บทที่ 4 และ 7)
+
+component ควรเป็นฟังก์ชันบริสุทธิ์: props เดิมได้หน้าตาเดิมเสมอ ไม่แก้ของข้างนอกระหว่างวาด
+
+## แยก component เมื่อไร
+- หน้าตาแบบเดียวกันใช้มากกว่าหนึ่งที่
+- ส่วนหนึ่งยาวจนอ่านทั้งหมดไม่เห็นภาพ
+- ตั้งชื่อให้มันได้ชัดเจน
+
+ถ้าตั้งชื่อไม่ออก มักแปลว่ายังไม่ควรแยก
+
+## สรุป
+- ส่งด้วย `<C name="x" n={5} />` รับด้วย `({ name, n = 1 })`
+- `children` คือของระหว่างแท็ก
+- props ไหลลงทางเดียว และห้ามแก้
+=== ควิซ
+? ส่งตัวเลข 5 เป็น prop เขียนอย่างไรให้ได้ตัวเลขจริง
++ `<C n={5} />`
+- `<C n="5" />`
+- `<C n=5 />`
+- `<C {n: 5} />`
+! ใน `" "` จะเป็นข้อความเสมอ
+? `function Card(title) { return <h3>{title}</h3>; }` พังเพราะอะไร
++ `title` คือ object ของ props ทั้งก้อน ต้องแกะด้วย `{ title }`
+- ต้องใช้ arrow function
+- `h3` ใช้ใน component ไม่ได้
+- ลืม `children`
+! React ส่ง props มาเป็น object ตัวเดียว
+? `children` คืออะไร
++ สิ่งที่อยู่ระหว่างแท็กเปิดกับปิดของ component
+- component ลูกทุกตัวในโปรเจกต์
+- รายการของ props
+- element ที่ถูกลบ
+! ใช้ทำกรอบ หน้าต่าง หรือโครงหน้า
+? component ลูกอยากเปลี่ยนค่าใน props ควรทำอย่างไร
++ เรียกฟังก์ชันที่พ่อส่งมาให้
+- แก้ props ตรง ๆ
+- ใช้ `document.querySelector`
+- สร้าง component ใหม่
+! เจ้าของข้อมูลคือพ่อ พ่อจึงเป็นคนเปลี่ยน
+? `<Toggle on />` ค่า `on` เป็นอะไร
++ `true`
+- `"on"`
+- `undefined`
+- `""`
+! เขียนแค่ชื่อคือ `true`
+=== โจทย์: การ์ดสมาชิก
+เขียน `Member` รับ `name`, `role` (ค่าเริ่มต้น `"สมาชิก"`) แสดง `<li>` ข้อความ `มะลิ (ผู้ดูแล)` แล้วให้ `App` แสดง 2 คนตามโค้ดที่ให้ไว้
+--- start
+function Member() {
+  return <li></li>;
+}
+
+function App() {
+  return (
+    <ul>
+      <Member name="มะลิ" role="ผู้ดูแล" />
+      <Member name="ต้น" />
+    </ul>
+  );
+}
+--- hint
+`function Member({ name, role = "สมาชิก" })`
+--- solution
+function Member({ name, role = "สมาชิก" }) {
+  return <li>{name} ({role})</li>;
+}
+
+function App() {
+  return (
+    <ul>
+      <Member name="มะลิ" role="ผู้ดูแล" />
+      <Member name="ต้น" />
+    </ul>
+  );
+}
+--- check
+const got = all("li").map(li => li.textContent);
+need(got[0] === "มะลิ (ผู้ดูแล)", `คนแรกควรเป็น "มะลิ (ผู้ดูแล)" แต่ได้ "${got[0]}"`);
+need(got[1] === "ต้น (สมาชิก)", `คนที่สองควรเป็น "ต้น (สมาชิก)" แต่ได้ "${got[1]}"`);
+=== โจทย์: กล่องข้อความ
+เขียน `Alert` รับ `type` และ `children` แสดง `<div role="alert">` ที่ `className` เป็น `alert alert-` ตามด้วย `type` (เช่น `alert alert-error`) ข้างในเป็น `children`
+--- start
+function Alert() {
+  return <div></div>;
+}
+
+function App() {
+  return (
+    <>
+      <Alert type="error">บันทึกไม่สำเร็จ <b>ลองใหม่</b></Alert>
+      <Alert type="success">เรียบร้อย</Alert>
+    </>
+  );
+}
+--- hint
+ใช้ template literal ใน `{ }`: ครอบด้วย backtick แล้วใส่ `${type}`
+--- solution
+function Alert({ type, children }) {
+  return <div role="alert" className={`alert alert-${type}`}>{children}</div>;
+}
+
+function App() {
+  return (
+    <>
+      <Alert type="error">บันทึกไม่สำเร็จ <b>ลองใหม่</b></Alert>
+      <Alert type="success">เรียบร้อย</Alert>
+    </>
+  );
+}
+--- check
+const boxes = all("[role=alert]");
+need(boxes.length === 2, `ควรมีกล่อง role="alert" 2 กล่อง แต่มี ${boxes.length}`);
+need(boxes[0].className === "alert alert-error" && boxes[1].className === "alert alert-success", `className ยังไม่ตรง ได้ "${boxes[0].className}"`);
+need(boxes[0].querySelector("b") && boxes[1].textContent === "เรียบร้อย", "ข้างในต้องแสดง children ทั้งข้อความและแท็ก");
+=== โจทย์: ป้ายราคาลด
+เขียน `Price` รับ `value` และ `discount` (เปอร์เซ็นต์ ค่าเริ่มต้น 0) แสดง `<p>` เป็น `90 บาท` คือราคาหลังลด ปัดเป็นจำนวนเต็มด้วย `Math.round`
+--- start
+function Price({ value }) {
+  return <p>{value} บาท</p>;
+}
+
+function App() {
+  return (
+    <>
+      <Price value={100} discount={10} />
+      <Price value={65} />
+      <Price value={99} discount={15} />
+    </>
+  );
+}
+--- hint
+คำนวณไว้ก่อน `return`: `const final = Math.round(value * (100 - discount) / 100);`
+--- solution
+function Price({ value, discount = 0 }) {
+  const final = Math.round((value * (100 - discount)) / 100);
+  return <p>{final} บาท</p>;
+}
+
+function App() {
+  return (
+    <>
+      <Price value={100} discount={10} />
+      <Price value={65} />
+      <Price value={99} discount={15} />
+    </>
+  );
+}
+--- check
+const got = all("p").map(p => p.textContent).join(" / ");
+need(got === "90 บาท / 65 บาท / 84 บาท", `ควรได้ "90 บาท / 65 บาท / 84 บาท" แต่ได้ "${got}"`);
+=== บท: รายการ key และการแสดงตามเงื่อนไข
+## สร้างรายการด้วย map
+แปลงข้อมูลเป็น JSX ทีละตัว
+
+```jsx
+const menu = [
+  { id: 1, name: "ลาเต้", price: 65 },
+  { id: 2, name: "ชาไทย", price: 55 },
+  { id: 3, name: "โกโก้", price: 60 },
+];
+function App() {
+  return (
+    <ul>
+      {menu.map((item) => (
+        <li key={item.id}>{item.name} {item.price} บาท</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+arrow ใช้ `( )` จะคืนค่าให้เอง ถ้าใช้ `{ }` ต้องเขียน `return`
+
+## key คืออะไร
+ป้ายชื่อประจำตัวที่ React ใช้จำว่าตัวไหนเป็นตัวไหนเมื่อรายการเปลี่ยน
+
+- ต้อง **ไม่ซ้ำในรายการเดียวกัน** และ **ไม่เปลี่ยน**
+- ใช้ `id` จากข้อมูล
+- ใส่ที่ตัวนอกสุดใน `map`
+- ลืมใส่จะมีคำเตือนใน console
+
+> ใช้ตำแหน่ง (index) เป็น key ได้เฉพาะรายการที่ไม่เพิ่ม ลบ หรือสลับ ไม่อย่างนั้นข้อความในช่องกรอกจะไปโผล่ผิดแถว และห้ามใช้ `Math.random()` เพราะเปลี่ยนทุกครั้งที่วาด
+
+## คัดและเรียงก่อนแสดง
+```jsx
+const menu = [
+  { id: 1, name: "ลาเต้", price: 65, stock: 3 },
+  { id: 2, name: "ชาไทย", price: 55, stock: 0 },
+  { id: 3, name: "โกโก้", price: 60, stock: 8 },
+];
+function App() {
+  const available = menu.filter((m) => m.stock > 0).toSorted((a, b) => a.price - b.price);
+  return (
+    <>
+      <p>มี {available.length} เมนู</p>
+      <ol>{available.map((m) => <li key={m.id}>{m.name}</li>)}</ol>
+    </>
+  );
+}
+```
+
+## แสดงตามเงื่อนไข
+เลือกหนึ่งจากสอง ใช้ `? :` มีหรือไม่มี ใช้ `&&`
+
+```jsx
+function Item({ name, stock }) {
+  return (
+    <li>
+      {name} {stock > 0 ? `เหลือ ${stock}` : <b>หมด</b>}
+      {stock > 0 && stock <= 3 && <em> ใกล้หมดแล้ว</em>}
+    </li>
+  );
+}
+function App() {
+  return (
+    <ul>
+      <Item name="ลาเต้" stock={3} />
+      <Item name="ชาไทย" stock={0} />
+      <Item name="โกโก้" stock={20} />
+    </ul>
+  );
+}
+```
+
+## กับดัก 0 &&
+`false`, `null`, `undefined` ไม่แสดงอะไร แต่ **`0` แสดงเลข 0**
+
+```jsx
+function App() {
+  const messages = [];
+  return (
+    <>
+      <p>ผิด: {messages.length && <b>มีข้อความ</b>}</p>
+      <p>ถูก: {messages.length > 0 && <b>มีข้อความ</b>}</p>
+    </>
+  );
+}
+```
+
+ทำให้ฝั่งซ้ายเป็นจริงหรือเท็จเสมอ
+
+## ออกก่อน
+กรณีที่ต่างกันทั้งหน้า ใช้ `if` ก่อน `return` หลัก
+
+```jsx
+function Orders({ list }) {
+  if (list.length === 0) return <p>ยังไม่มีคำสั่งซื้อ</p>;
+  return <ul>{list.map((o) => <li key={o}>{o}</li>)}</ul>;
+}
+function App() {
+  return <><Orders list={[]} /><Orders list={["A-1", "A-2"]} /></>;
+}
+```
+
+หน้าจอว่างเปล่าควรบอกผู้ใช้เสมอว่าว่างเพราะอะไร ไม่ใช่โล่งเฉย ๆ
+
+## สรุป
+- `list.map((x) => <li key={x.id}>...</li>)`
+- key ไม่ซ้ำ ไม่เปลี่ยน มาจากข้อมูล
+- `? :` เลือก `&&` มีหรือไม่มี ระวัง `0`
+=== ควิซ
+? key ที่ดีที่สุดคืออะไร
++ `id` จากข้อมูล
+- `Math.random()`
+- ตำแหน่งในรายการเสมอ
+- ข้อความ `"key"`
+! ไม่ซ้ำและคงที่แม้สลับลำดับ
+? `{count && <p>มี</p>}` เมื่อ `count` เป็น 0 แสดงอะไร
++ `0`
+- ไม่แสดงอะไร
+- `มี`
+- `false`
+! ใช้ `count > 0 &&` แทน
+? `items.map((i) => { <li>{i}</li> })` ไม่แสดงอะไรเพราะอะไร
++ ใช้ `{ }` แล้วลืม `return`
+- ลืม `key`
+- ต้องใช้ `forEach`
+- `li` ใช้ใน map ไม่ได้
+! เปลี่ยนเป็น `( )` หรือเขียน `return`
+? ใส่ `key` ตรงไหน เมื่อ `map` คืน `<Card>` ที่ข้างในมี `<li>`
++ ที่ `<Card>`
+- ที่ `<li>` ข้างใน
+- ทั้งสองที่
+- ที่ `<ul>`
+! ตัวนอกสุดที่ `map` คืนออกมา
+? ใช้ตำแหน่งเป็น key กับรายการที่ลบได้ จะเกิดปัญหาอะไร
++ ข้อมูลในช่องกรอกอาจไปอยู่ผิดแถว
+- เกิด error ทันที
+- รายการไม่แสดง
+- ไม่มีปัญหา
+! React คิดว่าตัวที่เลื่อนขึ้นมาคือตัวเดิม
+=== โจทย์: รายการสินค้า
+แสดง `products` ทุกตัวเป็น `<li>` ข้อความ `ลาเต้ 65 บาท` พร้อม key ที่เหมาะสม
+--- start
+const products = [
+  { id: "p1", name: "ลาเต้", price: 65 },
+  { id: "p2", name: "ชาไทย", price: 55 },
+  { id: "p3", name: "คุกกี้", price: 40 },
+];
+
+function App() {
+  return <ul></ul>;
+}
+--- hint
+`{products.map((p) => <li key={p.id}>{p.name} {p.price} บาท</li>)}`
+--- solution
+const products = [
+  { id: "p1", name: "ลาเต้", price: 65 },
+  { id: "p2", name: "ชาไทย", price: 55 },
+  { id: "p3", name: "คุกกี้", price: 40 },
+];
+
+function App() {
+  return (
+    <ul>
+      {products.map((p) => (
+        <li key={p.id}>{p.name} {p.price} บาท</li>
+      ))}
+    </ul>
+  );
+}
+--- check
+const got = all("ul li").map(li => li.textContent).join(" / ");
+need(got === "ลาเต้ 65 บาท / ชาไทย 55 บาท / คุกกี้ 40 บาท", `รายการยังไม่ตรง ได้ "${got}"`);
+need(/\.map\(/.test(code), "ใช้ map สร้างรายการ");
+need(/key=\{\s*(\w+\.)?id\s*\}/.test(code), "ใส่ key จาก id ของข้อมูล");
+need(!logs.some(l => /key/.test(l)), "React ยังเตือนเรื่อง key");
+=== โจทย์: กล่องข้อความเข้า
+เขียน `Inbox` รับ `messages` (รายการข้อความ)
+
+- ไม่มีข้อความ แสดง `<p>` ว่า `ไม่มีข้อความใหม่`
+- มี แสดง `<h2>` ว่า `ข้อความใหม่ 2` (จำนวน) และ `<ul>` ของข้อความ
+
+ห้ามมีเลข 0 โผล่บนหน้า
+--- start
+function Inbox({ messages }) {
+  return (
+    <section>
+      {messages.length && <h2>ข้อความใหม่ {messages.length}</h2>}
+    </section>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Inbox messages={[]} />
+      <Inbox messages={["สวัสดี", "พรุ่งนี้เปิดไหม"]} />
+    </>
+  );
+}
+--- hint
+เช็กกรณีว่างแล้ว `return` ก่อน ส่วนที่เหลือจึงไม่ต้องมีเงื่อนไข
+--- solution
+function Inbox({ messages }) {
+  if (messages.length === 0) return <section><p>ไม่มีข้อความใหม่</p></section>;
+  return (
+    <section>
+      <h2>ข้อความใหม่ {messages.length}</h2>
+      <ul>{messages.map((m) => <li key={m}>{m}</li>)}</ul>
+    </section>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Inbox messages={[]} />
+      <Inbox messages={["สวัสดี", "พรุ่งนี้เปิดไหม"]} />
+    </>
+  );
+}
+--- check
+need(!/(^|\D)0(\D|$)/.test($("#root").textContent), "มีเลข 0 โผล่บนหน้า");
+need(all("p").length === 1 && text("p") === "ไม่มีข้อความใหม่", "กล่องว่างต้องแสดง ไม่มีข้อความใหม่");
+need(all("h2").length === 1 && text("h2") === "ข้อความใหม่ 2", "กล่องที่สองต้องมี h2 ว่า ข้อความใหม่ 2");
+need(all("li").map(l => l.textContent).join() === "สวัสดี,พรุ่งนี้เปิดไหม", "แสดงข้อความทุกข้อความเป็น li");
+=== โจทย์: เมนูตามหมวด
+แสดงเมนูแยกหมวด แต่ละหมวดเป็น `<section>` มี `<h3>` ชื่อหมวดและ `<li>` ของเมนูในหมวดนั้น เรียงหมวดตามที่พบครั้งแรก เมนูที่ `hot` เป็นจริงให้มี `<b>ขายดี</b>` ต่อท้ายชื่อ
+--- start
+const menu = [
+  { id: 1, name: "ลาเต้", type: "เครื่องดื่ม", hot: true },
+  { id: 2, name: "คุกกี้", type: "ขนม", hot: false },
+  { id: 3, name: "ชาไทย", type: "เครื่องดื่ม", hot: false },
+];
+
+function App() {
+  return <p>เมนู</p>;
+}
+--- hint
+หาหมวดไม่ซ้ำด้วย `[...new Set(menu.map((m) => m.type))]` แล้ว `map` หมวด ข้างในใช้ `filter` กับ `map` อีกชั้น
+--- solution
+const menu = [
+  { id: 1, name: "ลาเต้", type: "เครื่องดื่ม", hot: true },
+  { id: 2, name: "คุกกี้", type: "ขนม", hot: false },
+  { id: 3, name: "ชาไทย", type: "เครื่องดื่ม", hot: false },
+];
+
+function App() {
+  const types = [...new Set(menu.map((m) => m.type))];
+  return types.map((type) => (
+    <section key={type}>
+      <h3>{type}</h3>
+      <ul>
+        {menu.filter((m) => m.type === type).map((m) => (
+          <li key={m.id}>{m.name} {m.hot && <b>ขายดี</b>}</li>
+        ))}
+      </ul>
+    </section>
+  ));
+}
+--- check
+const sections = all("section");
+need(sections.length === 2, `ควรมี 2 หมวด แต่มี ${sections.length}`);
+const read = s => s.querySelector("h3").textContent + ":" + [...s.querySelectorAll("li")].map(l => l.textContent.trim()).join(",");
+need(read(sections[0]) === "เครื่องดื่ม:ลาเต้ ขายดี,ชาไทย", `หมวดแรกยังไม่ตรง ได้ "${read(sections[0])}"`);
+need(read(sections[1]) === "ขนม:คุกกี้", `หมวดที่สองยังไม่ตรง ได้ "${read(sections[1])}"`);
+need(all("b").length === 1, "ขายดี ต้องอยู่ใน <b> และมีเฉพาะลาเต้");
+need(!logs.some(l => /key/.test(l)), "React ยังเตือนเรื่อง key");
+=== บท: state และเหตุการณ์
+props คือข้อมูลที่รับมา ส่วน **state** คือความจำของ component เอง เปลี่ยนเมื่อไร React วาดใหม่ให้
+
+## ตัวแปรธรรมดาใช้ไม่ได้
+```jsx
+function App() {
+  let count = 0;
+  return <button onClick={() => { count++; console.log(count); }}>กด {count}</button>;
+}
+```
+
+กดแล้ว console เพิ่ม แต่หน้าจอไม่เปลี่ยน เพราะ React ไม่รู้ว่าต้องวาดใหม่
+
+## useState
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  return <button onClick={() => setCount(count + 1)}>กด {count}</button>;
+}
+```
+
+- `useState(0)` ค่าเริ่มต้นคือ 0
+- ได้สองอย่าง: ค่าปัจจุบัน และฟังก์ชันเปลี่ยนค่า ตั้งชื่อเป็นคู่ `x`, `setX`
+- เรียก `setCount` แล้ว React เรียก `App` ใหม่ด้วยค่าใหม่
+
+## เหตุการณ์
+ชื่อแบบ camelCase เช่น `onClick`, `onChange`, `onSubmit` และส่ง **ฟังก์ชัน** ไม่ใช่ผลของการเรียก
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [open, setOpen] = useState(false);
+  function toggle() {
+    setOpen(!open);
+  }
+  return (
+    <>
+      <button onClick={toggle}>{open ? "ซ่อน" : "แสดง"}</button>
+      {open && <p>ส่วนลด 10% ทุกวันศุกร์</p>}
+    </>
+  );
+}
+```
+
+เขียน `onClick={toggle()}` คือเรียกตอนวาด ซึ่งเปลี่ยน state แล้ววาดใหม่ แล้วเรียกอีก วนไม่จบ
+
+```jsx error
+import { useState } from "react";
+
+function App() {
+  const [n, setN] = useState(0);
+  return <button onClick={setN(n + 1)}>{n}</button>;
+}
+```
+
+## ค่าเปลี่ยนในรอบถัดไป
+`setCount` คือการ **ขอให้เปลี่ยน** ตัวแปรในรอบนี้ยังเป็นค่าเดิม
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [a, setA] = useState(0);
+  const [b, setB] = useState(0);
+  return (
+    <>
+      <button id="wrong" onClick={() => { setA(a + 1); setA(a + 1); setA(a + 1); }}>+3 ผิด: {a}</button>
+      <button id="right" onClick={() => { setB((x) => x + 1); setB((x) => x + 1); setB((x) => x + 1); }}>+3 ถูก: {b}</button>
+    </>
+  );
+}
+```
+
+ปุ่มแรกขอให้เป็น `0 + 1` สามครั้ง ปุ่มที่สองส่งฟังก์ชันที่รับ **ค่าล่าสุด**
+
+> ถ้าค่าใหม่คิดจากค่าเดิม ใช้แบบฟังก์ชัน `setX((x) => ...)` ไว้ก่อน จะไม่พลาด
+
+## แต่ละตัวมี state ของตัวเอง
+```jsx
+import { useState } from "react";
+
+function Counter({ label }) {
+  const [n, setN] = useState(0);
+  return <button onClick={() => setN((x) => x + 1)}>{label}: {n}</button>;
+}
+function App() {
+  return <><Counter label="ลาเต้" /> <Counter label="ชาไทย" /></>;
+}
+```
+
+## กฎของ hook
+ฟังก์ชันที่ขึ้นต้นด้วย `use` เรียกว่า hook
+
+1. เรียกที่ **ชั้นบนสุด** ของ component ห้ามอยู่ใน `if`, ลูป หรือหลัง `return`
+2. เรียกได้เฉพาะใน component หรือ hook อื่น
+
+เพราะ React จำ state ตาม **ลำดับ** การเรียก
+
+## สรุป
+- `const [x, setX] = useState(ค่าเริ่มต้น)`
+- ส่งฟังก์ชันให้ `onClick` ไม่ใช่เรียกมัน
+- ค่าใหม่จากค่าเดิมใช้ `setX((x) => ...)`
+=== ควิซ
+? ทำไมเปลี่ยนตัวแปร `let` ธรรมดาแล้วหน้าจอไม่เปลี่ยน
++ React ไม่รู้ว่าต้องวาดใหม่
+- ตัวแปรไม่ได้เปลี่ยนจริง
+- ต้องใช้ `var`
+- ต้องรีเฟรชหน้า
+! ต้องเปลี่ยนผ่านฟังก์ชันที่ได้จาก `useState`
+? ข้อใดผูกฟังก์ชัน `save` ได้ถูก
++ `onClick={save}`
+- `onClick={save()}`
+- `onclick="save()"`
+- `onClick="save"`
+! `save()` จะเรียกตอนวาดทันที
+? `count` เป็น 5 เรียก `setCount(count + 1); setCount(count + 1);` แล้วได้เท่าไร
++ `6`
+- `7`
+- `5`
+- `10`
+! ทั้งสองครั้งใช้ `count` เท่ากับ 5 เหมือนกัน
+? เรียก `useState` ใน `if` ได้ไหม
++ ไม่ได้ ต้องอยู่ชั้นบนสุดของ component
+- ได้เสมอ
+- ได้ถ้ามี `else`
+- ได้ถ้าเงื่อนไขเป็น props
+! React จับคู่ state ตามลำดับการเรียก ลำดับจึงต้องเหมือนเดิมทุกครั้ง
+? วาง `<Counter />` สองตัว กดตัวแรกแล้วตัวที่สองเปลี่ยนไหม
++ ไม่ แต่ละตัวมี state ของตัวเอง
+- เปลี่ยนด้วย
+- เปลี่ยนเมื่อชื่อเหมือนกัน
+- เกิด error
+! ถ้าอยากให้แชร์กัน ต้องยก state ไปไว้ที่พ่อ (บทที่ 7)
+=== โจทย์: ตัวนับที่มีขอบเขต
+ปุ่ม `-` และ `+` ปรับจำนวนใน `<span>` เริ่มที่ 1 ต่ำสุด 1 สูงสุด 5 เมื่อถึงขอบให้ปุ่มนั้น `disabled`
+--- start
+import { useState } from "react";
+
+function App() {
+  return (
+    <>
+      <button>-</button>
+      <span>1</span>
+      <button>+</button>
+    </>
+  );
+}
+--- hint
+`<button disabled={n === 1} onClick={() => setN(n - 1)}>`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [n, setN] = useState(1);
+  return (
+    <>
+      <button disabled={n === 1} onClick={() => setN(n - 1)}>-</button>
+      <span>{n}</span>
+      <button disabled={n === 5} onClick={() => setN(n + 1)}>+</button>
+    </>
+  );
+}
+--- check
+const [minus, plus] = all("button");
+const tap = async b => { click(b); await wait(20); };
+need(text("span") === "1" && minus.disabled && !plus.disabled, "เริ่มที่ 1 และปุ่ม - ต้องกดไม่ได้");
+await tap(plus); await tap(plus);
+need(text("span") === "3", `กด + สองครั้งควรได้ 3 แต่ได้ ${text("span")}`);
+need(!minus.disabled, "ที่ 3 ปุ่ม - ต้องกดได้");
+await tap(minus);
+need(text("span") === "2", "กด - แล้วควรได้ 2");
+for (let i = 0; i < 6; i++) await tap(plus);
+need(text("span") === "5" && plus.disabled, "สูงสุดต้องเป็น 5 และปุ่ม + ต้องกดไม่ได้");
+=== โจทย์: คำถามที่พบบ่อย
+เขียน `Faq` รับ `question` และ `answer` แสดงคำถามใน `<button>` กดแล้วคำตอบใน `<p>` สลับแสดงและซ่อน แต่ละข้อเปิดปิดแยกกัน ปุ่มต้องมี `aria-expanded` ตามสถานะ
+--- start
+import { useState } from "react";
+
+function Faq({ question, answer }) {
+  return (
+    <div>
+      <button>{question}</button>
+      <p>{answer}</p>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Faq question="เปิดกี่โมง" answer="8:00" />
+      <Faq question="มีที่จอดรถไหม" answer="มี 10 คัน" />
+    </>
+  );
+}
+--- hint
+`const [open, setOpen] = useState(false)` ใน `Faq` แล้ว `{open && <p>...</p>}` และ `aria-expanded={open}`
+--- solution
+import { useState } from "react";
+
+function Faq({ question, answer }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button aria-expanded={open} onClick={() => setOpen(!open)}>{question}</button>
+      {open && <p>{answer}</p>}
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Faq question="เปิดกี่โมง" answer="8:00" />
+      <Faq question="มีที่จอดรถไหม" answer="มี 10 คัน" />
+    </>
+  );
+}
+--- check
+const [a, b] = all("button");
+const shown = () => all("p").map(p => p.textContent).join();
+need(shown() === "", "เริ่มต้นต้องซ่อนคำตอบทุกข้อ");
+need(a.getAttribute("aria-expanded") === "false", 'ปุ่มต้องมี aria-expanded="false" ตอนปิด');
+click(a); await wait(20);
+need(shown() === "8:00", "กดข้อแรกต้องเห็นเฉพาะคำตอบข้อแรก");
+need(a.getAttribute("aria-expanded") === "true", 'ตอนเปิด aria-expanded ต้องเป็น "true"');
+click(b); await wait(20);
+need(shown() === "8:00,มี 10 คัน", "เปิดสองข้อพร้อมกันได้");
+click(a); await wait(20);
+need(shown() === "มี 10 คัน", "กดซ้ำต้องปิดเฉพาะข้อนั้น");
+=== โจทย์: ปุ่มบวกสิบ
+ปุ่ม `+10` ควรเพิ่มทีละ 10 โดยเรียก `addOne` สิบครั้ง แต่ตอนนี้เพิ่มแค่ 1 แก้ที่ `addOne` ห้ามแก้ `addTen`
+--- start
+import { useState } from "react";
+
+function App() {
+  const [score, setScore] = useState(0);
+  function addOne() {
+    setScore(score + 1);
+  }
+  function addTen() {
+    for (let i = 0; i < 10; i++) addOne();
+  }
+  return (
+    <>
+      <p>{score}</p>
+      <button onClick={addTen}>+10</button>
+    </>
+  );
+}
+--- hint
+ใช้แบบฟังก์ชันที่รับค่าล่าสุด: `setScore((s) => s + 1)`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [score, setScore] = useState(0);
+  function addOne() {
+    setScore((s) => s + 1);
+  }
+  function addTen() {
+    for (let i = 0; i < 10; i++) addOne();
+  }
+  return (
+    <>
+      <p>{score}</p>
+      <button onClick={addTen}>+10</button>
+    </>
+  );
+}
+--- check
+click("button"); await wait(20);
+need(text("p") === "10", `กดหนึ่งครั้งควรได้ 10 แต่ได้ ${text("p")}`);
+click("button"); await wait(20);
+need(text("p") === "20", `กดสองครั้งควรได้ 20 แต่ได้ ${text("p")}`);
+need(/i < 10; i\+\+\) addOne\(\)/.test(code), "ห้ามแก้ addTen");
+=== บท: ฟอร์ม
+## ช่องกรอกที่ React คุม
+ผูก `value` กับ state และเปลี่ยน state ใน `onChange` เรียกว่า **controlled input** หน้าจอกับข้อมูลจึงตรงกันเสมอ
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [name, setName] = useState("");
+  return (
+    <>
+      <label>ชื่อ <input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <p>สวัสดี {name || "..."} ({name.length} ตัว)</p>
+    </>
+  );
+}
+```
+
+ใส่ `value` แต่ไม่ใส่ `onChange` จะพิมพ์ไม่ได้ เพราะค่าใน state ไม่เคยเปลี่ยน
+
+## ช่องแบบอื่น
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [size, setSize] = useState("M");
+  const [sugar, setSugar] = useState(true);
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <select value={size} onChange={(e) => setSize(e.target.value)} aria-label="ขนาด">
+        <option>S</option><option>M</option><option>L</option>
+      </select>
+      <label>
+        <input type="checkbox" checked={sugar} onChange={(e) => setSugar(e.target.checked)} /> ใส่น้ำตาล
+      </label>
+      <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="หมายเหตุ" />
+      <p>{size} {sugar ? "หวาน" : "ไม่หวาน"} {note}</p>
+    </>
+  );
+}
+```
+
+- `select` และ `textarea` ใช้ `value` เหมือนกัน
+- ช่องติ๊กใช้ `checked` กับ `e.target.checked`
+
+## ส่งฟอร์ม
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState([]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setSent([...sent, text.trim()]);
+    setText("");
+  }
+  return (
+    <form onSubmit={handleSubmit}>
+      <input value={text} onChange={(e) => setText(e.target.value)} aria-label="ข้อความ" />
+      <button>ส่ง</button>
+      <p>ส่งแล้ว: {sent.join(", ")}</p>
+    </form>
+  );
+}
+```
+
+ล้างช่องแค่ `setText("")` ไม่ต้องไปหา element
+
+## หลายช่องใน state เดียว
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [form, setForm] = useState({ name: "", phone: "" });
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  return (
+    <>
+      <input name="name" placeholder="ชื่อ" value={form.name} onChange={change} />
+      <input name="phone" placeholder="โทร" value={form.phone} onChange={change} />
+      <p>{form.name} / {form.phone}</p>
+    </>
+  );
+}
+```
+
+`[e.target.name]` ใช้ชื่อช่องเป็นชื่อข้อมูล ฟังก์ชันเดียวจึงใช้ได้ทุกช่อง
+
+## ไม่ต้องคุมทุกช่องก็ได้
+ถ้าต้องการค่าแค่ตอนส่ง ให้เบราว์เซอร์เก็บเอง แล้วอ่านด้วย `FormData`
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [order, setOrder] = useState(null);
+  function save(formData) {
+    setOrder({ item: formData.get("item"), qty: Number(formData.get("qty")) });
+  }
+  return (
+    <form action={save}>
+      <input name="item" aria-label="สินค้า" required />
+      <input name="qty" type="number" defaultValue="1" aria-label="จำนวน" />
+      <button>สั่ง</button>
+      {order && <p>{order.item} x{order.qty}</p>}
+    </form>
+  );
+}
+```
+
+`action={ฟังก์ชัน}` มีตั้งแต่ React 19 รับ `FormData` กัน reload ให้ และล้างฟอร์มหลังสำเร็จ
+
+## ข้อความผิดพลาดคำนวณได้ ไม่ต้องเก็บ
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [email, setEmail] = useState("");
+  const error = email && !email.includes("@") ? "อีเมลต้องมี @" : "";
+  return (
+    <>
+      <input value={email} onChange={(e) => setEmail(e.target.value)} aria-label="อีเมล" aria-invalid={!!error} />
+      <p role="alert">{error}</p>
+      <button disabled={!email || !!error}>สมัคร</button>
+    </>
+  );
+}
+```
+
+อะไรที่คำนวณจาก state ได้ อย่าสร้าง state เพิ่ม
+
+## สรุป
+- `value` + `onChange` คู่กันเสมอ
+- `onSubmit` แล้ว `e.preventDefault()`
+- ค่าที่คำนวณได้ไม่ต้องเก็บเป็น state
+=== ควิซ
+? ใส่ `value={name}` แต่ไม่มี `onChange` จะเกิดอะไร
++ พิมพ์แล้วช่องไม่เปลี่ยน
+- พิมพ์ได้ปกติ
+- เกิด error และหน้าหาย
+- ค่าหายเมื่อกดส่ง
+! React ยึดค่าตาม state ซึ่งไม่เคยเปลี่ยน
+? อ่านค่าช่องติ๊กใน `onChange` ใช้อะไร
++ `e.target.checked`
+- `e.target.value`
+- `e.checked`
+- `e.target.on`
+! `value` ของช่องติ๊กเป็น `"on"` เสมอ
+? ล้างช่องกรอกที่คุมด้วย state `text` หลังส่ง ทำอย่างไร
++ `setText("")`
+- `document.querySelector("input").value = ""`
+- `text = ""`
+- รีเฟรชหน้า
+! หน้าจอตาม state เสมอ
+? `setForm({ [e.target.name]: e.target.value })` ผิดตรงไหน
++ ข้อมูลช่องอื่นหาย ต้องมี `...form` ก่อน
+- ใช้ `[ ]` ในชื่อไม่ได้
+- ต้องใช้ `JSON.stringify`
+- ไม่ผิด
+! state object ถูกแทนที่ทั้งก้อน ไม่ได้รวมให้
+? ข้อความผิดพลาดที่คำนวณจาก `email` ได้ ควรทำอย่างไร
++ คำนวณเป็นตัวแปรธรรมดาตอนวาด
+- เก็บเป็น state อีกตัว
+- เก็บใน `localStorage`
+- ใส่ใน props
+! เก็บซ้ำสองที่เสี่ยงไม่ตรงกัน
+=== โจทย์: คำนวณเงินทอน
+ช่อง `#price` และ `#paid` กรอกตัวเลข แสดงใน `<p>` แบบทันทีที่พิมพ์
+
+- เงินพอ แสดง `ทอน 35 บาท`
+- ไม่พอ แสดง `ขาดอีก 15 บาท`
+- ช่องใดว่าง แสดง `กรอกให้ครบ`
+--- start
+import { useState } from "react";
+
+function App() {
+  return (
+    <>
+      <input id="price" type="number" aria-label="ราคา" />
+      <input id="paid" type="number" aria-label="รับมา" />
+      <p></p>
+    </>
+  );
+}
+--- hint
+เก็บสองค่าเป็นข้อความใน state แล้วคำนวณ `const change = Number(paid) - Number(price)` ตอนวาด
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [price, setPrice] = useState("");
+  const [paid, setPaid] = useState("");
+  const change = Number(paid) - Number(price);
+  let message = "กรอกให้ครบ";
+  if (price !== "" && paid !== "") {
+    message = change >= 0 ? `ทอน ${change} บาท` : `ขาดอีก ${-change} บาท`;
+  }
+  return (
+    <>
+      <input id="price" type="number" aria-label="ราคา" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <input id="paid" type="number" aria-label="รับมา" value={paid} onChange={(e) => setPaid(e.target.value)} />
+      <p>{message}</p>
+    </>
+  );
+}
+--- check
+const put = async (price, paid, want) => {
+  type("#price", price); type("#paid", paid); await wait(20);
+  need(text("p") === want, `ราคา "${price}" รับมา "${paid}" ควรแสดง "${want}" แต่ได้ "${text("p")}"`);
+};
+need(text("p") === "กรอกให้ครบ", "เริ่มต้นต้องแสดง กรอกให้ครบ");
+await put("65", "100", "ทอน 35 บาท");
+await put("65", "50", "ขาดอีก 15 บาท");
+await put("65", "65", "ทอน 0 บาท");
+await put("", "50", "กรอกให้ครบ");
+=== โจทย์: เพิ่มชื่อเข้ารายการ
+ฟอร์มเพิ่มชื่อลง `<ul>` เมื่อส่ง ตัดช่องว่างหัวท้าย ชื่อว่างหรือชื่อซ้ำไม่เพิ่ม และล้างช่องหลังเพิ่มสำเร็จ
+--- start
+import { useState } from "react";
+
+function App() {
+  const [name, setName] = useState("");
+  const [list, setList] = useState([]);
+  return (
+    <form>
+      <input aria-label="ชื่อ" />
+      <button>เพิ่ม</button>
+      <ul></ul>
+    </form>
+  );
+}
+--- hint
+ใน `onSubmit`: `preventDefault`, `const clean = name.trim()`, ถ้า `!clean || list.includes(clean)` ให้ `return`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [name, setName] = useState("");
+  const [list, setList] = useState([]);
+  function add(e) {
+    e.preventDefault();
+    const clean = name.trim();
+    if (!clean || list.includes(clean)) return;
+    setList([...list, clean]);
+    setName("");
+  }
+  return (
+    <form onSubmit={add}>
+      <input aria-label="ชื่อ" value={name} onChange={(e) => setName(e.target.value)} />
+      <button>เพิ่ม</button>
+      <ul>{list.map((n) => <li key={n}>{n}</li>)}</ul>
+    </form>
+  );
+}
+--- check
+const add = async v => { type("input", v); await wait(20); submit("form"); await wait(20); };
+const names = () => all("li").map(l => l.textContent).join();
+await add(" มะลิ ");
+need(names() === "มะลิ", `ควรมี มะลิ แต่ได้ "${names()}"`);
+need($("input").value === "", "เพิ่มแล้วต้องล้างช่อง");
+await add("ต้น"); await add("   "); await add("มะลิ");
+need(names() === "มะลิ,ต้น", `ชื่อว่างและชื่อซ้ำต้องไม่เพิ่ม ได้ "${names()}"`);
+=== โจทย์: สั่งกาแฟ
+ฟอร์มสั่งกาแฟเก็บใน state เดียวชื่อ `order` มี `size` (`S`, `M`, `L` เริ่มที่ `M`), `shots` (เริ่มที่ 1) และ `takeaway` (เริ่มที่ `false`)
+
+`<p>` แสดงราคาทันที: S 50, M 60, L 70 เพิ่ม shot ที่เกิน 1 ตัวละ 15 กลับบ้านบวก 5 รูปแบบ `ราคา 60 บาท`
+
+ใช้ `name` ของช่องตามชื่อข้อมูล
+--- start
+import { useState } from "react";
+
+const BASE = { S: 50, M: 60, L: 70 };
+
+function App() {
+  const [order, setOrder] = useState({ size: "M", shots: 1, takeaway: false });
+  return (
+    <>
+      <select name="size" aria-label="ขนาด">
+        <option>S</option><option>M</option><option>L</option>
+      </select>
+      <input name="shots" type="number" min="1" aria-label="จำนวน shot" />
+      <label><input name="takeaway" type="checkbox" /> กลับบ้าน</label>
+      <p></p>
+    </>
+  );
+}
+--- hint
+ทุกช่องใช้ `setOrder({ ...order, ชื่อ: ค่าใหม่ })` ส่วนราคาคำนวณตอนวาด อย่าเก็บเป็น state
+--- solution
+import { useState } from "react";
+
+const BASE = { S: 50, M: 60, L: 70 };
+
+function App() {
+  const [order, setOrder] = useState({ size: "M", shots: 1, takeaway: false });
+  const price = BASE[order.size] + (Number(order.shots) - 1) * 15 + (order.takeaway ? 5 : 0);
+  return (
+    <>
+      <select name="size" aria-label="ขนาด" value={order.size}
+        onChange={(e) => setOrder({ ...order, size: e.target.value })}>
+        <option>S</option><option>M</option><option>L</option>
+      </select>
+      <input name="shots" type="number" min="1" aria-label="จำนวน shot" value={order.shots}
+        onChange={(e) => setOrder({ ...order, shots: e.target.value })} />
+      <label>
+        <input name="takeaway" type="checkbox" checked={order.takeaway}
+          onChange={(e) => setOrder({ ...order, takeaway: e.target.checked })} /> กลับบ้าน
+      </label>
+      <p>ราคา {price} บาท</p>
+    </>
+  );
+}
+--- check
+const price = async (want, why) => { await wait(20); need(text("p") === `ราคา ${want} บาท`, `${why} ควรเป็น "ราคา ${want} บาท" แต่ได้ "${text("p")}"`); };
+need($("[name=size]").value === "M", "ขนาดเริ่มต้นต้องเป็น M");
+await price(60, "เริ่มต้น");
+type("[name=size]", "L"); await price(70, "เลือก L");
+type("[name=shots]", "3"); await price(100, "L กับ 3 shot");
+type("[name=takeaway]", true); await price(105, "L 3 shot กลับบ้าน");
+type("[name=size]", "S"); await price(85, "เปลี่ยนเป็น S แล้วช่องอื่นต้องคงเดิม");
+type("[name=takeaway]", false); await price(80, "ยกเลิกกลับบ้าน");

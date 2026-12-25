@@ -1,0 +1,1144 @@
+=== บท: เชื่อมตารางด้วย JOIN
+ตาราง `orders` เก็บแค่ `customer_id` ไม่ได้เก็บชื่อลูกค้า ถ้าลูกค้าเปลี่ยนชื่อจะได้แก้ที่เดียว อยากเห็นชื่อต้อง **เชื่อม** สองตาราง
+
+## กุญแจ
+- **Primary key** เลขประจำแถวที่ไม่ซ้ำ เช่น `customers.id`
+- **Foreign key** ช่องที่ชี้ไปหากุญแจของตารางอื่น เช่น `orders.customer_id`
+
+## JOIN แรก
+```sql
+SELECT orders.id, customers.name, orders.ordered_on
+FROM orders
+JOIN customers ON customers.id = orders.customer_id;
+```
+
+อ่านว่า: เอาทุกคำสั่งซื้อ ไปหาลูกค้าที่ `id` ตรงกับ `customer_id` แล้ววางต่อกันเป็นแถวเดียว
+
+## ชื่อย่อ
+```sql
+SELECT o.id, c.name, c.city
+FROM orders AS o
+JOIN customers AS c ON c.id = o.customer_id
+WHERE c.city = 'กรุงเทพ';
+```
+
+ชื่อคอลัมน์ที่มีทั้งสองตาราง เช่น `id` ต้องบอกว่าของตารางไหน
+
+```sql error
+SELECT id, name
+FROM orders
+JOIN customers ON customers.id = orders.customer_id;
+```
+
+## เชื่อมหลายตาราง
+ในคำสั่งซื้อที่ 1 มีอะไรบ้าง
+
+```sql
+SELECT o.id, c.name AS customer, p.name AS product, i.quantity
+FROM orders AS o
+JOIN customers AS c ON c.id = o.customer_id
+JOIN order_items AS i ON i.order_id = o.id
+JOIN products AS p ON p.id = i.product_id
+WHERE o.id = 1;
+```
+
+`order_items` เป็น **ตารางกลาง** เพราะหนึ่งคำสั่งซื้อมีหลายสินค้า และหนึ่งสินค้าอยู่ในหลายคำสั่งซื้อ
+
+## เชื่อมแล้วสรุป
+```sql
+SELECT c.name, SUM(i.quantity * i.price) AS spent
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+JOIN order_items AS i ON i.order_id = o.id
+WHERE o.status <> 'ยกเลิก'
+GROUP BY c.id, c.name
+ORDER BY spent DESC;
+```
+
+จัดกลุ่มด้วย `c.id` ไม่ใช่แค่ชื่อ เพราะอาจมีคนชื่อซ้ำ
+
+ทำไม `order_items` มี `price` ของตัวเอง ทั้งที่ `products` ก็มี เพราะราคาสินค้าเปลี่ยนได้ แต่ยอดของคำสั่งซื้อเก่าต้องไม่เปลี่ยนตาม
+
+## แถวงอก
+เชื่อมแล้วจำนวนแถวเพิ่มได้ คำสั่งซื้อที่มี 2 รายการจะกลายเป็น 2 แถว นับคำสั่งซื้อจึงต้องใช้ `COUNT(DISTINCT o.id)`
+
+```sql
+SELECT COUNT(*) AS joined_rows, COUNT(DISTINCT o.id) AS orders
+FROM orders AS o
+JOIN order_items AS i ON i.order_id = o.id;
+```
+
+ยอดสรุปที่สูงผิดปกติมักมาจากเรื่องนี้
+
+## ลืม ON
+ได้ทุกแถวจับคู่กับทุกแถว ลูกค้า 7 คน กับ 8 คำสั่งซื้อ กลายเป็น 56 แถว
+
+```sql
+SELECT COUNT(*) AS pairs FROM customers, orders;
+```
+
+## สรุป
+- `JOIN ตาราง ON กุญแจ = กุญแจ`
+- ตั้งชื่อย่อ และระบุตารางหน้าชื่อคอลัมน์
+- เชื่อมแล้วแถวอาจงอก ระวังตอนนับและรวม
+=== ควิซ
+? `orders.customer_id` เป็นกุญแจแบบใด
++ Foreign key ชี้ไป `customers.id`
+- Primary key ของ `orders`
+- Primary key ของ `customers`
+- ไม่ใช่กุญแจ
+! ชี้ไปยังแถวในอีกตาราง
+? ทำไมไม่เก็บชื่อลูกค้าซ้ำใน `orders`
++ เปลี่ยนชื่อแล้วต้องแก้หลายที่ และอาจไม่ตรงกัน
+- ฐานข้อมูลห้าม
+- ชื่อเป็นข้อความ เก็บไม่ได้
+- ทำให้ JOIN ไม่ได้
+! ข้อมูลหนึ่งอย่างอยู่ที่เดียว
+? คำสั่งซื้อ 8 รายการ แต่ JOIN กับ `order_items` ได้ 14 แถว เพราะอะไร
++ บางคำสั่งซื้อมีสินค้าหลายรายการ
+- ข้อมูลซ้ำผิดพลาด
+- ลืม `WHERE`
+- มีคำสั่งซื้อที่ถูกลบ
+! หนึ่งแถวต่อหนึ่งรายการสินค้า
+? `ambiguous column name: id` แก้อย่างไร
++ ใส่ชื่อตารางนำหน้า เช่น `o.id`
+- ลบคอลัมน์ `id`
+- ใช้ `DISTINCT`
+- ใช้ `SELECT *`
+! มี `id` ในหลายตาราง
+? ลืม `ON` ในการเชื่อม 100 แถวกับ 200 แถว ได้กี่แถว
++ 20,000
+- 300
+- 200
+- 0
+! ทุกแถวจับคู่กับทุกแถว
+=== โจทย์: คำสั่งซื้อที่รอส่ง
+แสดง `id` ของคำสั่งซื้อ `name` และ `city` ของลูกค้า เฉพาะสถานะ `รอส่ง` เรียงตาม `id` ของคำสั่งซื้อ
+--- start
+SELECT id, customer_id FROM orders
+WHERE status = 'รอส่ง';
+--- hint
+`SELECT o.id, c.name, c.city FROM orders AS o JOIN customers AS c ON c.id = o.customer_id`
+--- solution
+SELECT o.id, c.name, c.city
+FROM orders AS o
+JOIN customers AS c ON c.id = o.customer_id
+WHERE o.status = 'รอส่ง'
+ORDER BY o.id;
+--- check
+match("SELECT o.id, c.name, c.city FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'รอส่ง' ORDER BY o.id", { ordered: true });
+=== โจทย์: สินค้าขายดี
+แสดง `name` ของสินค้าและ `sold` จำนวนชิ้นที่ขายได้ ไม่นับคำสั่งซื้อที่ `ยกเลิก` เรียงจากมากไปน้อย ถ้าเท่ากันเรียงตามชื่อ
+--- start
+SELECT p.name, i.quantity AS sold
+FROM order_items AS i
+JOIN products AS p ON p.id = i.product_id;
+--- hint
+ต้อง JOIN `orders` ด้วยเพื่อดู `status` แล้ว `GROUP BY p.id, p.name`
+--- solution
+SELECT p.name, SUM(i.quantity) AS sold
+FROM order_items AS i
+JOIN products AS p ON p.id = i.product_id
+JOIN orders AS o ON o.id = i.order_id
+WHERE o.status <> 'ยกเลิก'
+GROUP BY p.id, p.name
+ORDER BY sold DESC, p.name;
+--- check
+match("SELECT p.name, SUM(i.quantity) AS sold FROM order_items i JOIN products p ON p.id = i.product_id JOIN orders o ON o.id = i.order_id WHERE o.status <> 'ยกเลิก' GROUP BY p.id ORDER BY sold DESC, p.name", { ordered: true, names: true });
+=== โจทย์: ยอดขายต่อเมือง
+แสดง `city`, `orders` จำนวนคำสั่งซื้อ และ `revenue` ยอดเงินรวม เฉพาะที่ `ส่งแล้ว` เรียงตาม `city`
+
+ระวังนับคำสั่งซื้อซ้ำ
+--- start
+SELECT c.city, COUNT(*) AS orders
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.city;
+--- hint
+`COUNT(DISTINCT o.id) AS orders` เพราะเชื่อม `order_items` แล้วแถวงอก
+--- solution
+SELECT c.city, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity * i.price) AS revenue
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+JOIN order_items AS i ON i.order_id = o.id
+WHERE o.status = 'ส่งแล้ว'
+GROUP BY c.city
+ORDER BY c.city;
+--- check
+match("SELECT c.city, COUNT(DISTINCT o.id) AS orders, SUM(i.quantity * i.price) AS revenue FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id WHERE o.status = 'ส่งแล้ว' GROUP BY c.city ORDER BY c.city", { ordered: true, names: true });
+=== บท: LEFT JOIN และการเชื่อมแบบอื่น
+`JOIN` ธรรมดาเอาเฉพาะแถวที่ **จับคู่ได้** ลูกค้าที่ไม่เคยซื้อจึงหายไปจากผลลัพธ์
+
+```sql
+SELECT c.name, o.id AS order_id
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id;
+```
+
+`LEFT JOIN` เก็บ **ทุกแถวของตารางซ้าย** ตัวที่ไม่มีคู่ได้ `NULL` ในช่องของตารางขวา
+
+## หาตัวที่ไม่มีคู่
+```sql
+SELECT c.name
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.id IS NULL;
+```
+
+ใช้หา ลูกค้าที่ไม่เคยซื้อ สินค้าที่ขายไม่ออก คนที่ยังไม่ส่งงาน
+
+## นับให้ถูก
+```sql
+SELECT c.name, COUNT(*) AS wrong, COUNT(o.id) AS orders
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.id, c.name;
+```
+
+`COUNT(*)` นับแถวที่เป็น `NULL` ด้วย คนที่ไม่เคยซื้อจึงได้ 1 ต้องนับคอลัมน์ของตารางขวา
+
+## เงื่อนไขอยู่ใน ON หรือ WHERE
+```sql
+SELECT c.name, o.id AS sent_order
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id AND o.status = 'ส่งแล้ว';
+
+SELECT c.name, o.id AS sent_order
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.status = 'ส่งแล้ว';
+```
+
+- ใน `ON` ใช้ตอน **จับคู่** คนที่ไม่มีคู่ยังอยู่
+- ใน `WHERE` กรอง **หลัง** จับคู่ แถวที่เป็น `NULL` ถูกทิ้ง เท่ากับกลายเป็น `JOIN` ธรรมดา
+
+นี่คือบั๊กที่พบบ่อยที่สุดของ `LEFT JOIN`
+
+## เชื่อมตารางกับตัวเอง
+`employees.manager_id` ชี้ไปพนักงานคนอื่นในตารางเดียวกัน ตั้งชื่อย่อสองชื่อแล้วมองเป็นสองตาราง
+
+```sql
+SELECT e.name AS employee, COALESCE(m.name, 'ไม่มีหัวหน้า') AS manager
+FROM employees AS e
+LEFT JOIN employees AS m ON m.id = e.manager_id;
+```
+
+## ต่อผลลัพธ์แนวตั้ง
+```sql
+SELECT name, 'ลูกค้า' AS kind FROM customers WHERE city = 'เชียงใหม่'
+UNION ALL
+SELECT name, 'พนักงาน' FROM employees WHERE department = 'ไอที';
+```
+
+จำนวนคอลัมน์ต้องเท่ากัน `UNION ALL` เก็บทุกแถว ส่วน `UNION` ตัดตัวซ้ำด้วย (ช้ากว่า)
+
+## แบบอื่นที่ควรรู้จัก
+| แบบ | เก็บอะไร |
+| --- | --- |
+| `JOIN` (หรือ `INNER JOIN`) | เฉพาะที่มีคู่ |
+| `LEFT JOIN` | ซ้ายทั้งหมด |
+| `RIGHT JOIN` | ขวาทั้งหมด (สลับตารางแล้วใช้ LEFT อ่านง่ายกว่า) |
+| `FULL JOIN` | ทั้งสองฝั่ง |
+| `CROSS JOIN` | ทุกคู่ที่เป็นไปได้ |
+
+## สรุป
+- อยากเก็บแถวที่ไม่มีคู่ ใช้ `LEFT JOIN`
+- หาตัวที่ไม่มีคู่ `WHERE ขวา.id IS NULL`
+- เงื่อนไขของตารางขวาใส่ใน `ON` และนับด้วย `COUNT(ขวา.id)`
+=== ควิซ
+? ลูกค้าที่ไม่เคยซื้อ ใน `LEFT JOIN orders` จะเป็นอย่างไร
++ อยู่ในผลลัพธ์ โดยช่องของ `orders` เป็น NULL
+- หายไป
+- เกิด error
+- ได้คำสั่งซื้อของคนอื่น
+! เก็บตารางซ้ายครบเสมอ
+? นับคำสั่งซื้อของแต่ละคนด้วย `LEFT JOIN` ควรใช้อะไร
++ `COUNT(o.id)`
+- `COUNT(*)`
+- `SUM(o.id)`
+- `COUNT(c.id)`
+! คนที่ไม่เคยซื้อจะได้ 0
+? `LEFT JOIN ... WHERE o.status = 'ส่งแล้ว'` ผลเหมือนอะไร
++ `JOIN` ธรรมดา
+- ได้ลูกค้าทุกคน
+- ไม่ได้แถวเลย
+- `CROSS JOIN`
+! แถวที่ `status` เป็น NULL ถูกกรองทิ้ง
+? หาหัวหน้าของพนักงานในตารางเดียวกันทำอย่างไร
++ เชื่อม `employees` กับตัวเองด้วยชื่อย่อคนละชื่อ
+- ทำไม่ได้
+- ต้องสร้างตาราง `managers`
+- ใช้ `UNION`
+! ชื่อย่อทำให้มองเป็นสองตาราง
+? `UNION` ต่างจาก `UNION ALL` อย่างไร
++ `UNION` ตัดแถวซ้ำ
+- `UNION ALL` ตัดแถวซ้ำ
+- `UNION` ต่อแนวนอน
+- ไม่ต่าง
+! ไม่ต้องการตัดซ้ำให้ใช้ `UNION ALL` เร็วกว่า
+=== โจทย์: สินค้าที่ไม่เคยถูกสั่ง
+แสดง `name` ของสินค้าที่ไม่เคยอยู่ใน `order_items` เลย
+--- start
+SELECT p.name
+FROM products AS p
+JOIN order_items AS i ON i.product_id = p.id;
+--- hint
+เปลี่ยนเป็น `LEFT JOIN` แล้ว `WHERE i.product_id IS NULL`
+--- solution
+SELECT p.name
+FROM products AS p
+LEFT JOIN order_items AS i ON i.product_id = p.id
+WHERE i.product_id IS NULL;
+--- check
+match("SELECT name FROM products WHERE id NOT IN (SELECT product_id FROM order_items)");
+=== โจทย์: ยอดของลูกค้าทุกคน
+แสดง `name`, `orders` จำนวนคำสั่งซื้อที่ **ไม่ถูกยกเลิก** ของลูกค้า **ทุกคน** คนที่ไม่มีต้องได้ 0 เรียงมากไปน้อย ถ้าเท่ากันเรียงตาม `id` ลูกค้า
+--- start
+SELECT c.name, COUNT(*) AS orders
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.status <> 'ยกเลิก'
+GROUP BY c.id;
+--- hint
+ย้าย `o.status <> 'ยกเลิก'` ไปไว้ใน `ON` และใช้ `COUNT(o.id)`
+--- solution
+SELECT c.name, COUNT(o.id) AS orders
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id AND o.status <> 'ยกเลิก'
+GROUP BY c.id, c.name
+ORDER BY orders DESC, c.id;
+--- check
+match("SELECT c.name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status <> 'ยกเลิก') AS orders FROM customers c ORDER BY 2 DESC, c.id", { ordered: true, names: true });
+=== โจทย์: หัวหน้าและลูกทีม
+แสดง `manager` ชื่อหัวหน้า และ `team` จำนวนลูกทีมโดยตรง เฉพาะคนที่มีลูกทีม เรียงจากมากไปน้อย ถ้าเท่ากันเรียงตามชื่อ
+--- start
+SELECT name, manager_id FROM employees;
+--- hint
+`FROM employees AS e JOIN employees AS m ON m.id = e.manager_id GROUP BY m.id, m.name`
+--- solution
+SELECT m.name AS manager, COUNT(*) AS team
+FROM employees AS e
+JOIN employees AS m ON m.id = e.manager_id
+GROUP BY m.id, m.name
+ORDER BY team DESC, manager;
+--- check
+match("SELECT m.name AS manager, COUNT(*) AS team FROM employees e JOIN employees m ON m.id = e.manager_id GROUP BY m.id ORDER BY 2 DESC, 1", { ordered: true, names: true });
+=== บท: คำสั่งซ้อนและ WITH
+## คำสั่งในวงเล็บ
+สินค้าที่แพงกว่าค่าเฉลี่ย ต้องรู้ค่าเฉลี่ยก่อน
+
+```sql
+SELECT name, price FROM products
+WHERE price > (SELECT AVG(price) FROM products);
+```
+
+คำสั่งในวงเล็บที่ให้ **ค่าเดียว** ใช้แทนตัวเลขได้เลย
+
+## อยู่ในรายการ
+```sql
+SELECT name FROM customers
+WHERE id IN (SELECT customer_id FROM orders WHERE status = 'รอส่ง');
+```
+
+## มีอยู่ไหม
+`EXISTS` ถามแค่ว่า **มีแถวหรือไม่** คำสั่งข้างในอ้างถึงแถวข้างนอกได้
+
+```sql
+SELECT c.name FROM customers AS c
+WHERE NOT EXISTS (
+  SELECT 1 FROM orders AS o WHERE o.customer_id = c.id
+);
+```
+
+> ระวัง `NOT IN` ถ้ารายการข้างในมี `NULL` แม้ตัวเดียวจะได้ **0 แถว** ใช้ `NOT EXISTS` ปลอดภัยกว่า
+
+```sql
+SELECT name FROM employees
+WHERE id NOT IN (SELECT manager_id FROM employees);
+
+SELECT name FROM employees AS e
+WHERE NOT EXISTS (SELECT 1 FROM employees AS x WHERE x.manager_id = e.id);
+```
+
+คำสั่งแรกหาคนที่ไม่ได้เป็นหัวหน้าใคร แต่ได้ 0 แถว เพราะ `manager_id` ของคนบนสุดเป็น `NULL`
+
+## WITH: ตั้งชื่อให้ขั้นตอน
+คำสั่งซ้อนหลายชั้นอ่านยาก `WITH` แยกเป็นขั้น อ่านจากบนลงล่าง
+
+```sql
+WITH order_totals AS (
+  SELECT order_id, SUM(quantity * price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT ROUND(AVG(total), 2) AS average_order, MAX(total) AS biggest
+FROM order_totals;
+```
+
+ทำหลายขั้นคั่นด้วยจุลภาค ขั้นหลังใช้ขั้นก่อนได้
+
+```sql
+WITH totals AS (
+  SELECT o.customer_id, SUM(i.quantity * i.price) AS spent
+  FROM orders AS o
+  JOIN order_items AS i ON i.order_id = o.id
+  WHERE o.status <> 'ยกเลิก'
+  GROUP BY o.customer_id
+),
+big AS (
+  SELECT * FROM totals WHERE spent > (SELECT AVG(spent) FROM totals)
+)
+SELECT c.name, big.spent
+FROM big
+JOIN customers AS c ON c.id = big.customer_id
+ORDER BY big.spent DESC;
+```
+
+เทคนิคการเขียน: ทำขั้นแรกแล้ว `SELECT * FROM ขั้นนั้น` ดูก่อน ถูกแล้วค่อยเพิ่มขั้นต่อไป
+
+## ไล่ลำดับชั้น
+`WITH RECURSIVE` เรียกตัวเองได้ ใช้กับข้อมูลที่เป็นต้นไม้ เช่น สายบังคับบัญชา
+
+```sql
+WITH RECURSIVE tree AS (
+  SELECT id, name, 0 AS level FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.id, e.name, tree.level + 1
+  FROM employees AS e
+  JOIN tree ON e.manager_id = tree.id
+)
+SELECT level, name FROM tree ORDER BY level, id;
+```
+
+ส่วนแรกคือจุดเริ่ม ส่วนหลังหาลูกของแถวที่เพิ่งได้ ทำซ้ำจนไม่มีเพิ่ม
+
+## สรุป
+- `(SELECT ...)` ใช้เป็นค่า หรือเป็นรายการใน `IN`
+- หาตัวที่ไม่มีคู่ใช้ `NOT EXISTS`
+- `WITH ชื่อ AS (...)` แยกขั้นตอนให้อ่านง่าย
+=== ควิซ
+? `WHERE price > (SELECT AVG(price) FROM products)` คำสั่งในวงเล็บให้อะไร
++ ค่าเดียว
+- หนึ่งแถวต่อสินค้า
+- รายการราคา
+- ตารางใหม่ถาวร
+! จึงใช้เทียบด้วย `>` ได้
+? `x NOT IN (1, 2, NULL)` เมื่อ x เป็น 5 ให้ผลอย่างไร
++ ไม่ผ่านเงื่อนไข
+- ผ่าน
+- เกิด error
+- ผ่านเฉพาะเมื่อ x เป็น NULL
+! ไม่รู้ว่า 5 เท่ากับ NULL หรือเปล่า จึงตอบว่าไม่รู้
+? `WITH totals AS (...)` สร้างอะไร
++ ชื่อชั่วคราวใช้ได้ในคำสั่งนั้น
+- ตารางถาวร
+- คอลัมน์ใหม่
+- สำเนาของฐานข้อมูล
+! จบคำสั่งก็หายไป
+? `EXISTS` ต่างจาก `IN` อย่างไร
++ ถามแค่ว่ามีแถวหรือไม่
+- คืนค่าของแถวแรก
+- ใช้ได้กับตัวเลขเท่านั้น
+- ต้องมี `GROUP BY`
+! ข้างในจะ `SELECT 1` ก็ได้
+? ข้อมูลใดเหมาะกับ `WITH RECURSIVE`
++ หมวดหมู่ที่ซ้อนกันหลายชั้น
+- รายชื่อลูกค้า
+- ยอดขายรายเดือน
+- ราคาเฉลี่ย
+! ข้อมูลที่ชี้ไปหาพวกเดียวกันเป็นต้นไม้
+=== โจทย์: เงินเดือนเกินค่าเฉลี่ย
+แสดง `name`, `salary` ของพนักงานที่เงินเดือนมากกว่าค่าเฉลี่ยของ **ฝ่ายตัวเอง**
+--- start
+SELECT name, salary FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
+--- hint
+อ้างถึงแถวข้างนอก: `(SELECT AVG(x.salary) FROM employees AS x WHERE x.department = e.department)`
+--- solution
+SELECT e.name, e.salary FROM employees AS e
+WHERE e.salary > (
+  SELECT AVG(x.salary) FROM employees AS x WHERE x.department = e.department
+);
+--- check
+match("SELECT name, salary FROM employees e JOIN (SELECT department d, AVG(salary) a FROM employees GROUP BY 1) ON d = e.department WHERE salary > a");
+=== โจทย์: คำสั่งซื้อเกินค่าเฉลี่ย
+ใช้ `WITH` หายอดรวมของแต่ละคำสั่งซื้อ แล้วแสดง `order_id`, `total` เฉพาะที่ยอด **มากกว่า** ค่าเฉลี่ยของทุกคำสั่งซื้อ เรียงจากมากไปน้อย ถ้าเท่ากันเรียงตาม `order_id`
+--- start
+SELECT order_id, SUM(quantity * price) AS total
+FROM order_items
+GROUP BY order_id;
+--- hint
+`WITH totals AS (...) SELECT * FROM totals WHERE total > (SELECT AVG(total) FROM totals)`
+--- solution
+WITH totals AS (
+  SELECT order_id, SUM(quantity * price) AS total
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT order_id, total FROM totals
+WHERE total > (SELECT AVG(total) FROM totals)
+ORDER BY total DESC, order_id;
+--- check
+need(/\bwith\b/i.test(code), "ใช้ WITH แยกขั้นตอน");
+match("WITH t AS (SELECT order_id, SUM(quantity * price) AS total FROM order_items GROUP BY 1) SELECT * FROM t WHERE total > (SELECT AVG(total) FROM t) ORDER BY total DESC, order_id", { ordered: true, names: true });
+=== โจทย์: ลูกค้าที่ซื้อเครื่องดื่มแต่ไม่เคยซื้อขนม
+แสดง `name` ของลูกค้าที่เคยสั่งสินค้าหมวด `เครื่องดื่ม` แต่ไม่เคยสั่งหมวด `ขนม` (นับทุกสถานะ)
+--- start
+SELECT name FROM customers;
+--- hint
+ทำ `WITH bought AS (SELECT DISTINCT o.customer_id, p.category FROM orders ... )` ก่อน แล้วใช้ `IN` กับ `NOT IN`
+--- solution
+WITH bought AS (
+  SELECT DISTINCT o.customer_id, p.category
+  FROM orders AS o
+  JOIN order_items AS i ON i.order_id = o.id
+  JOIN products AS p ON p.id = i.product_id
+)
+SELECT name FROM customers
+WHERE id IN (SELECT customer_id FROM bought WHERE category = 'เครื่องดื่ม')
+  AND id NOT IN (SELECT customer_id FROM bought WHERE category = 'ขนม');
+--- check
+match("SELECT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id GROUP BY c.id HAVING SUM(p.category = 'เครื่องดื่ม') > 0 AND SUM(p.category = 'ขนม') = 0");
+=== บท: เพิ่ม แก้ ลบ และธุรกรรม
+## เพิ่ม
+```sql
+INSERT INTO customers (name, city, joined)
+VALUES ('โอ๋', 'ระยอง', '2026-04-01');
+
+SELECT * FROM customers WHERE name = 'โอ๋';
+```
+
+- ระบุชื่อคอลัมน์เสมอ
+- `id` ฐานข้อมูลใส่ให้เอง คอลัมน์ที่ไม่ระบุได้ `NULL` หรือค่าเริ่มต้น
+
+หลายแถวทีเดียวเร็วกว่ามาก
+
+```sql
+INSERT INTO products (name, category, price, stock) VALUES
+  ('นมสด', 'เครื่องดื่ม', 45, 30),
+  ('โดนัท', 'ขนม', 35, 50);
+SELECT COUNT(*) AS products FROM products;
+```
+
+## แก้
+```sql
+UPDATE products
+SET price = price * 1.1, stock = stock + 10
+WHERE id = 3;
+
+SELECT * FROM products WHERE id = 3;
+```
+
+> **ลืม `WHERE` คือแก้ทุกแถว** ก่อนรัน `UPDATE` หรือ `DELETE` ให้เขียนเป็น `SELECT` ด้วย `WHERE` เดียวกันดูก่อนว่าโดนแถวไหน
+
+```sql
+UPDATE products SET price = 0;
+SELECT name, price FROM products;
+```
+
+(ในหน้านี้กดรันใหม่ข้อมูลก็กลับมา ของจริงไม่กลับ)
+
+## ลบ
+```sql
+DELETE FROM products WHERE id = 2;
+SELECT COUNT(*) AS left_over FROM products;
+```
+
+แถวที่ตารางอื่นอ้างถึงอยู่ลบไม่ได้ กฎนี้ป้องกันคำสั่งซื้อที่ไม่รู้ว่าเป็นของใคร
+
+```sql error
+DELETE FROM customers WHERE id = 1;
+```
+
+หลายระบบไม่ลบจริง แต่ใส่วันที่ในคอลัมน์ `deleted_at` แทน จะได้กู้คืนและดูย้อนหลังได้
+
+## มีแล้วแก้ ไม่มีแล้วเพิ่ม
+```sql
+INSERT INTO products (id, name, category, price, stock)
+VALUES (4, 'คุกกี้', 'ขนม', 65, 20)
+ON CONFLICT (id) DO UPDATE SET
+  price = excluded.price,
+  stock = products.stock + excluded.stock;
+
+SELECT * FROM products WHERE id = 4;
+```
+
+`excluded` คือค่าที่พยายามจะเพิ่ม ใช้ได้ใน SQLite และ PostgreSQL
+
+## ธุรกรรม: สำเร็จทั้งหมดหรือไม่เกิดเลย
+ขายของหนึ่งครั้งต้องทำหลายคำสั่ง ถ้าพังกลางทาง สต็อกลดแต่ไม่มีคำสั่งซื้อ จะวุ่นวาย
+
+```sql
+BEGIN;
+INSERT INTO orders (id, customer_id, ordered_on, status)
+VALUES (100, 6, '2026-04-05', 'รอส่ง');
+INSERT INTO order_items VALUES (100, 1, 2, 250);
+UPDATE products SET stock = stock - 2 WHERE id = 1;
+COMMIT;
+
+SELECT stock FROM products WHERE id = 1;
+```
+
+- `BEGIN` เริ่ม
+- `COMMIT` ยืนยันทั้งหมด
+- `ROLLBACK` ยกเลิกทั้งหมด
+
+```sql
+BEGIN;
+DELETE FROM order_items;
+SELECT COUNT(*) AS during FROM order_items;
+ROLLBACK;
+SELECT COUNT(*) AS after FROM order_items;
+```
+
+ก่อนแก้ข้อมูลจริงด้วยมือ พิมพ์ `BEGIN;` ก่อนเสมอ ดูผลแล้วค่อย `COMMIT` หรือ `ROLLBACK`
+
+## ACID
+คำที่ใช้เรียกคุณสมบัติของธุรกรรม
+
+- **Atomicity** ทั้งหมดหรือไม่เลย
+- **Consistency** ไม่ผิดกฎของตาราง
+- **Isolation** หลายคนทำพร้อมกันไม่กวนกัน
+- **Durability** ยืนยันแล้วไฟดับก็ไม่หาย
+
+## สรุป
+- `INSERT INTO t (คอลัมน์) VALUES (...)`, `UPDATE t SET ... WHERE`, `DELETE FROM t WHERE`
+- เช็ก `WHERE` ด้วย `SELECT` ก่อนเสมอ
+- หลายคำสั่งที่ต้องไปด้วยกันใส่ใน `BEGIN` ถึง `COMMIT`
+=== ควิซ
+? `UPDATE employees SET salary = 50000;` เกิดอะไร
++ ทุกคนได้ 50000
+- เกิด error เพราะไม่มี WHERE
+- เฉพาะคนแรก
+- ไม่มีอะไรเปลี่ยน
+! ไม่มี `WHERE` คือทุกแถว
+? วิธีที่ปลอดภัยก่อนรัน `DELETE` คือ
++ รัน `SELECT` ด้วย `WHERE` เดียวกันก่อน
+- รันไปเลยแล้วค่อยดู
+- ลบทีละตาราง
+- ใช้ `LIMIT 1`
+! และครอบด้วย `BEGIN` ไว้กลับตัวได้
+? ลบลูกค้าที่มีคำสั่งซื้ออยู่ไม่ได้ เพราะอะไร
++ foreign key กันไม่ให้มีคำสั่งซื้อที่ไม่มีเจ้าของ
+- ตารางเต็ม
+- ต้องใช้ `DROP`
+- ลูกค้าลบไม่ได้เลย
+! ต้องจัดการคำสั่งซื้อก่อน
+? `ROLLBACK` ทำอะไร
++ ยกเลิกทุกอย่างตั้งแต่ `BEGIN`
+- ยกเลิกคำสั่งล่าสุดคำสั่งเดียว
+- ย้อนกลับแม้ `COMMIT` แล้ว
+- ลบตาราง
+! หลัง `COMMIT` แล้วย้อนไม่ได้
+? โอนเงินจาก A ไป B ทำไมต้องใช้ธุรกรรม
++ ไม่ให้หักจาก A แล้ว B ไม่ได้รับ
+- ให้เร็วขึ้น
+- ให้โอนได้หลายสกุล
+- เพื่อซ่อนยอด
+! สองคำสั่งต้องสำเร็จหรือล้มเหลวไปด้วยกัน
+=== โจทย์: ปรับราคาเครื่องดื่ม
+ขึ้นราคาสินค้าหมวด `เครื่องดื่ม` ที่ **มีของ** อีก 20 บาท สินค้าอื่นห้ามเปลี่ยน
+--- start
+UPDATE products SET price = price + 20;
+--- hint
+`WHERE category = 'เครื่องดื่ม' AND stock > 0`
+--- solution
+UPDATE products SET price = price + 20
+WHERE category = 'เครื่องดื่ม' AND stock > 0;
+
+SELECT name, price FROM products WHERE category = 'เครื่องดื่ม';
+--- check
+state("SELECT id, name, price, stock FROM products", "UPDATE products SET price = price + 20 WHERE category = 'เครื่องดื่ม' AND stock > 0");
+=== โจทย์: เก็บกวาดคำสั่งซื้อที่ยกเลิก
+ลบคำสั่งซื้อสถานะ `ยกเลิก` ทั้งหมด รวมถึงรายการสินค้าใน `order_items` ของมันด้วย ทำในธุรกรรมเดียว
+--- start
+DELETE FROM orders WHERE status = 'ยกเลิก';
+--- hint
+ลบ `order_items` ก่อน: `DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'ยกเลิก')`
+--- solution
+BEGIN;
+DELETE FROM order_items
+WHERE order_id IN (SELECT id FROM orders WHERE status = 'ยกเลิก');
+DELETE FROM orders WHERE status = 'ยกเลิก';
+COMMIT;
+--- check
+need(/\bbegin\b/i.test(code) && /\bcommit\b/i.test(code), "ครอบด้วย BEGIN และ COMMIT");
+rejects("COMMIT", "ธุรกรรมยังไม่ถูกยืนยัน ต้องจบด้วย COMMIT");
+const ref = "DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE status = 'ยกเลิก'); DELETE FROM orders WHERE status = 'ยกเลิก';";
+state("SELECT * FROM orders", ref);
+state("SELECT * FROM order_items", ref);
+=== โจทย์: ขายของหนึ่งครั้ง
+ในธุรกรรมเดียว ลูกค้า `บอส` (id 6) สั่ง `โกโก้` (id 3) 5 ชิ้น วันที่ `2026-04-10`
+
+1. เพิ่มคำสั่งซื้อ `id` 500 สถานะ `รอส่ง`
+2. เพิ่มรายการสินค้า โดย **ดึงราคาปัจจุบัน** จาก `products` ไม่พิมพ์ตัวเลขเอง
+3. ลดสต็อก 5 ชิ้น
+--- start
+BEGIN;
+
+COMMIT;
+--- hint
+`INSERT INTO order_items (order_id, product_id, quantity, price) SELECT 500, id, 5, price FROM products WHERE id = 3;`
+--- solution
+BEGIN;
+INSERT INTO orders (id, customer_id, ordered_on, status)
+VALUES (500, 6, '2026-04-10', 'รอส่ง');
+INSERT INTO order_items (order_id, product_id, quantity, price)
+SELECT 500, id, 5, price FROM products WHERE id = 3;
+UPDATE products SET stock = stock - 5 WHERE id = 3;
+COMMIT;
+--- check
+const ref = "INSERT INTO orders VALUES (500, 6, '2026-04-10', 'รอส่ง'); INSERT INTO order_items SELECT 500, id, 5, price FROM products WHERE id = 3; UPDATE products SET stock = stock - 5 WHERE id = 3;";
+state("SELECT * FROM orders WHERE id = 500", ref);
+state("SELECT * FROM order_items WHERE order_id = 500", ref);
+state("SELECT id, stock FROM products", ref);
+rejects("COMMIT", "ธุรกรรมยังไม่ถูกยืนยัน ต้องจบด้วย COMMIT");
+need(!/\b180\b/.test(code), "ดึงราคาจากตาราง products อย่าพิมพ์ 180 เอง");
+=== บท: ออกแบบตาราง
+## สร้างตาราง
+```sql
+CREATE TABLE reviews (
+  id INTEGER PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO reviews (product_id, stars, comment) VALUES (1, 5, 'หอมมาก');
+SELECT id, product_id, stars, comment FROM reviews;
+```
+
+## ชนิดข้อมูล
+| เก็บอะไร | SQLite | PostgreSQL |
+| --- | --- | --- |
+| เลขจำนวนเต็ม | `INTEGER` | `INTEGER`, `BIGINT` |
+| เงิน | `INTEGER` (เก็บเป็นสตางค์) | `NUMERIC(10, 2)` |
+| ข้อความ | `TEXT` | `TEXT` |
+| จริงเท็จ | `INTEGER` 0 กับ 1 | `BOOLEAN` |
+| เวลา | `TEXT` แบบ ปี-เดือน-วัน | `TIMESTAMPTZ` |
+
+> เงินอย่าใช้ชนิดทศนิยมลอยตัว (`REAL`, `FLOAT`) ในงานจริง เพราะ 0.1 + 0.2 ไม่เท่ากับ 0.3 พอดี ร้านในคอร์สนี้ใช้ `REAL` เพื่อให้อ่านง่าย
+
+## กฎที่ฐานข้อมูลช่วยเฝ้า
+| กฎ | ความหมาย |
+| --- | --- |
+| `PRIMARY KEY` | ไม่ซ้ำ ไม่ว่าง |
+| `NOT NULL` | ห้ามว่าง |
+| `UNIQUE` | ห้ามซ้ำ |
+| `CHECK (...)` | ต้องผ่านเงื่อนไข |
+| `DEFAULT` | ค่าเมื่อไม่ระบุ |
+| `REFERENCES` | ต้องมีอยู่ในตารางอื่น |
+
+```sql error
+CREATE TABLE coupons (
+  code TEXT PRIMARY KEY,
+  percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 100)
+);
+INSERT INTO coupons VALUES ('SALE', 150);
+```
+
+ใส่กฎไว้ที่ฐานข้อมูล แม้โค้ดจะมีบั๊ก ข้อมูลผิดก็เข้าไม่ได้
+
+## ออกแบบสามขั้น
+**1. หาว่ามีสิ่งใดบ้าง** แต่ละสิ่งคือหนึ่งตาราง: นักเรียน วิชา ครู
+
+**2. หาความสัมพันธ์**
+
+- หนึ่งต่อหลาย (ครูหนึ่งคนสอนหลายวิชา): ใส่ `teacher_id` ไว้ฝั่ง "หลาย"
+- หลายต่อหลาย (นักเรียนลงหลายวิชา วิชามีหลายคน): สร้าง **ตารางกลาง**
+
+**3. ข้อมูลหนึ่งอย่างอยู่ที่เดียว**
+
+```sql
+CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE courses (id INTEGER PRIMARY KEY, title TEXT NOT NULL UNIQUE);
+CREATE TABLE enrollments (
+  student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  course_id INTEGER NOT NULL REFERENCES courses(id),
+  grade TEXT,
+  PRIMARY KEY (student_id, course_id)
+);
+INSERT INTO students VALUES (1, 'มะลิ'), (2, 'ต้น');
+INSERT INTO courses VALUES (1, 'SQL'), (2, 'Git');
+INSERT INTO enrollments VALUES (1, 1, 'A'), (1, 2, NULL), (2, 1, 'B');
+
+DELETE FROM students WHERE id = 1;
+SELECT * FROM enrollments;
+```
+
+- กุญแจคู่ `(student_id, course_id)` กันลงวิชาเดิมซ้ำ
+- `ON DELETE CASCADE` ลบนักเรียนแล้วลบการลงทะเบียนตาม ใช้เมื่อแน่ใจว่าลูกไม่มีความหมายถ้าไม่มีแม่
+
+## สัญญาณว่าออกแบบผิด
+| เห็นแบบนี้ | แก้เป็น |
+| --- | --- |
+| คอลัมน์ `phone1, phone2, phone3` | ตาราง `phones` |
+| ช่องเดียวเก็บ `"แดง,เขียว,ฟ้า"` | ตารางแยก |
+| ชื่อลูกค้าซ้ำในทุกคำสั่งซื้อ | เก็บ `customer_id` |
+| เก็บยอดรวมที่คำนวณได้ | คำนวณตอนถาม (เว้นแต่ช้าจริง) |
+
+## แก้โครงสร้างภายหลัง
+```sql
+ALTER TABLE products ADD COLUMN is_new INTEGER NOT NULL DEFAULT 0;
+SELECT name, is_new FROM products LIMIT 2;
+```
+
+`DROP TABLE ชื่อ` ลบทั้งตารางและข้อมูล โปรเจกต์จริงเก็บการเปลี่ยนโครงสร้างเป็นไฟล์เรียงลำดับ เรียกว่า **migration** ทุกเครื่องจะได้โครงเดียวกัน
+
+## สรุป
+- ใส่กฎ `NOT NULL`, `UNIQUE`, `CHECK`, `REFERENCES` ตั้งแต่แรก
+- หนึ่งต่อหลายใส่กุญแจฝั่งหลาย หลายต่อหลายใช้ตารางกลาง
+- ข้อมูลหนึ่งอย่างอยู่ที่เดียว
+=== ควิซ
+? บทความหนึ่งมีหลายแท็ก และแท็กหนึ่งใช้หลายบทความ ออกแบบอย่างไร
++ ตารางกลาง `article_tags`
+- คอลัมน์ `tag1`, `tag2`, `tag3`
+- เก็บแท็กคั่นด้วยจุลภาค
+- ใส่ `article_id` ในตาราง `tags`
+! หลายต่อหลายต้องมีตารางกลาง
+? ครูหนึ่งคนมีหลายห้องเรียน กุญแจอยู่ที่ใด
++ `teacher_id` ในตาราง `rooms`
+- `room_id` ในตาราง `teachers`
+- ทั้งสองตาราง
+- ตารางกลางเสมอ
+! อยู่ฝั่ง "หลาย"
+? กันอีเมลซ้ำในตารางผู้ใช้ ใช้อะไร
++ `UNIQUE`
+- `CHECK`
+- `DEFAULT`
+- `NOT NULL`
+! ตรวจในโค้ดอย่างเดียวไม่พอ สองคนอาจสมัครพร้อมกัน
+? ทำไมไม่ควรเก็บเงินเป็น `FLOAT`
++ ทศนิยมบางค่าเก็บได้ไม่พอดี ยอดจึงเพี้ยน
+- ใช้ที่มากเกินไป
+- เก็บเลขติดลบไม่ได้
+- ช้ากว่า
+! ใช้ `NUMERIC` หรือเก็บเป็นสตางค์
+? `ON DELETE CASCADE` ทำอะไร
++ ลบแม่แล้วลบลูกที่อ้างถึงตามไปด้วย
+- ห้ามลบแม่
+- ลบทั้งตาราง
+- สำรองข้อมูลก่อนลบ
+! สะดวกแต่ต้องแน่ใจว่าอยากให้หายจริง
+=== โจทย์: ตารางคูปอง
+สร้างตาราง `coupons`
+
+- `code` ข้อความ เป็นกุญแจหลัก
+- `percent` จำนวนเต็ม ห้ามว่าง ต้องอยู่ระหว่าง 1 ถึง 90
+- `active` จำนวนเต็ม ห้ามว่าง ค่าเริ่มต้น 1
+--- start
+CREATE TABLE coupons (
+  code TEXT
+);
+--- hint
+`percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 90)` และ `active INTEGER NOT NULL DEFAULT 1`
+--- solution
+CREATE TABLE coupons (
+  code TEXT PRIMARY KEY,
+  percent INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 90),
+  active INTEGER NOT NULL DEFAULT 1
+);
+--- check
+accepts("INSERT INTO coupons (code, percent) VALUES ('A', 1), ('B', 90)", "ต้องเพิ่มคูปอง 1% และ 90% ได้");
+need(rows("INSERT INTO coupons (code, percent) VALUES ('A', 10); SELECT active FROM coupons")[0][0] === 1, "active ต้องมีค่าเริ่มต้นเป็น 1");
+rejects("INSERT INTO coupons (code, percent) VALUES ('A', 10), ('A', 20)", "code ต้องห้ามซ้ำ");
+rejects("INSERT INTO coupons (code, percent) VALUES ('A', 0)", "percent เป็น 0 ต้องไม่ยอม");
+rejects("INSERT INTO coupons (code, percent) VALUES ('A', 91)", "percent เป็น 91 ต้องไม่ยอม");
+rejects("INSERT INTO coupons (code, percent) VALUES ('A', NULL)", "percent ต้องห้ามว่าง");
+rejects("INSERT INTO coupons (code, percent, active) VALUES ('A', 10, NULL)", "active ต้องห้ามว่าง");
+=== โจทย์: รีวิวสินค้า
+สร้างตาราง `reviews` ให้ลูกค้ารีวิวสินค้า
+
+- `customer_id` และ `product_id` ห้ามว่าง และต้องชี้ไปแถวที่มีอยู่จริง
+- `stars` จำนวนเต็ม 1 ถึง 5 ห้ามว่าง
+- `comment` ข้อความ ว่างได้
+- ลูกค้าหนึ่งคนรีวิวสินค้าเดิมได้ **ครั้งเดียว**
+--- start
+CREATE TABLE reviews (
+  customer_id INTEGER,
+  product_id INTEGER,
+  stars INTEGER,
+  comment TEXT
+);
+--- hint
+กุญแจคู่ท้ายตาราง `PRIMARY KEY (customer_id, product_id)` และ `REFERENCES customers(id)`
+--- solution
+CREATE TABLE reviews (
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment TEXT,
+  PRIMARY KEY (customer_id, product_id)
+);
+--- check
+const add = values => "INSERT INTO reviews (customer_id, product_id, stars) VALUES " + values;
+accepts(add("(1, 1, 5), (1, 2, 1), (2, 1, 3)"), "คนเดียวรีวิวหลายสินค้า และหลายคนรีวิวสินค้าเดียวกัน ต้องทำได้");
+rejects(add("(1, 1, 5), (1, 1, 4)"), "คนเดิมรีวิวสินค้าเดิมซ้ำต้องไม่ได้");
+rejects(add("(999, 1, 5)"), "customer_id ที่ไม่มีอยู่ต้องไม่ได้");
+rejects(add("(1, 999, 5)"), "product_id ที่ไม่มีอยู่ต้องไม่ได้");
+rejects(add("(NULL, 1, 5)"), "customer_id ต้องห้ามว่าง");
+rejects(add("(1, NULL, 5)"), "product_id ต้องห้ามว่าง");
+rejects(add("(1, 1, 6)"), "stars เป็น 6 ต้องไม่ได้");
+rejects(add("(1, 1, 0)"), "stars เป็น 0 ต้องไม่ได้");
+rejects(add("(1, 1, NULL)"), "stars ต้องห้ามว่าง");
+=== โจทย์: แยกตารางที่ออกแบบผิด
+ตาราง `old_books` เก็บผู้แต่งซ้ำ แยกเป็นสองตาราง
+
+- `authors` มี `id` เป็นกุญแจหลัก และ `name` ห้ามว่าง ห้ามซ้ำ
+- `books` มี `id` เป็นกุญแจหลัก `title` ห้ามว่าง และ `author_id` ห้ามว่าง ชี้ไป `authors`
+
+แล้วย้ายข้อมูลจาก `old_books` ให้ครบด้วย `INSERT ... SELECT` (`books.id` ใช้ของเดิม)
+--- start
+CREATE TABLE old_books (id INTEGER, title TEXT, author TEXT);
+INSERT INTO old_books VALUES
+  (1, 'เรียน SQL', 'มะลิ'), (2, 'เรียน Git', 'ต้น'), (3, 'SQL ขั้นสูง', 'มะลิ');
+
+--- hint
+`INSERT INTO authors (name) SELECT DISTINCT author FROM old_books;` แล้ว `INSERT INTO books SELECT b.id, b.title, a.id FROM old_books AS b JOIN authors AS a ON a.name = b.author;`
+--- solution
+CREATE TABLE old_books (id INTEGER, title TEXT, author TEXT);
+INSERT INTO old_books VALUES
+  (1, 'เรียน SQL', 'มะลิ'), (2, 'เรียน Git', 'ต้น'), (3, 'SQL ขั้นสูง', 'มะลิ');
+
+CREATE TABLE authors (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+CREATE TABLE books (
+  id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  author_id INTEGER NOT NULL REFERENCES authors(id)
+);
+INSERT INTO authors (name) SELECT DISTINCT author FROM old_books;
+INSERT INTO books (id, title, author_id)
+SELECT b.id, b.title, a.id
+FROM old_books AS b
+JOIN authors AS a ON a.name = b.author;
+--- check
+need(rows("SELECT COUNT(*) FROM authors")[0][0] === 2, "authors ต้องมี 2 คน ไม่ซ้ำ");
+const got = rows("SELECT b.id, b.title, a.name FROM books b JOIN authors a ON a.id = b.author_id ORDER BY b.id").map(r => r.join("/")).join();
+need(got === "1/เรียน SQL/มะลิ,2/เรียน Git/ต้น,3/SQL ขั้นสูง/มะลิ", `ข้อมูลหลังย้ายไม่ตรงกับของเดิม ได้ ${got}`);
+rejects("INSERT INTO authors (id, name) VALUES (50, 'มะลิ')", "ชื่อผู้แต่งต้องห้ามซ้ำ");
+rejects("INSERT INTO authors (id, name) VALUES (50, NULL)", "ชื่อผู้แต่งต้องห้ามว่าง");
+rejects("INSERT INTO books (id, title, author_id) VALUES (50, 'x', 999)", "author_id ต้องชี้ไปผู้แต่งที่มีอยู่");
+rejects("INSERT INTO books (id, title, author_id) VALUES (50, NULL, (SELECT MIN(id) FROM authors))", "title ต้องห้ามว่าง");
+rejects("INSERT INTO books (id, title, author_id) VALUES (50, 'x', NULL)", "author_id ต้องห้ามว่าง");
+=== บท: Window, Index และความปลอดภัย
+## Window function: สรุปโดยไม่ยุบแถว
+`GROUP BY` ยุบเหลือหนึ่งแถวต่อกลุ่ม `OVER` เก็บทุกแถวไว้แล้วเติมยอดสรุปข้าง ๆ
+
+```sql
+SELECT name, category, price,
+       ROUND(AVG(price) OVER (PARTITION BY category), 2) AS category_average
+FROM products;
+```
+
+`PARTITION BY` คือแบ่งกลุ่ม
+
+## จัดอันดับ
+```sql
+SELECT department, name, salary,
+       ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC, id) AS n,
+       RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rank
+FROM employees;
+```
+
+`ROW_NUMBER` ไม่ซ้ำเสมอ ส่วน `RANK` ให้คนที่เท่ากันได้อันดับเดียวกัน
+
+**อันดับหนึ่งของแต่ละกลุ่ม** โจทย์ที่เจอบ่อยมาก กรองใน `WHERE` ตรง ๆ ไม่ได้ ต้องห่อด้วย `WITH`
+
+```sql
+WITH ranked AS (
+  SELECT category, name, price,
+         ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) AS n
+  FROM products
+)
+SELECT category, name, price FROM ranked WHERE n = 1;
+```
+
+## ยอดสะสมและเทียบแถวก่อนหน้า
+```sql
+WITH monthly AS (
+  SELECT strftime('%Y-%m', o.ordered_on) AS month, SUM(i.quantity * i.price) AS revenue
+  FROM orders AS o JOIN order_items AS i ON i.order_id = o.id
+  WHERE o.status <> 'ยกเลิก'
+  GROUP BY month
+)
+SELECT month, revenue,
+       SUM(revenue) OVER (ORDER BY month) AS running_total,
+       revenue - LAG(revenue) OVER (ORDER BY month) AS change
+FROM monthly;
+```
+
+`LAG` คือค่าของแถวก่อนหน้า `LEAD` คือแถวถัดไป
+
+## Index: สารบัญของตาราง
+ไม่มีสารบัญ ฐานข้อมูลต้องอ่านทุกแถว (`SCAN`) มีแล้วกระโดดไปได้เลย (`SEARCH`)
+
+```sql
+EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 1;
+
+CREATE INDEX idx_orders_customer ON orders (customer_id);
+
+EXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id = 1;
+```
+
+- กุญแจหลักและ `UNIQUE` มี index ให้แล้ว
+- ใส่ให้คอลัมน์ที่ใช้ใน `WHERE` และ `JOIN` บ่อย โดยเฉพาะ foreign key
+- ทุก index ทำให้การเขียนช้าลงและกินที่ อย่าใส่ทุกคอลัมน์
+- ครอบคอลัมน์ด้วยฟังก์ชัน เช่น `WHERE UPPER(name) = 'A'` จะใช้ index ปกติไม่ได้
+
+ช้าเมื่อไร ให้ `EXPLAIN` ก่อนแก้ อย่าเดา
+
+## SQL injection
+ช่องโหว่คลาสสิก เกิดจากเอาข้อความผู้ใช้มา **ต่อ** เป็นคำสั่ง
+
+```
+// อันตราย
+db.query("SELECT * FROM users WHERE name = '" + name + "'");
+```
+
+ผู้ใช้พิมพ์ `' OR '1'='1` คำสั่งจะกลายเป็นแบบนี้
+
+```sql
+SELECT name FROM customers WHERE name = '' OR '1'='1';
+```
+
+ได้ลูกค้าทุกคน วิธีป้องกันคือส่งค่าแยกจากคำสั่ง
+
+```
+// ปลอดภัย (PostgreSQL ใน Node)
+db.query("SELECT * FROM users WHERE name = $1", [name]);
+
+# ปลอดภัย (Python)
+cursor.execute("SELECT * FROM users WHERE name = ?", (name,))
+```
+
+ฐานข้อมูลจะมองค่าเป็นข้อความล้วน ไม่มีทางกลายเป็นคำสั่ง ใช้แบบนี้ **ทุกครั้ง** แม้คิดว่าค่านั้นปลอดภัย
+
+## ใช้กับโปรแกรม
+- **SQLite** ไฟล์เดียว ไม่ต้องติดตั้งเซิร์ฟเวอร์ เหมาะกับแอปเล็ก Python มีให้ในตัว (`import sqlite3`)
+- **PostgreSQL** ตัวเลือกหลักของงานเว็บ มีบริการฟรีให้ลอง เช่น Supabase และ Neon
+- **MySQL / MariaDB** พบบ่อยในเว็บโฮสต์ทั่วไป
+- **ORM** เช่น Prisma, Drizzle, SQLAlchemy ให้เขียนด้วยภาษาโปรแกรมแทน SQL แต่ยังต้องเข้าใจ SQL เวลาช้าหรือผิด
+
+สำรองข้อมูลเสมอ และ **ลองกู้คืน** ด้วย สำรองที่ไม่เคยลองกู้คือสำรองที่ไม่รู้ว่าใช้ได้ไหม
+
+## สรุป
+- `OVER (PARTITION BY ... ORDER BY ...)` เก็บทุกแถวพร้อมยอดสรุป
+- index ให้คอลัมน์ที่ค้นบ่อย ดูผลด้วย `EXPLAIN`
+- ค่าจากผู้ใช้ส่งแยกเสมอ ห้ามต่อข้อความ
+=== ควิซ
+? `SUM(x) OVER (...)` ต่างจาก `SUM(x)` กับ `GROUP BY` อย่างไร
++ เก็บทุกแถวไว้
+- เร็วกว่าเสมอ
+- ใช้ได้กับข้อความ
+- ไม่ต่าง
+! ยอดสรุปถูกเติมเป็นคอลัมน์ข้าง ๆ
+? หาสินค้าแพงสุดของแต่ละหมวดพร้อมชื่อ ใช้อะไร
++ `ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC)`
+- `MAX(price)` อย่างเดียว
+- `LIMIT 1`
+- `DISTINCT category`
+! แล้วกรอง `n = 1` จากด้านนอก
+? ควรใส่ index ให้คอลัมน์ใด
++ คอลัมน์ที่ใช้ค้นและเชื่อมบ่อย
+- ทุกคอลัมน์
+- คอลัมน์ที่แก้บ่อยแต่ไม่เคยค้น
+- ไม่ต้องใส่เลย
+! แต่ละตัวทำให้เขียนช้าลง
+? ป้องกัน SQL injection อย่างไร
++ ส่งค่าแยกจากคำสั่ง (parameter)
+- ลบเครื่องหมาย `'` ออกจากข้อความ
+- ตรวจในหน้าเว็บ
+- ใช้ `SELECT` เท่านั้น
+! ลบอักขระเองมักมีช่องให้หลุด และทำให้ชื่ออย่าง O'Neil ใช้ไม่ได้
+? `EXPLAIN` แสดง `SCAN` บนตารางใหญ่ หมายถึงอะไร
++ อ่านทุกแถว อาจต้องมี index
+- ใช้ index แล้ว
+- คำสั่งผิด
+- ตารางว่าง
+! `SEARCH` คือใช้ index ช่วย
+=== โจทย์: อันดับเงินเดือนในฝ่าย
+แสดงพนักงานที่เงินเดือน **สูงสุดของแต่ละฝ่าย** (`department`, `name`, `salary`) ถ้าเท่ากันแสดงทุกคนที่เท่ากัน เรียงตาม `department` แล้ว `name`
+--- start
+SELECT department, name, MAX(salary) AS salary
+FROM employees
+GROUP BY department;
+--- hint
+ใช้ `RANK()` เพราะคนที่เท่ากันได้อันดับ 1 ร่วมกัน แล้วกรองจาก `WITH`
+--- solution
+WITH ranked AS (
+  SELECT department, name, salary,
+         RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS r
+  FROM employees
+)
+SELECT department, name, salary FROM ranked
+WHERE r = 1
+ORDER BY department, name;
+--- check
+match("SELECT department, name, salary FROM employees e WHERE salary = (SELECT MAX(salary) FROM employees x WHERE x.department = e.department) ORDER BY department, name", { ordered: true, names: true });
+const tie = "INSERT INTO employees VALUES (50, 'ทดสอบ', 'ขาย', 55000, 1);";
+const n = rows(tie + code.replace(/;\s*$/, "")).filter(r => r[0] === "ขาย").length;
+need(n === 2, `ถ้าฝ่ายขายมีคนเงินเดือนสูงสุดเท่ากัน 2 คน ต้องแสดงทั้งคู่ แต่ได้ ${n}`);
+=== โจทย์: ยอดสะสม
+แสดง `id`, `ordered_on`, `total` ยอดของคำสั่งซื้อ และ `running` ยอดสะสมตั้งแต่คำสั่งซื้อแรก เรียงตาม `ordered_on` แล้ว `id` ไม่นับที่ `ยกเลิก`
+--- start
+SELECT o.id, o.ordered_on, SUM(i.quantity * i.price) AS total
+FROM orders AS o
+JOIN order_items AS i ON i.order_id = o.id
+GROUP BY o.id;
+--- hint
+ห่อด้วย `WITH t AS (...)` แล้ว `SUM(total) OVER (ORDER BY ordered_on, id) AS running`
+--- solution
+WITH t AS (
+  SELECT o.id, o.ordered_on, SUM(i.quantity * i.price) AS total
+  FROM orders AS o
+  JOIN order_items AS i ON i.order_id = o.id
+  WHERE o.status <> 'ยกเลิก'
+  GROUP BY o.id, o.ordered_on
+)
+SELECT id, ordered_on, total,
+       SUM(total) OVER (ORDER BY ordered_on, id) AS running
+FROM t
+ORDER BY ordered_on, id;
+--- check
+match("WITH t AS (SELECT o.id, o.ordered_on, SUM(i.quantity * i.price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status <> 'ยกเลิก' GROUP BY o.id) SELECT id, ordered_on, total, (SELECT SUM(total) FROM t x WHERE x.ordered_on < t.ordered_on OR (x.ordered_on = t.ordered_on AND x.id <= t.id)) AS running FROM t ORDER BY ordered_on, id", { ordered: true, names: true });
+=== โจทย์: รายงานลูกค้าสำหรับเจ้าของร้าน
+โจทย์รวมทุกบท คำสั่งเดียวแสดงลูกค้า **ทุกคน**
+
+- `name`
+- `orders` จำนวนคำสั่งซื้อที่ไม่ถูกยกเลิก (ไม่มีเป็น 0)
+- `spent` ยอดเงินรวมของคำสั่งซื้อเหล่านั้น (ไม่มีเป็น 0)
+- `level` เป็น `VIP` เมื่อยอดตั้งแต่ 1500, `ลูกค้า` เมื่อมากกว่า 0, นอกนั้น `ยังไม่เคยซื้อ`
+
+เรียงจาก `spent` มากไปน้อย ถ้าเท่ากันเรียงตาม `id` ลูกค้า
+--- start
+SELECT c.name
+FROM customers AS c;
+--- hint
+หายอดต่อลูกค้าใน `WITH totals AS (...)` ก่อน โดย `COUNT(DISTINCT o.id)` แล้ว `LEFT JOIN` กับ `customers` และใช้ `COALESCE`
+--- solution
+WITH totals AS (
+  SELECT o.customer_id,
+         COUNT(DISTINCT o.id) AS orders,
+         SUM(i.quantity * i.price) AS spent
+  FROM orders AS o
+  JOIN order_items AS i ON i.order_id = o.id
+  WHERE o.status <> 'ยกเลิก'
+  GROUP BY o.customer_id
+)
+SELECT c.name,
+       COALESCE(t.orders, 0) AS orders,
+       COALESCE(t.spent, 0) AS spent,
+       CASE
+         WHEN t.spent >= 1500 THEN 'VIP'
+         WHEN t.spent > 0 THEN 'ลูกค้า'
+         ELSE 'ยังไม่เคยซื้อ'
+       END AS level
+FROM customers AS c
+LEFT JOIN totals AS t ON t.customer_id = c.id
+ORDER BY spent DESC, c.id;
+--- check
+match("WITH b AS (SELECT c.id, c.name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status <> 'ยกเลิก') AS orders, COALESCE((SELECT SUM(i.quantity * i.price) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.customer_id = c.id AND o.status <> 'ยกเลิก'), 0) AS spent FROM customers c) SELECT name, orders, spent, CASE WHEN spent >= 1500 THEN 'VIP' WHEN spent > 0 THEN 'ลูกค้า' ELSE 'ยังไม่เคยซื้อ' END AS level FROM b ORDER BY spent DESC, id", { ordered: true, names: true });

@@ -1,0 +1,1143 @@
+=== บท: Node.js คืออะไร และโปรแกรมแรก
+**Node.js** คือโปรแกรมที่รัน JavaScript นอกเบราว์เซอร์ จึงใช้ภาษาเดิมทำหลังบ้าน อ่านเขียนไฟล์ และทำเครื่องมือของตัวเองได้
+
+> ควรจบคอร์ส JavaScript ถึงบทที่ 17 ก่อน โดยเฉพาะเรื่อง async, JSON และ module
+
+## ต่างจากในเบราว์เซอร์
+| | เบราว์เซอร์ | Node.js |
+| --- | --- | --- |
+| หน้าเว็บ (`document`) | มี | ไม่มี |
+| อ่านเขียนไฟล์ | ไม่ได้ | ได้ |
+| เปิดเซิร์ฟเวอร์ | ไม่ได้ | ได้ |
+| ภาษา JavaScript, `fetch`, `console` | มี | มี |
+
+## ตั้งเครื่องของคุณ
+1. ดาวน์โหลดรุ่น **LTS** จาก nodejs.org แล้วติดตั้ง
+2. เปิด Terminal พิมพ์ `node --version` เห็นเลขรุ่นคือใช้ได้
+3. สร้างไฟล์ `main.js` เขียนโค้ด แล้วรัน `node main.js`
+4. รัน `node --watch main.js` จะรันใหม่ให้เองทุกครั้งที่บันทึก
+
+> ในหน้านี้ไม่ต้องติดตั้งอะไร โค้ดทำงานใน **Node จำลอง** ที่มีไฟล์และเซิร์ฟเวอร์จำลองในเบราว์เซอร์ คำสั่งที่สอนเขียนเหมือนของจริงทุกตัว แต่ไฟล์จะเริ่มใหม่ทุกครั้งที่กดรัน
+
+```node
+console.log("สวัสดี Node.js");
+console.log("รุ่น", process.version);
+console.log(typeof document);
+```
+
+## process: ข้อมูลของโปรแกรมที่กำลังรัน
+```node
+import process from "node:process";
+
+console.log(process.platform);
+console.log(process.cwd());
+console.log(process.argv.length);
+```
+
+`cwd` คือโฟลเดอร์ที่สั่งรัน ตัวแปร `process` ใช้ได้เลยโดยไม่ต้อง import แต่เขียนไว้ก็ชัดเจนดี
+
+## รับค่าจากบรรทัดคำสั่ง
+รัน `node greet.js มะลิ 3` ค่าหลังชื่อไฟล์อยู่ใน `process.argv` ตั้งแต่ตำแหน่งที่ 2 (สองตัวแรกคือที่อยู่ของ node และไฟล์)
+
+```node
+const [name = "เพื่อน", times = "1"] = process.argv.slice(2);
+for (let i = 0; i < Number(times); i++) {
+  console.log(`สวัสดี ${name}`);
+}
+```
+
+ลองใส่ `มะลิ 3` ในช่องค่าด้านล่างโค้ดแล้วรัน ทุกค่าเป็น **ข้อความ** ต้องแปลงเอง
+
+## ตัวแปรสภาพแวดล้อม
+ค่าที่ต่างกันในแต่ละเครื่อง เช่น พอร์ตหรือรหัสลับ อยู่ใน `process.env`
+
+```node
+const port = Number(process.env.PORT ?? 3000);
+console.log("จะเปิดที่พอร์ต", port);
+```
+
+## จบโปรแกรมพร้อมบอกผล
+โปรแกรมที่จบปกติได้รหัส `0` ถ้าพังควรให้เป็นเลขอื่น เครื่องมือที่เรียกโปรแกรมเราจะได้รู้
+
+```node
+const file = process.argv[2];
+if (!file) {
+  console.error("วิธีใช้: node read.js <ชื่อไฟล์>");
+  process.exitCode = 1;
+} else {
+  console.log("จะอ่าน", file);
+}
+```
+
+ตั้ง `process.exitCode` แล้วปล่อยให้จบเอง ดีกว่า `process.exit(1)` ที่ตัดจบทันทีแม้งานยังไม่เสร็จ
+
+## สรุป
+- `node ชื่อไฟล์.js` รันโปรแกรม
+- `process.argv.slice(2)` ค่าจากบรรทัดคำสั่ง `process.env` ค่าของเครื่อง
+- พังให้ตั้ง `process.exitCode = 1`
+=== ควิซ
+? สิ่งใดไม่มีใน Node.js
++ `document`
+- `console`
+- `fetch`
+- `JSON`
+! ไม่มีหน้าเว็บให้จับ
+? รัน `node app.js a b` แล้ว `process.argv[2]` คืออะไร
++ `"a"`
+- `"b"`
+- `"app.js"`
+- `"node"`
+! ตำแหน่ง 0 คือ node ตำแหน่ง 1 คือไฟล์
+? `node sum.js 2 3` แล้วโค้ดทำ `process.argv[2] + process.argv[3]` ได้อะไร
++ `"23"`
+- `5`
+- `NaN`
+- เกิด error
+! ค่าจากบรรทัดคำสั่งเป็นข้อความเสมอ
+? รหัสจบโปรแกรม 0 หมายถึงอะไร
++ สำเร็จ
+- พัง
+- ยังไม่จบ
+- ไม่มีผลลัพธ์
+! เลขอื่นที่ไม่ใช่ 0 คือมีปัญหา
+? คำสั่งใดรันไฟล์ใหม่ให้เองเมื่อแก้โค้ด
++ `node --watch main.js`
+- `node --repeat main.js`
+- `node main.js --again`
+- `npm watch main.js`
+! มีในตัว Node ไม่ต้องติดตั้งเพิ่ม
+=== โจทย์: เครื่องคิดเลขในบรรทัดคำสั่ง
+โปรแกรมรับตัวเลขกี่ตัวก็ได้จากบรรทัดคำสั่ง แล้วพิมพ์ผลรวม เช่น ใส่ `2 3 10` ได้ `รวม 15` ไม่ใส่เลยได้ `รวม 0`
+--- start
+const numbers = process.argv;
+console.log("รวม", numbers);
+--- hint
+`process.argv.slice(2).map(Number)` แล้ว `reduce` โดยเริ่มที่ 0
+--- solution
+const numbers = process.argv.slice(2).map(Number);
+console.log("รวม", numbers.reduce((a, b) => a + b, 0));
+--- check
+same(await run("2", "3", "10"), "รวม 15");
+same(await run(), "รวม 0");
+same(await run("7"), "รวม 7");
+=== โจทย์: ตรวจค่าก่อนทำงาน
+โปรแกรมรับชื่อหนึ่งค่า
+
+- มีชื่อ พิมพ์ `สวัสดี ` ตามด้วยชื่อ
+- ไม่มี พิมพ์ `ต้องใส่ชื่อ` และตั้งรหัสจบเป็น 1
+--- start
+const name = process.argv[2];
+console.log(`สวัสดี ${name}`);
+--- hint
+`if (!name) { console.error("ต้องใส่ชื่อ"); process.exitCode = 1; }`
+--- solution
+const name = process.argv[2];
+if (!name) {
+  console.error("ต้องใส่ชื่อ");
+  process.exitCode = 1;
+} else {
+  console.log(`สวัสดี ${name}`);
+}
+--- check
+same(await run("มะลิ"), "สวัสดี มะลิ");
+need(!sim().process.exitCode, "กรณีปกติรหัสจบต้องเป็น 0");
+same(await run(), "ต้องใส่ชื่อ");
+need(sim().process.exitCode === 1, "ไม่ใส่ชื่อต้องตั้ง process.exitCode เป็น 1");
+=== โจทย์: อ่านการตั้งค่า
+เขียนฟังก์ชัน `readConfig(env)` คืน `{ port, debug }`
+
+- `port` จาก `env.PORT` แปลงเป็นตัวเลข ไม่มีให้เป็น 3000
+- `debug` เป็น `true` เมื่อ `env.DEBUG` เป็น `"true"` เท่านั้น
+
+แล้วพิมพ์ `readConfig(process.env)`
+--- start
+function readConfig(env) {
+  return { port: env.PORT, debug: env.DEBUG };
+}
+console.log(readConfig(process.env));
+--- hint
+`Number(env.PORT ?? 3000)` และ `env.DEBUG === "true"`
+--- solution
+function readConfig(env) {
+  return { port: Number(env.PORT ?? 3000), debug: env.DEBUG === "true" };
+}
+console.log(readConfig(process.env));
+--- check
+await run();
+await eq("readConfig({})", { port: 3000, debug: false });
+await eq('readConfig({ PORT: "8080", DEBUG: "true" })', { port: 8080, debug: true });
+await eq('readConfig({ DEBUG: "false" })', { port: 3000, debug: false });
+=== บท: module, npm และ package.json
+## แยกไฟล์ด้วย import และ export
+```node
+// ไฟล์: money.js
+export const VAT = 0.07;
+export function withVat(price) {
+  return price * (1 + VAT);
+}
+
+// ไฟล์: main.js
+import { withVat } from "./money.js";
+console.log(withVat(100).toFixed(2));
+```
+
+- ไฟล์ของเราเองขึ้นต้นด้วย `./` หรือ `../` และ **ต้องใส่ `.js`**
+- ในหน้านี้ บรรทัด `// ไฟล์: ชื่อ` คือตัวแบ่งไฟล์ ไฟล์สุดท้ายคือไฟล์ที่ถูกรัน
+
+## มาจากไหนดูที่ชื่อ
+```node
+import path from "node:path";
+
+console.log(path.join("data", "2026", "sales.json"));
+```
+
+| เขียน | มาจาก |
+| --- | --- |
+| `"./money.js"` | ไฟล์ของเรา |
+| `"node:path"` | ของที่มากับ Node |
+| `"express"` | แพ็กเกจที่ติดตั้งด้วย npm |
+
+## import กับ require
+โค้ดเก่าใช้ `const fs = require("fs")` เรียกว่า CommonJS โค้ดใหม่ใช้ `import` เรียกว่า ES Modules ให้อ่านออกทั้งสองแบบ แต่เขียนแบบใหม่ เปิดใช้โดยใส่ `"type": "module"` ใน `package.json`
+
+## เริ่มโปรเจกต์
+```
+mkdir my-api
+cd my-api
+npm init -y
+npm install express
+```
+
+ได้ไฟล์ `package.json` ซึ่งเป็นบัตรประจำตัวของโปรเจกต์
+
+```
+{
+  "name": "my-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}
+```
+
+- `scripts` คำสั่งย่อ เรียกด้วย `npm run dev` (`start` กับ `test` ละคำว่า `run` ได้)
+- `dependencies` ของที่ต้องใช้ตอนทำงานจริง
+- `devDependencies` ของที่ใช้ตอนพัฒนาเท่านั้น ติดตั้งด้วย `npm install --save-dev`
+
+## ไฟล์ที่เกิดขึ้นเอง
+- `node_modules` โค้ดของแพ็กเกจทั้งหมด ใหญ่มาก **ห้ามเอาขึ้น Git** ใส่ชื่อไว้ใน `.gitignore`
+- `package-lock.json` จดรุ่นที่แน่นอนของทุกตัว **ต้องเอาขึ้น Git** ทุกเครื่องจะได้ของเหมือนกัน
+
+ได้โปรเจกต์จากคนอื่นมา พิมพ์ `npm install` ครั้งเดียวก็พร้อมใช้ ส่วนบนเซิร์ฟเวอร์ใช้ `npm ci` ซึ่งติดตั้งตาม lock เป๊ะ ๆ
+
+## เลขรุ่น
+`5.1.0` คือ ใหญ่.กลาง.เล็ก
+
+- **ใหญ่** เปลี่ยน อาจทำให้โค้ดเดิมพัง
+- **กลาง** เปลี่ยน มีของใหม่ ของเดิมยังใช้ได้
+- **เล็ก** เปลี่ยน แก้บั๊ก
+
+`^5.1.0` ยอมให้เลื่อนรุ่นกลางและเล็ก แต่ไม่ข้ามไป 6
+
+## ก่อนติดตั้งแพ็กเกจ
+- Node มีให้แล้วหรือยัง หลายอย่างไม่ต้องติดตั้ง
+- มีคนใช้และอัปเดตสม่ำเสมอไหม ดูที่ npmjs.com
+- สะกดชื่อถูกไหม มีแพ็กเกจปลอมที่ตั้งชื่อคล้ายของดังเพื่อขโมยข้อมูล
+
+ตรวจช่องโหว่ที่รู้จักแล้วด้วย `npm audit`
+
+## สรุป
+- `import` ไฟล์เราขึ้นต้น `./` และใส่ `.js`
+- `package.json` คือบัตรโปรเจกต์ `npm install` ติดตั้งตามนั้น
+- `node_modules` ไม่ขึ้น Git แต่ lock ขึ้น
+=== ควิซ
+? นำเข้าไฟล์ `math.js` ในโฟลเดอร์เดียวกัน เขียนอย่างไร
++ `from "./math.js"`
+- `from "math.js"`
+- `from "./math"`
+- `from "node:math"`
+! ไม่มี `./` Node จะหาในแพ็กเกจที่ติดตั้ง
+? สิ่งใดไม่ควรเอาขึ้น Git
++ `node_modules`
+- `package.json`
+- `package-lock.json`
+- `server.js`
+! สร้างใหม่ได้ด้วย `npm install`
+? `^2.3.1` ยอมให้ติดตั้งรุ่นใด
++ `2.9.0`
+- `3.0.0`
+- `1.9.9`
+- `2.3.0`
+! ไม่ข้ามเลขตัวแรก และไม่ถอยหลัง
+? คำสั่ง `"dev"` ใน `scripts` เรียกอย่างไร
++ `npm run dev`
+- `node dev`
+- `npm dev`
+- `npm install dev`
+! ละ `run` ได้เฉพาะบางชื่อ เช่น `start` และ `test`
+? แพ็กเกจที่ใช้ทดสอบเท่านั้น ควรอยู่ในส่วนใด
++ `devDependencies`
+- `dependencies`
+- `scripts`
+- `node_modules`
+! ไม่ต้องติดตั้งบนเครื่องจริง
+=== โจทย์: แยกฟังก์ชันออกเป็นไฟล์
+แยกเป็น 2 ไฟล์: `text.js` ส่งออก `slugify(title)` ที่ตัดช่องว่างหัวท้าย ทำเป็นตัวเล็ก และเปลี่ยนช่องว่างเป็น `-` ส่วน `main.js` นำเข้ามาใช้แล้วพิมพ์ผลของ `" Hello Node World "`
+
+```
+hello-node-world
+```
+--- start
+// ไฟล์: text.js
+
+// ไฟล์: main.js
+console.log(slugify(" Hello Node World "));
+--- hint
+`export function slugify(title) { return title.trim().toLowerCase().replaceAll(" ", "-"); }`
+--- solution
+// ไฟล์: text.js
+export function slugify(title) {
+  return title.trim().toLowerCase().replaceAll(" ", "-");
+}
+
+// ไฟล์: main.js
+import { slugify } from "./text.js";
+console.log(slugify(" Hello Node World "));
+--- check
+same(await run(), "hello-node-world");
+await eq('slugify("A b C")', "a-b-c");
+need(/from\s*["']\.\/text\.js["']/.test(code) && /export/.test(code), 'ใช้ export ใน text.js และ import จาก "./text.js"');
+=== โจทย์: อ่านเลขรุ่น
+เขียน `canUpdate(current, next)` รับเลขรุ่นเช่น `"5.1.0"` คืน `true` เมื่อ `next` ใหม่กว่า `current` และเลขตัวแรก **เท่ากัน** (แบบเดียวกับ `^`)
+--- start
+function canUpdate(current, next) {
+  return next > current;
+}
+--- hint
+แยกด้วย `split(".").map(Number)` เทียบตัวแรกก่อน แล้วไล่ตัวที่สองและสาม (เทียบเป็นข้อความไม่ได้ เพราะ `"10"` มาก่อน `"9"`)
+--- solution
+function canUpdate(current, next) {
+  const [a1, a2, a3] = current.split(".").map(Number);
+  const [b1, b2, b3] = next.split(".").map(Number);
+  if (a1 !== b1) return false;
+  return b2 > a2 || (b2 === a2 && b3 > a3);
+}
+console.log(canUpdate("5.1.0", "5.2.0"));
+--- check
+await run();
+for (const [a, b, want] of [["5.1.0", "5.2.0", true], ["5.1.0", "5.1.1", true], ["5.9.0", "5.10.0", true], ["5.1.0", "6.0.0", false], ["5.2.0", "5.1.9", false], ["5.1.0", "5.1.0", false]]) {
+  await eq(`canUpdate("${a}", "${b}")`, want);
+}
+=== โจทย์: เชื่อมสามไฟล์
+จัดโค้ดเป็น 3 ไฟล์
+
+- `prices.js` ส่งออก **default** เป็น object `{ latte: 65, tea: 55 }`
+- `cart.js` นำเข้า `prices` แล้วส่งออก `total(names)` คืนราคารวมของรายชื่อ ชื่อที่ไม่มีให้ `throw` ข้อความ `ไม่มีสินค้า ` ตามด้วยชื่อ
+- `main.js` พิมพ์ `total(["latte", "tea", "latte"])`
+--- start
+// ไฟล์: prices.js
+
+// ไฟล์: cart.js
+
+// ไฟล์: main.js
+--- hint
+`export default { latte: 65, tea: 55 };` นำเข้าด้วย `import prices from "./prices.js";`
+--- solution
+// ไฟล์: prices.js
+export default { latte: 65, tea: 55 };
+
+// ไฟล์: cart.js
+import prices from "./prices.js";
+export function total(names) {
+  let sum = 0;
+  for (const name of names) {
+    if (!(name in prices)) throw new Error(`ไม่มีสินค้า ${name}`);
+    sum += prices[name];
+  }
+  return sum;
+}
+
+// ไฟล์: main.js
+import { total } from "./cart.js";
+console.log(total(["latte", "tea", "latte"]));
+--- check
+same(await run(), "185");
+await eq("total([])", 0);
+need((await throws('total(["cake"])')).message === "ไม่มีสินค้า cake", "ชื่อที่ไม่มีต้อง throw ข้อความ ไม่มีสินค้า cake");
+need(/export default/.test(code) && /ไฟล์:\s*prices\.js/.test(code) && /ไฟล์:\s*cart\.js/.test(code), "แยกเป็น prices.js, cart.js และ main.js");
+=== บท: อ่านและเขียนไฟล์
+## เขียนแล้วอ่าน
+ใช้ `node:fs/promises` คำสั่งทั้งหมดคืน Promise จึงต้อง `await`
+
+```node
+import { readFile, writeFile, appendFile } from "node:fs/promises";
+
+await writeFile("note.txt", "บรรทัดแรก\n");
+await appendFile("note.txt", "บรรทัดสอง\n");
+const text = await readFile("note.txt", "utf8");
+console.log(text);
+```
+
+- `writeFile` **เขียนทับ** ของเดิมทั้งไฟล์
+- `appendFile` ต่อท้าย ถ้าไม่มีไฟล์จะสร้างให้
+- ใส่ `"utf8"` เสมอเมื่ออ่านข้อความ ไม่อย่างนั้นจะได้ข้อมูลดิบ (Buffer)
+
+## อ่านทีละบรรทัด
+```node
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("scores.csv", "ชื่อ,คะแนน\nมะลิ,80\nต้น,65\n");
+const [header, ...rows] = (await readFile("scores.csv", "utf8")).trim().split("\n");
+for (const row of rows) {
+  const [name, score] = row.split(",");
+  console.log(name, Number(score) + 5);
+}
+```
+
+`trim()` ก่อน `split` กันบรรทัดว่างท้ายไฟล์
+
+## path: ต่อที่อยู่ไฟล์ให้ถูก
+Windows ใช้ `\` ระบบอื่นใช้ `/` อย่าต่อข้อความเอง ใช้ `path`
+
+```node
+import path from "node:path";
+
+const file = path.join("data", "images", "cat.png");
+console.log(file);
+console.log(path.basename(file), path.extname(file), path.dirname(file));
+console.log(path.basename(file, ".png"));
+console.log(path.resolve("data"));
+```
+
+`resolve` ได้ที่อยู่เต็ม
+
+## โฟลเดอร์
+```node
+import { mkdir, readdir, writeFile, stat, rm } from "node:fs/promises";
+import path from "node:path";
+
+await mkdir("data/2026", { recursive: true });
+await writeFile("data/a.txt", "สวัสดี");
+await writeFile("data/b.json", "{}");
+for (const name of await readdir("data")) {
+  const info = await stat(path.join("data", name));
+  console.log(name, info.isDirectory() ? "(โฟลเดอร์)" : `${info.size} ไบต์`);
+}
+await rm("data", { recursive: true });
+```
+
+- `recursive: true` ใน `mkdir` สร้างให้ครบทุกชั้น และไม่บ่นถ้ามีแล้ว
+- `readdir` ได้แค่ **ชื่อ** ต้องต่อกับชื่อโฟลเดอร์เองก่อนใช้
+- `rm` แบบ `recursive` ลบถาวร ไม่ลงถังขยะ เช็กที่อยู่ให้แน่ก่อน
+
+## ไฟล์ไม่มี
+```node
+import { readFile } from "node:fs/promises";
+
+try {
+  await readFile("missing.txt", "utf8");
+} catch (error) {
+  if (error.code === "ENOENT") console.log("ยังไม่มีไฟล์นี้");
+  else throw error;
+}
+```
+
+ดูที่ `error.code` ไม่ใช่ข้อความ และ **ส่งต่อ** error ที่ไม่ได้ตั้งใจจัดการ
+
+| code | ความหมาย |
+| --- | --- |
+| `ENOENT` | ไม่มีไฟล์หรือโฟลเดอร์ |
+| `EEXIST` | มีอยู่แล้ว |
+| `EACCES` | ไม่มีสิทธิ์ |
+
+> อย่าเช็กว่ามีไฟล์ไหมก่อนแล้วค่อยอ่าน ไฟล์อาจถูกลบระหว่างนั้น อ่านไปเลยแล้วจัดการ error
+
+## แบบ Sync
+มี `readFileSync` และเพื่อน ๆ ที่ไม่ต้อง `await` แต่จะหยุดทั้งโปรแกรมรอ ใช้ได้กับสคริปต์สั้น ๆ ห้ามใช้ในเซิร์ฟเวอร์ เพราะผู้ใช้ทุกคนต้องรอไฟล์เดียว
+
+## ไฟล์ใหญ่
+`readFile` โหลดทั้งไฟล์เข้าหน่วยความจำ ไฟล์หลายร้อย MB ให้อ่านทีละส่วนด้วย stream (`createReadStream`)
+
+## สรุป
+- `readFile(p, "utf8")`, `writeFile`, `appendFile`, `readdir`, `mkdir`
+- ต่อที่อยู่ด้วย `path.join`
+- จัดการ `ENOENT` ด้วย `error.code`
+=== ควิซ
+? `writeFile` กับไฟล์ที่มีอยู่แล้ว จะเกิดอะไร
++ เขียนทับทั้งหมด
+- ต่อท้าย
+- เกิด error
+- สร้างไฟล์ชื่อใหม่
+! ต่อท้ายใช้ `appendFile`
+? ลืมใส่ `"utf8"` ใน `readFile` ได้อะไร
++ Buffer ข้อมูลดิบ
+- ข้อความปกติ
+- `null`
+- เกิด error
+! ใช้ `"utf8"` เพื่อให้ได้ข้อความ
+? `error.code` เป็น `"ENOENT"` หมายถึงอะไร
++ ไม่มีไฟล์หรือโฟลเดอร์นั้น
+- ไม่มีสิทธิ์
+- ไฟล์ว่าง
+- ดิสก์เต็ม
+! ย่อจาก Error NO ENTry
+? ทำไมไม่ควรใช้ `readFileSync` ในเซิร์ฟเวอร์
++ ทุกคำขอต้องหยุดรอจนอ่านเสร็จ
+- อ่านภาษาไทยไม่ได้
+- อ่านไฟล์ใหญ่ไม่ได้
+- ถูกยกเลิกไปแล้ว
+! Node ทำงานหลักทีละอย่าง หยุดหนึ่งคือหยุดทั้งหมด
+? `readdir("data")` คืนอะไร
++ รายชื่อไฟล์และโฟลเดอร์ใน `data`
+- เนื้อหาของทุกไฟล์
+- ที่อยู่เต็มของทุกไฟล์
+- จำนวนไฟล์
+! ต้อง `path.join("data", name)` เองก่อนใช้
+=== โจทย์: สมุดบันทึก
+เขียน `addNote(text)` ต่อท้ายข้อความลง `notes.txt` บรรทัดละหนึ่งข้อความ และ `countNotes()` คืนจำนวนบรรทัด ถ้ายังไม่มีไฟล์ให้คืน 0
+--- start
+import { appendFile, readFile } from "node:fs/promises";
+
+async function addNote(text) {
+
+}
+async function countNotes() {
+
+}
+--- hint
+`appendFile("notes.txt", text + "\n")` และใน `countNotes` ครอบ `try` แล้วเช็ก `error.code === "ENOENT"`
+--- solution
+import { appendFile, readFile } from "node:fs/promises";
+
+async function addNote(text) {
+  await appendFile("notes.txt", `${text}\n`);
+}
+async function countNotes() {
+  try {
+    const text = await readFile("notes.txt", "utf8");
+    return text.trim().split("\n").length;
+  } catch (error) {
+    if (error.code === "ENOENT") return 0;
+    throw error;
+  }
+}
+console.log(await countNotes());
+await addNote("ซื้อนม");
+console.log(await countNotes());
+--- check
+await run();
+sim().disk.delete("/app/notes.txt");
+await eq("await countNotes()", 0);
+await val('addNote("หนึ่ง")'); await val('addNote("สอง")');
+need(file("notes.txt") === "หนึ่ง\nสอง\n", `notes.txt ควรมีสองบรรทัด แต่ได้ ${JSON.stringify(file("notes.txt"))}`);
+await eq("await countNotes()", 2);
+=== โจทย์: สรุปยอดจาก CSV
+เขียน `summarize(file)` อ่าน CSV ที่มีหัวตาราง `item,qty,price` คืนยอดรวม `qty * price` ทุกแถว
+--- start
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("sales.csv", "item,qty,price\nลาเต้,2,65\nคุกกี้,3,40\n");
+
+async function summarize(file) {
+
+}
+console.log(await summarize("sales.csv"));
+--- hint
+`text.trim().split("\n").slice(1)` ตัดหัวตาราง แล้ว `row.split(",")`
+--- solution
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("sales.csv", "item,qty,price\nลาเต้,2,65\nคุกกี้,3,40\n");
+
+async function summarize(file) {
+  const rows = (await readFile(file, "utf8")).trim().split("\n").slice(1);
+  let total = 0;
+  for (const row of rows) {
+    const [, qty, price] = row.split(",");
+    total += Number(qty) * Number(price);
+  }
+  return total;
+}
+console.log(await summarize("sales.csv"));
+--- check
+same(await run(), "250");
+sim().disk.set("/app/other.csv", "item,qty,price\na,1,10\nb,5,2\nc,10,1");
+await eq('await summarize("other.csv")', 30);
+=== โจทย์: หาไฟล์ตามนามสกุล
+เขียน `findByExt(dir, ext)` คืนชื่อไฟล์ใน `dir` ที่นามสกุลตรงกับ `ext` (เช่น `".txt"`) เรียงตามตัวอักษร และ **ไม่รวมโฟลเดอร์**
+--- start
+import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+await mkdir("docs/old.txt", { recursive: true });
+await writeFile("docs/b.txt", "2");
+await writeFile("docs/a.txt", "1");
+await writeFile("docs/pic.png", "x");
+
+async function findByExt(dir, ext) {
+  return readdir(dir);
+}
+console.log(await findByExt("docs", ".txt"));
+--- hint
+วนชื่อจาก `readdir` เช็ก `path.extname(name) === ext` และ `(await stat(path.join(dir, name))).isFile()`
+--- solution
+import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+await mkdir("docs/old.txt", { recursive: true });
+await writeFile("docs/b.txt", "2");
+await writeFile("docs/a.txt", "1");
+await writeFile("docs/pic.png", "x");
+
+async function findByExt(dir, ext) {
+  const found = [];
+  for (const name of await readdir(dir)) {
+    if (path.extname(name) !== ext) continue;
+    const info = await stat(path.join(dir, name));
+    if (info.isFile()) found.push(name);
+  }
+  return found.sort();
+}
+console.log(await findByExt("docs", ".txt"));
+--- check
+await run();
+await eq('await findByExt("docs", ".txt")', ["a.txt", "b.txt"]);
+await eq('await findByExt("docs", ".png")', ["pic.png"]);
+await eq('await findByExt("docs", ".md")', []);
+=== บท: เก็บข้อมูลเป็น JSON
+ก่อนใช้ฐานข้อมูลจริง ไฟล์ JSON พอสำหรับเครื่องมือส่วนตัวและต้นแบบ บทนี้จะได้โครงที่ใช้ต่อในบท API
+
+## อ่านและเขียน
+```node
+import { readFile, writeFile } from "node:fs/promises";
+
+const todos = [{ id: 1, text: "ซื้อนม", done: false }];
+await writeFile("todos.json", JSON.stringify(todos, null, 2));
+
+const loaded = JSON.parse(await readFile("todos.json", "utf8"));
+console.log(loaded[0].text, loaded.length);
+```
+
+`null, 2` จัดย่อหน้าให้คนอ่านไฟล์ได้
+
+## ครั้งแรกยังไม่มีไฟล์
+```node
+import { readFile, writeFile } from "node:fs/promises";
+
+async function load(file) {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+async function save(file, data) {
+  await writeFile(file, JSON.stringify(data, null, 2));
+}
+
+const list = await load("todos.json");
+console.log("เริ่มมี", list.length);
+list.push({ id: 1, text: "ซื้อนม" });
+await save("todos.json", list);
+console.log("ตอนนี้มี", (await load("todos.json")).length);
+```
+
+คืน `[]` เฉพาะกรณีไม่มีไฟล์ ถ้า JSON เสียต้องปล่อยให้ error เพราะถ้าคืน `[]` แล้วบันทึกทับ ข้อมูลเดิมจะหายหมด
+
+## แยกเป็น module ที่เก็บข้อมูล
+รวมเรื่องไฟล์ไว้ที่เดียว ส่วนอื่นของโปรแกรมไม่ต้องรู้ว่าเก็บอย่างไร
+
+```node
+// ไฟล์: store.js
+import { readFile, writeFile } from "node:fs/promises";
+const FILE = "todos.json";
+
+export async function all() {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+export async function add(text) {
+  const todos = await all();
+  const todo = { id: (todos.at(-1)?.id ?? 0) + 1, text, done: false };
+  await writeFile(FILE, JSON.stringify([...todos, todo], null, 2));
+  return todo;
+}
+
+// ไฟล์: main.js
+import * as store from "./store.js";
+await store.add("ซื้อนม");
+const second = await store.add("ล้างแก้ว");
+console.log(second);
+console.log((await store.all()).map((t) => t.text));
+```
+
+วันหนึ่งเปลี่ยนไปใช้ฐานข้อมูล แก้แค่ `store.js`
+
+## เขียนพร้อมกันแล้วข้อมูลหาย
+```node
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("n.json", "0");
+async function increase() {
+  const n = JSON.parse(await readFile("n.json", "utf8"));
+  await writeFile("n.json", JSON.stringify(n + 1));
+}
+await Promise.all([increase(), increase(), increase()]);
+console.log("ควรได้ 3 แต่ได้", await readFile("n.json", "utf8"));
+```
+
+ทั้งสามอ่านได้ 0 พร้อมกัน แล้วเขียน 1 ทับกัน แก้ด้วยการเข้าคิว
+
+```node
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("n.json", "0");
+let queue = Promise.resolve();
+function increase() {
+  queue = queue.then(async () => {
+    const n = JSON.parse(await readFile("n.json", "utf8"));
+    await writeFile("n.json", JSON.stringify(n + 1));
+  });
+  return queue;
+}
+await Promise.all([increase(), increase(), increase()]);
+console.log("ได้", await readFile("n.json", "utf8"));
+```
+
+ฐานข้อมูลจัดการเรื่องนี้ให้ นี่คือเหตุผลหลักที่งานจริงใช้ฐานข้อมูล (คอร์ส SQL)
+
+## error ที่บอกว่าเกิดอะไร
+```node
+class NotFoundError extends Error {
+  constructor(what) {
+    super(`ไม่พบ ${what}`);
+    this.name = "NotFoundError";
+  }
+}
+try {
+  throw new NotFoundError("รายการที่ 9");
+} catch (error) {
+  console.log(error instanceof NotFoundError, error.message);
+}
+```
+
+สร้างชนิด error ของตัวเองเมื่อคนเรียกต้องแยกกรณี เช่น ไม่พบ กับ ข้อมูลผิด
+
+## สรุป
+- `JSON.stringify(data, null, 2)` ลงไฟล์ `JSON.parse` ตอนอ่าน
+- ไม่มีไฟล์คืนค่าเริ่มต้น แต่ไฟล์เสียต้องแจ้ง
+- แยกที่เก็บเป็น module และระวังเขียนทับกัน
+=== ควิซ
+? `JSON.stringify(data, null, 2)` เลข 2 ทำอะไร
++ ย่อหน้าทีละ 2 ช่องให้อ่านง่าย
+- เก็บทศนิยม 2 ตำแหน่ง
+- ทำซ้ำ 2 ครั้ง
+- เก็บแค่ 2 ชั้น
+! ไม่มีผลกับข้อมูล แค่จัดหน้า
+? ไฟล์ JSON เสีย แล้ว `load` คืน `[]` เงียบ ๆ อันตรายอย่างไร
++ บันทึกครั้งต่อไปจะทับข้อมูลเดิมที่อาจกู้ได้
+- โปรแกรมช้าลง
+- ไม่อันตราย
+- `[]` บันทึกไม่ได้
+! ควรแจ้งแล้วหยุดให้คนมาดู
+? สองคำขออ่านแล้วเขียนไฟล์เดียวกันพร้อมกัน อาจเกิดอะไร
++ การแก้ของคนหนึ่งหายไป
+- Node รวมให้เอง
+- เกิด error เสมอ
+- ไฟล์ถูกล็อก
+! ต่างคนต่างอ่านค่าเก่า แล้วเขียนทับกัน
+? ทำไมแยกการเก็บข้อมูลไว้ใน `store.js`
++ เปลี่ยนวิธีเก็บได้โดยไม่แก้ส่วนอื่น
+- โค้ดรันเร็วขึ้น
+- Node บังคับ
+- เพื่อซ่อนข้อมูล
+! ส่วนอื่นรู้แค่ `add` กับ `all`
+? เมื่อไรควรย้ายจากไฟล์ JSON ไปฐานข้อมูล
++ มีหลายคนเขียนพร้อมกัน หรือข้อมูลมากขึ้น
+- ทุกโปรเจกต์ตั้งแต่วันแรก
+- เมื่อมีข้อมูลเกิน 10 แถว
+- ไม่ต้องย้ายเลย
+! ฐานข้อมูลจัดการการเขียนพร้อมกันและการค้นหาให้
+=== โจทย์: โหลดแบบมีค่าเริ่มต้น
+เขียน `loadJson(file, fallback)`
+
+- ไม่มีไฟล์ คืน `fallback`
+- JSON เสีย `throw` error ข้อความ `ไฟล์ X เสีย` (X คือชื่อไฟล์)
+- ปกติคืนข้อมูล
+--- start
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("good.json", '{"theme": "dark"}');
+await writeFile("bad.json", "{พัง");
+
+async function loadJson(file, fallback) {
+  return JSON.parse(await readFile(file, "utf8"));
+}
+--- hint
+แยกสองขั้น: อ่านไฟล์ใน `try` หนึ่ง (จัดการ ENOENT) แล้ว `JSON.parse` ในอีก `try`
+--- solution
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("good.json", '{"theme": "dark"}');
+await writeFile("bad.json", "{พัง");
+
+async function loadJson(file, fallback) {
+  let text;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return fallback;
+    throw error;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`ไฟล์ ${file} เสีย`);
+  }
+}
+console.log(await loadJson("good.json", {}));
+--- check
+await run();
+await eq('await loadJson("good.json", {})', { theme: "dark" });
+await eq('await loadJson("none.json", { a: 1 })', { a: 1 });
+need((await throws('loadJson("bad.json", {})')).message === "ไฟล์ bad.json เสีย", "ไฟล์เสียต้อง throw ข้อความ ไฟล์ bad.json เสีย");
+=== โจทย์: ที่เก็บรายชื่อ
+เขียน `store.js` เก็บใน `contacts.json` ส่งออก
+
+- `list()` คืนทุกคน (ไม่มีไฟล์คืน `[]`)
+- `add(name, phone)` เพิ่ม `{ id, name, phone }` คืนตัวที่เพิ่ม `id` ต้องไม่ซ้ำแม้ลบตัวก่อนหน้าไปแล้ว ใช้ id มากสุดบวก 1
+- `remove(id)` ลบ คืน `true` ถ้าลบได้ `false` ถ้าไม่มี
+--- start
+// ไฟล์: store.js
+import { readFile, writeFile } from "node:fs/promises";
+
+export async function list() {}
+export async function add(name, phone) {}
+export async function remove(id) {}
+
+// ไฟล์: main.js
+import { list, add, remove } from "./store.js";
+
+await add("มะลิ", "081");
+await add("ต้น", "082");
+await remove(1);
+console.log(await list());
+--- hint
+`const id = Math.max(0, ...contacts.map((c) => c.id)) + 1`
+--- solution
+// ไฟล์: store.js
+import { readFile, writeFile } from "node:fs/promises";
+const FILE = "contacts.json";
+
+const save = (contacts) => writeFile(FILE, JSON.stringify(contacts, null, 2));
+
+export async function list() {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+export async function add(name, phone) {
+  const contacts = await list();
+  const contact = { id: Math.max(0, ...contacts.map((c) => c.id)) + 1, name, phone };
+  await save([...contacts, contact]);
+  return contact;
+}
+export async function remove(id) {
+  const contacts = await list();
+  const left = contacts.filter((c) => c.id !== id);
+  if (left.length === contacts.length) return false;
+  await save(left);
+  return true;
+}
+
+// ไฟล์: main.js
+import { list, add, remove } from "./store.js";
+
+await add("มะลิ", "081");
+await add("ต้น", "082");
+await remove(1);
+console.log(await list());
+--- check
+await run();
+sim().disk.delete("/app/contacts.json");
+await eq("await list()", []);
+await eq('await add("ก", "1")', { id: 1, name: "ก", phone: "1" });
+await eq('await add("ข", "2")', { id: 2, name: "ข", phone: "2" });
+await eq('await add("ค", "3")', { id: 3, name: "ค", phone: "3" });
+await eq("await remove(1)", true);
+await eq("await remove(99)", false);
+await eq('(await add("ง", "4")).id', 4);
+await eq("(await list()).map(c => c.id)", [2, 3, 4]);
+need(JSON.parse(file("contacts.json")).length === 3, "ต้องเก็บลงไฟล์ contacts.json");
+=== โจทย์: กันข้อมูลหายตอนเขียนพร้อมกัน
+`addPoint` อ่านแล้วเขียน `score.json` เรียกพร้อมกันหลายครั้งแล้วคะแนนหาย แก้ให้ `await Promise.all([addPoint(), addPoint(), addPoint()])` ได้ครบทุกครั้ง
+--- start
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("score.json", "0");
+
+async function addPoint() {
+  const n = JSON.parse(await readFile("score.json", "utf8"));
+  await writeFile("score.json", JSON.stringify(n + 1));
+}
+
+await Promise.all([addPoint(), addPoint(), addPoint()]);
+console.log(await readFile("score.json", "utf8"));
+--- hint
+เก็บ `let queue = Promise.resolve()` แล้วให้ `addPoint` ต่องานใหม่ด้วย `queue = queue.then(...)` และคืน `queue`
+--- solution
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("score.json", "0");
+
+let queue = Promise.resolve();
+function addPoint() {
+  queue = queue.then(async () => {
+    const n = JSON.parse(await readFile("score.json", "utf8"));
+    await writeFile("score.json", JSON.stringify(n + 1));
+  });
+  return queue;
+}
+
+await Promise.all([addPoint(), addPoint(), addPoint()]);
+console.log(await readFile("score.json", "utf8"));
+--- check
+same(await run(), "3");
+await val("Promise.all([addPoint(), addPoint(), addPoint(), addPoint(), addPoint()])");
+need(file("score.json") === "8", `เรียกพร้อมกันอีก 5 ครั้งควรได้ 8 แต่ได้ ${file("score.json")}`);
+=== บท: เหตุการณ์และงานหลายอย่างพร้อมกัน
+## Node ทำหลายอย่างพร้อมกันอย่างไร
+Node รันโค้ดของเรา **ทีละอย่าง** แต่งานที่ต้องรอ (ไฟล์ เครือข่าย เวลา) ฝากให้ระบบทำ แล้วกลับมาเมื่อเสร็จ จึงรับผู้ใช้หลายพันคนได้ด้วยโปรแกรมเดียว
+
+```node
+import { setTimeout as wait } from "node:timers/promises";
+
+async function serve(name, ms) {
+  console.log("รับออเดอร์", name);
+  await wait(ms);
+  console.log("เสร็จ", name);
+}
+await Promise.all([serve("A", 300), serve("B", 100), serve("C", 200)]);
+```
+
+`node:timers/promises` มีตัวรอเวลาให้ ไม่ต้องเขียนเอง
+
+> งานที่ **คำนวณหนัก** ไม่ใช่การรอ จะหยุดทุกอย่าง เช่น ลูปพันล้านรอบในเซิร์ฟเวอร์ทำให้ผู้ใช้ทุกคนค้าง
+
+## EventEmitter
+ให้ส่วนหนึ่งประกาศว่าเกิดอะไรขึ้น โดยไม่ต้องรู้ว่าใครสนใจ
+
+```node
+import { EventEmitter } from "node:events";
+
+const shop = new EventEmitter();
+shop.on("order", (item, qty) => console.log(`ครัว: ทำ ${item} ${qty} แก้ว`));
+shop.on("order", (item) => console.log(`บัญชี: จดขาย ${item}`));
+shop.once("open", () => console.log("เปิดร้านครั้งแรกของวัน"));
+
+shop.emit("open");
+shop.emit("open");
+shop.emit("order", "ลาเต้", 2);
+```
+
+- `on` ฟังทุกครั้ง `once` ครั้งเดียว `off` เลิกฟัง
+- `emit` ประกาศพร้อมส่งข้อมูล ผู้ฟังทำงานตามลำดับที่ลงชื่อ
+- หลายอย่างใน Node รวมถึงเซิร์ฟเวอร์เป็น EventEmitter
+
+เหตุการณ์ชื่อ `error` พิเศษ ถ้าไม่มีใครฟัง โปรแกรมจะพัง
+
+```node error
+import { EventEmitter } from "node:events";
+const job = new EventEmitter();
+job.emit("error", new Error("ต่อฐานข้อมูลไม่ได้"));
+```
+
+## จำกัดจำนวนที่ทำพร้อมกัน
+`Promise.all` กับงาน 1,000 ชิ้นอาจทำให้เซิร์ฟเวอร์ปลายทางล่ม แบ่งเป็นชุด
+
+```node
+import { setTimeout as wait } from "node:timers/promises";
+
+async function inBatches(items, size, job) {
+  const results = [];
+  for (let i = 0; i < items.length; i += size) {
+    results.push(...(await Promise.all(items.slice(i, i + size).map(job))));
+  }
+  return results;
+}
+const done = await inBatches([1, 2, 3, 4, 5], 2, async (n) => {
+  await wait(50);
+  console.log("เสร็จ", n);
+  return n * 10;
+});
+console.log(done);
+```
+
+## ตั้งเวลาสูงสุด
+```node
+import { setTimeout as wait } from "node:timers/promises";
+
+async function withTimeout(promise, ms) {
+  const late = wait(ms).then(() => { throw new Error(`เกิน ${ms} มิลลิวินาที`); });
+  return Promise.race([promise, late]);
+}
+const slow = async () => { await wait(300); return "ข้อมูล"; };
+try {
+  console.log(await withTimeout(slow(), 100));
+} catch (error) {
+  console.log(error.message);
+}
+```
+
+`Promise.race` เอาตัวที่เสร็จก่อน กับ `fetch` จริงใช้ `fetch(url, { signal: AbortSignal.timeout(5000) })` ได้เลย ซึ่งยกเลิกการเชื่อมต่อให้ด้วย
+
+## Promise ที่ไม่มีใครรับ
+เรียกฟังก์ชัน async แล้วไม่ `await` และไม่ `catch` ถ้าพัง Node จะปิดโปรแกรม
+
+```
+sendEmail(user);                              // เสี่ยง
+sendEmail(user).catch((e) => console.error(e)); // ตั้งใจไม่รอ แต่รับ error ไว้
+```
+
+## สรุป
+- งานรอทำพร้อมกันได้ งานคำนวณหนักหยุดทุกคน
+- `on` ฟัง `emit` ประกาศ และต้องฟัง `error`
+- จำกัดจำนวนพร้อมกัน ใส่เวลาสูงสุด และอย่าทิ้ง Promise ไว้เฉย ๆ
+=== ควิซ
+? สิ่งใดทำให้เซิร์ฟเวอร์ Node ค้างสำหรับทุกคน
++ ลูปคำนวณยาวมาก
+- รออ่านไฟล์แบบ async
+- รอฐานข้อมูล
+- `setTimeout` 10 วินาที
+! โค้ดของเราทำทีละอย่าง ระหว่างคำนวณรับใครไม่ได้เลย
+? `emitter.once("x", fn)` ต่างจาก `on` อย่างไร
++ ทำงานครั้งเดียวแล้วเลิกฟัง
+- ทำงานก่อนตัวอื่น
+- ทำงานทุกหนึ่งวินาที
+- ไม่ต่าง
+! เหมาะกับเหตุการณ์ที่เกิดครั้งเดียว เช่น พร้อมใช้งาน
+? `emit("error", e)` โดยไม่มีใครฟัง เกิดอะไร
++ โปรแกรมพัง
+- ไม่มีอะไรเกิดขึ้น
+- พิมพ์คำเตือนแล้วไปต่อ
+- ลองใหม่
+! ชื่อ `error` เป็นกรณีพิเศษ เพื่อไม่ให้ปัญหาหายเงียบ
+? มี 5,000 ที่อยู่ให้ `fetch` ควรทำอย่างไร
++ ทำเป็นชุด ชุดละไม่กี่ตัว
+- `Promise.all` ทั้งหมด
+- ทีละตัวเสมอ
+- ใช้ `forEach` กับ `await`
+! เร็วกว่าทีละตัว และไม่ถล่มปลายทาง
+? `Promise.race([a, b])` ให้อะไร
++ ผลของตัวที่เสร็จก่อน
+- ผลของทั้งสองตัว
+- ผลของตัวที่ช้ากว่า
+- ผลของ `a` เสมอ
+! ใช้ทำเวลาสูงสุดได้
+=== โจทย์: ระบบแจ้งเตือนสต็อก
+เขียน class `Stock` ที่สืบทอดจาก `EventEmitter`
+
+- `new Stock(5)` เริ่มมี 5 ชิ้น อ่านได้ที่ `count`
+- `sell(n)` ลดจำนวน แล้ว `emit("sold", n)`
+- เมื่อขายแล้วเหลือ 0 ให้ `emit("empty")` ต่อ
+- ขายเกินที่มีให้ `throw` และจำนวนไม่เปลี่ยน
+--- start
+import { EventEmitter } from "node:events";
+
+class Stock {
+  constructor(count) {
+    this.count = count;
+  }
+}
+--- hint
+`class Stock extends EventEmitter` และใน `constructor` ต้องเรียก `super()` ก่อนใช้ `this`
+--- solution
+import { EventEmitter } from "node:events";
+
+class Stock extends EventEmitter {
+  constructor(count) {
+    super();
+    this.count = count;
+  }
+  sell(n) {
+    if (n > this.count) throw new Error("ของไม่พอ");
+    this.count -= n;
+    this.emit("sold", n);
+    if (this.count === 0) this.emit("empty");
+  }
+}
+const s = new Stock(3);
+s.on("sold", (n) => console.log("ขาย", n));
+s.on("empty", () => console.log("หมดแล้ว"));
+s.sell(1);
+s.sell(2);
+--- check
+await run();
+const log = '(() => { const s = new Stock(3), seen = []; s.on("sold", n => seen.push("sold " + n)); s.on("empty", () => seen.push("empty"));';
+await eq(log + " s.sell(1); s.sell(2); return [...seen, s.count]; })()", ["sold 1", "sold 2", "empty", 0]);
+await eq(log + " try { s.sell(5); } catch { seen.push('throw'); } return [...seen, s.count]; })()", ["throw", 3]);
+=== โจทย์: ทำพร้อมกันไม่เกินกำหนด
+เขียน `inBatches(items, size, job)` ทำ `job(item)` ทีละชุด ชุดละ `size` คืนผลทั้งหมดตามลำดับเดิม ห้ามมีงานทำพร้อมกันเกิน `size`
+--- start
+async function inBatches(items, size, job) {
+  return Promise.all(items.map(job));
+}
+--- hint
+วน `i` เพิ่มทีละ `size` แล้ว `await Promise.all(items.slice(i, i + size).map(...))`
+--- solution
+async function inBatches(items, size, job) {
+  const results = [];
+  for (let i = 0; i < items.length; i += size) {
+    results.push(...(await Promise.all(items.slice(i, i + size).map((x) => job(x)))));
+  }
+  return results;
+}
+console.log(await inBatches([1, 2, 3], 2, async (n) => n * 2));
+--- check
+await run();
+const probe = `(async () => { let now = 0, max = 0; const r = await inBatches([5, 4, 3, 2, 1], 2, async n => { now++; max = Math.max(max, now); await new Promise(d => setTimeout(d, n * 5)); now--; return n * 10; }); return { r, max }; })()`;
+const { r, max } = await val(probe);
+need(equal(r, [50, 40, 30, 20, 10]), `ผลต้องเรียงตามลำดับเดิม แต่ได้ ${inspect(r)}`);
+need(max === 2, `ต้องทำพร้อมกัน 2 งาน แต่สูงสุดคือ ${max}`);
+await eq("await inBatches([], 3, async x => x)", []);
+=== โจทย์: เวลาสูงสุด
+เขียน `withTimeout(promise, ms)` คืนผลของ `promise` ถ้าเสร็จทัน ถ้าเกิน `ms` ให้ `throw` ข้อความ `หมดเวลา` ถ้า `promise` พังเองให้ได้ error เดิม
+--- start
+async function withTimeout(promise, ms) {
+  return promise;
+}
+--- hint
+`Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("หมดเวลา")), ms))])`
+--- solution
+async function withTimeout(promise, ms) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("หมดเวลา")), ms);
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+console.log(await withTimeout(Promise.resolve("ทัน"), 100));
+--- check
+await run();
+const job = (ms, v) => `new Promise(r => setTimeout(r, ${ms}, "${v}"))`;
+await eq(`await withTimeout(${job(10, "ทัน")}, 200)`, "ทัน");
+need((await throws(`withTimeout(${job(300, "ช้า")}, 50)`)).message === "หมดเวลา", "ช้าเกินต้อง throw ข้อความ หมดเวลา");
+need((await throws('withTimeout(Promise.reject(new Error("พังเอง")), 100)')).message === "พังเอง", "ถ้า promise พังเองต้องได้ error เดิม");

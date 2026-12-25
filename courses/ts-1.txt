@@ -1,0 +1,1053 @@
+=== บท: ทำไมต้อง TypeScript และชนิดพื้นฐาน
+TypeScript คือ JavaScript ที่บอกชนิดข้อมูลได้ แล้วมีตัวตรวจคอยเตือน **ก่อนรัน** งานจริงส่วนใหญ่ใช้ตัวนี้ เพราะเจอบั๊กตั้งแต่ตอนพิมพ์ และโปรแกรมแก้โค้ดช่วยเติมคำได้แม่น
+
+> ควรจบคอร์ส JavaScript อย่างน้อยถึงบทที่ 10 ก่อน
+
+## JavaScript ปล่อยผ่าน
+```js
+function total(price, qty) {
+  return price * qty;
+}
+console.log(total(65));
+console.log(total("65 บาท", 2));
+```
+
+ได้ `NaN` ทั้งคู่โดยไม่มีอะไรเตือน
+
+## TypeScript เตือนก่อน
+```ts error
+function total(price: number, qty: number) {
+  return price * qty;
+}
+console.log(total(65));
+```
+
+โค้ดไม่ถูกรันเลย เพราะตัวตรวจพบว่าส่งค่าไม่ครบ
+
+## เขียนชนิดด้วย :
+```ts
+const shop: string = "มะลิคาเฟ่";
+let cups: number = 3;
+let open: boolean = true;
+cups = cups + 1;
+console.log(shop, cups, open);
+```
+
+ให้ค่าผิดชนิดจะถูกเตือน
+
+```ts error
+let cups: number = 3;
+cups = "สี่";
+```
+
+## ปล่อยให้เดาเอง
+TypeScript ดูจากค่าเริ่มต้นได้ เรียกว่า **inference** จึงไม่ต้องเขียนชนิดทุกตัว
+
+```ts error
+let price = 65;
+price = "ฟรี";
+```
+
+แม้ไม่ได้เขียน `: number` ก็รู้ว่าเป็นตัวเลข
+
+> หลักง่าย ๆ: เขียนชนิดที่ **พารามิเตอร์ของฟังก์ชัน** และ **รูปร่างของข้อมูล** ที่เหลือปล่อยให้เดา
+
+## any คือการปิดตัวตรวจ
+```ts
+let anything: any = 5;
+anything = "ข้อความ";
+console.log(anything.length);
+```
+
+`any` ยอมทุกอย่าง จึงเสียประโยชน์ทั้งหมดของ TypeScript เลี่ยงให้มากที่สุด ถ้าไม่รู้ชนิดจริง ๆ ใช้ `unknown` (บทที่ 9)
+
+## ชนิดหายไปตอนรัน
+TypeScript ถูกแปลงเป็น JavaScript ธรรมดาก่อนรัน โดยลบชนิดออกทั้งหมด
+
+- ชนิด **ไม่ทำให้โปรแกรมช้าลง**
+- แต่ก็ **ไม่ตรวจข้อมูลจริงตอนรัน** ข้อมูลจาก API ยังต้องตรวจเอง
+
+## อ่านข้อความเตือน
+```
+บรรทัด 2: Type 'string' is not assignable to type 'number'. (TS2322)
+```
+
+อ่านว่า "เอา string ไปใส่ช่องที่ต้องเป็น number ไม่ได้" ข้อความยาว ๆ ให้อ่าน **บรรทัดแรกกับบรรทัดสุดท้าย** ก่อน รหัส `TS2322` ใช้ค้นต่อได้
+
+## สรุป
+- `ชื่อ: ชนิด` ชนิดพื้นฐานคือ `string`, `number`, `boolean`
+- ปล่อยให้เดาเมื่อมีค่าเริ่มต้น
+- เลี่ยง `any` และจำไว้ว่าชนิดไม่อยู่ตอนรัน
+=== ควิซ
+? TypeScript ตรวจชนิดเมื่อไร
++ ก่อนรัน
+- ระหว่างรัน
+- หลังรันจบ
+- เฉพาะเมื่อเกิด error
+! ตรวจตอนเขียนและตอนแปลงโค้ด ชนิดจะหายไปก่อนรัน
+? `let n = 5;` ชนิดของ `n` คืออะไร
++ `number`
+- `any`
+- `5` เท่านั้น
+- ไม่มีชนิด
+! เดาจากค่าเริ่มต้น และ `let` เปลี่ยนค่าได้จึงเป็น `number` กว้าง ๆ
+? ทำไมควรเลี่ยง `any`
++ ตัวตรวจจะเลิกตรวจค่านั้นทั้งหมด
+- ทำให้โปรแกรมช้า
+- ใช้กับตัวเลขไม่ได้
+- ทำให้โค้ดยาวขึ้น
+! บั๊กที่ TypeScript ควรจับได้จะหลุดไป
+? `Type 'string' is not assignable to type 'number'` หมายถึงอะไร
++ เอาข้อความไปใส่ช่องที่ต้องเป็นตัวเลข
+- เอาตัวเลขไปใส่ช่องที่ต้องเป็นข้อความ
+- ลืมประกาศตัวแปร
+- สะกดชื่อผิด
+! ตัวแรกคือสิ่งที่ให้ ตัวหลังคือสิ่งที่ต้องการ
+? ข้อมูลที่โหลดจาก API มาผิดรูปแบบ TypeScript จะจับได้ตอนรันไหม
++ ไม่ได้ ต้องเขียนโค้ดตรวจเอง
+- ได้เสมอ
+- ได้ถ้าใช้ `strict`
+- ได้ถ้าเขียนชนิดครบ
+! ชนิดถูกลบออกไปก่อนรันแล้ว
+=== โจทย์: ใส่ชนิดให้ครบ
+ประกาศตัวแปร 3 ตัวพร้อมเขียนชนิดกำกับ: `name` เป็น `"ลาเต้"`, `price` เป็น `65`, `soldOut` เป็น `false`
+--- start
+let name = "ลาเต้";
+let price = "65";
+let soldOut = 0;
+--- hint
+`let price: number = 65;`
+--- solution
+let name: string = "ลาเต้";
+let price: number = 65;
+let soldOut: boolean = false;
+console.log(name, price, soldOut);
+--- check
+await run();
+await eq("name", "ลาเต้");
+await eq("price", 65);
+await eq("soldOut", false);
+for (const t of [/name\s*:\s*string/, /price\s*:\s*number/, /soldOut\s*:\s*boolean/]) need(t.test(code), "เขียนชนิดกำกับทั้ง 3 ตัว");
+=== โจทย์: แก้ตามที่ถูกเตือน
+โค้ดนี้มี 2 จุดที่ตัวตรวจเตือน กดรันเพื่ออ่านข้อความ แล้วแก้ให้พิมพ์ `รวม 195` โดยไม่ใช้ `any`
+--- start
+let total: number = 0;
+const prices = [65, 130];
+for (const p of prices) {
+  total = total + p.toString();
+}
+console.log("รวม", totl);
+--- hint
+บวกตัวเลขตรง ๆ ไม่ต้องแปลงเป็นข้อความ และดูการสะกดในบรรทัดสุดท้าย
+--- solution
+let total: number = 0;
+const prices = [65, 130];
+for (const p of prices) {
+  total = total + p;
+}
+console.log("รวม", total);
+--- check
+same(await run(), "รวม 195");
+need(!/\bany\b/.test(code), "ห้ามใช้ any");
+=== โจทย์: เลิกใช้ any
+เปลี่ยน `any` ทั้งสองจุดเป็นชนิดที่ถูกต้อง โดยโปรแกรมยังทำงานเหมือนเดิม
+--- start
+let city: any = "น่าน";
+let visits: any = 12;
+city = city.toUpperCase();
+visits = visits + 1;
+console.log(city, visits);
+--- hint
+ตัวหนึ่งเป็นข้อความ อีกตัวเป็นตัวเลข
+--- solution
+let city: string = "น่าน";
+let visits: number = 12;
+city = city.toUpperCase();
+visits = visits + 1;
+console.log(city, visits);
+--- types
+// @ts-expect-error
+city = 5;
+// @ts-expect-error
+visits = "x";
+--- check
+same(await run(), "น่าน 13");
+=== บท: ฟังก์ชันที่บอกชนิด
+ฟังก์ชันคือจุดที่ TypeScript คุ้มที่สุด เพราะเป็นสัญญาระหว่างคนเขียนกับคนเรียก
+
+## พารามิเตอร์และค่าที่คืน
+```ts
+function area(width: number, height: number): number {
+  return width * height;
+}
+console.log(area(3, 4));
+```
+
+ชนิดหลังวงเล็บคือชนิดที่คืน จะไม่เขียนก็ได้เพราะเดาได้ แต่เขียนไว้แล้วจะจับกรณีที่ลืม `return` ได้
+
+```ts error
+function grade(score: number): string {
+  if (score >= 50) {
+    return "ผ่าน";
+  }
+}
+```
+
+## พารามิเตอร์ต้องบอกชนิด
+```ts error
+function double(n) {
+  return n * 2;
+}
+```
+
+ไม่มีค่าเริ่มต้นให้เดา จึงต้องเขียนเอง
+
+## ไม่ส่งก็ได้
+- `ชื่อ?: ชนิด` ไม่ส่งได้ ข้างในจะเป็น `undefined`
+- `ชื่อ = ค่า` มีค่าเริ่มต้น ชนิดเดาจากค่านั้น
+
+```ts
+function greet(name: string, title?: string): string {
+  return title ? `สวัสดี${title}${name}` : `สวัสดี ${name}`;
+}
+function vat(price: number, percent = 7): number {
+  return price * (1 + percent / 100);
+}
+console.log(greet("มะลิ"), greet("มะลิ", "คุณ"));
+console.log(vat(100).toFixed(2), vat(100, 10).toFixed(2));
+```
+
+ใช้ค่าที่อาจไม่มีโดยไม่เช็ก จะถูกเตือน
+
+```ts error
+function shout(text?: string) {
+  return text.toUpperCase();
+}
+```
+
+## void: ไม่คืนอะไร
+```ts
+function log(message: string): void {
+  console.log(`[บันทึก] ${message}`);
+}
+log("เปิดร้าน");
+```
+
+## arrow function
+```ts
+const add = (a: number, b: number): number => a + b;
+console.log(add(2, 3));
+```
+
+## ชนิดของฟังก์ชัน
+ใช้เมื่อรับฟังก์ชันเป็นค่า เขียน `(พารามิเตอร์) => ชนิดที่คืน`
+
+```ts
+function repeat(times: number, action: (round: number) => void): void {
+  for (let i = 1; i <= times; i++) action(i);
+}
+repeat(2, (round) => console.log("รอบ", round));
+```
+
+สังเกตว่า `round` ใน callback ไม่ต้องบอกชนิด รู้จาก `action` แล้ว
+
+ตั้งชื่อให้ชนิดได้ด้วย `type`
+
+```ts
+type Rule = (value: string) => boolean;
+const notEmpty: Rule = (value) => value.length > 0;
+const short: Rule = (value) => value.length <= 5;
+const passAll = (value: string, rules: Rule[]) => rules.every((rule) => rule(value));
+console.log(passAll("ชา", [notEmpty, short]), passAll("", [notEmpty]));
+```
+
+## async คืน Promise
+```ts
+async function loadPrice(id: number): Promise<number> {
+  return id * 10;
+}
+const price = await loadPrice(5);
+console.log(price + 1);
+```
+
+ลืม `await` แล้วเอาไปบวก TypeScript จะเตือนทันที เพราะ `Promise<number>` ไม่ใช่ `number`
+
+## สรุป
+- บอกชนิดพารามิเตอร์เสมอ ชนิดที่คืนเขียนไว้ก็ดี
+- `?` ไม่ส่งก็ได้ `= ค่า` มีค่าเริ่มต้น
+- ชนิดของฟังก์ชันคือ `(a: A) => B`
+=== ควิซ
+? `function f(a: number, b?: number)` เรียกแบบใดผิด
++ `f()`
+- `f(1)`
+- `f(1, 2)`
+- `f(1, undefined)`
+! `a` ต้องส่งเสมอ ส่วน `b` ไม่ส่งก็ได้
+? ใน `f` ข้างบน `b` มีชนิดอะไร
++ `number | undefined`
+- `number`
+- `any`
+- `null`
+! จึงต้องเช็กก่อนใช้
+? ชนิดของฟังก์ชันที่รับ `string` คืน `boolean` เขียนอย่างไร
++ `(text: string) => boolean`
+- `string => boolean`
+- `function(string): boolean`
+- `boolean(string)`
+! ต้องมีวงเล็บและชื่อพารามิเตอร์
+? ฟังก์ชัน `async` ที่คืนข้อความ มีชนิดที่คืนเป็นอะไร
++ `Promise<string>`
+- `string`
+- `async string`
+- `void`
+! ฟังก์ชัน async คืน Promise เสมอ
+? ทำไมควรเขียนชนิดที่คืนไว้แม้เดาได้
++ จับกรณีลืม `return` หรือคืนผิดชนิดได้ที่ฟังก์ชันเลย
+- โปรแกรมเร็วขึ้น
+- ถ้าไม่เขียนจะรันไม่ได้
+- เพื่อให้ใช้ `any` ได้
+! ความผิดจะถูกชี้ที่ต้นเหตุ ไม่ใช่ที่คนเรียก
+=== โจทย์: คำนวณ BMI
+เขียน `bmi(weightKg, heightCm)` บอกชนิดครบ คืนตัวเลข สูตรคือ น้ำหนัก ÷ (ส่วนสูงเป็นเมตร)²
+--- start
+function bmi(weightKg, heightCm) {
+
+}
+--- hint
+แปลงส่วนสูงก่อน `const m = heightCm / 100` แล้ว `return weightKg / (m * m)`
+--- solution
+function bmi(weightKg: number, heightCm: number): number {
+  const m = heightCm / 100;
+  return weightKg / (m * m);
+}
+console.log(bmi(60, 170).toFixed(1));
+--- types
+const _r: number = bmi(60, 170);
+// @ts-expect-error
+bmi("60", 170);
+// @ts-expect-error
+bmi(60);
+--- check
+await run();
+await eq("bmi(50, 100)", 50);
+await eq("bmi(80, 200)", 20);
+=== โจทย์: ชื่อเต็ม
+เขียน `fullName(first, last, nickname?)` คืน `มะลิ ใจดี` หรือ `มะลิ ใจดี (ลิ)` ถ้ามีชื่อเล่น
+--- start
+function fullName(first: string, last: string, nickname: string): string {
+  return `${first} ${last} (${nickname})`;
+}
+--- hint
+เปลี่ยนเป็น `nickname?: string` แล้วเช็กว่ามีค่าไหม
+--- solution
+function fullName(first: string, last: string, nickname?: string): string {
+  return nickname ? `${first} ${last} (${nickname})` : `${first} ${last}`;
+}
+console.log(fullName("มะลิ", "ใจดี", "ลิ"));
+--- types
+fullName("ก", "ข");
+fullName("ก", "ข", "ค");
+// @ts-expect-error
+fullName("ก");
+--- check
+await run();
+await eq('fullName("มะลิ", "ใจดี")', "มะลิ ใจดี");
+await eq('fullName("มะลิ", "ใจดี", "ลิ")', "มะลิ ใจดี (ลิ)");
+=== โจทย์: ฟังก์ชันที่รับฟังก์ชัน
+เขียน `applyAll(value, steps)` รับตัวเลขและรายการฟังก์ชันที่แปลงตัวเลขเป็นตัวเลข ทำทีละขั้นตามลำดับแล้วคืนผล เช่น `applyAll(10, [n => n + 5, n => n * 2])` ได้ `30`
+--- start
+function applyAll(value: number, steps: any): number {
+  return value;
+}
+--- hint
+ชนิดของ `steps` คือ `((n: number) => number)[]`
+--- solution
+function applyAll(value: number, steps: ((n: number) => number)[]): number {
+  let result = value;
+  for (const step of steps) result = step(result);
+  return result;
+}
+console.log(applyAll(10, [(n) => n + 5, (n) => n * 2]));
+--- types
+applyAll(1, [(n) => n + 1]);
+// @ts-expect-error
+applyAll(1, [(n: string) => n]);
+// @ts-expect-error
+applyAll(1, [(n: number) => "x"]);
+// @ts-expect-error
+applyAll(1, 5);
+--- check
+await run();
+await eq("applyAll(10, [n => n + 5, n => n * 2])", 30);
+await eq("applyAll(7, [])", 7);
+=== บท: รูปร่างของ object
+ข้อมูลส่วนใหญ่เป็น object บอกรูปร่างครั้งเดียว แล้วทั้งโปรเจกต์จะรู้ว่ามีอะไรให้ใช้และสะกดอย่างไร
+
+## type และ interface
+```ts
+type Product = {
+  name: string;
+  price: number;
+};
+const latte: Product = { name: "ลาเต้", price: 65 };
+console.log(latte.name, latte.price);
+```
+
+```ts
+interface User {
+  id: number;
+  name: string;
+}
+const user: User = { id: 1, name: "มะลิ" };
+console.log(user.name);
+```
+
+สองแบบใช้แทนกันได้เกือบหมด คอร์สนี้ใช้ `type` เป็นหลักเพราะทำได้มากกว่า ส่วน `interface` เจอบ่อยในโค้ดคนอื่น เลือกแบบเดียวให้เหมือนกันทั้งโปรเจกต์
+
+## จับได้ทั้งขาด เกิน และสะกดผิด
+```ts error
+type Product = { name: string; price: number };
+const tea: Product = { name: "ชาไทย" };
+```
+
+```ts error
+type Product = { name: string; price: number };
+const tea: Product = { name: "ชาไทย", price: 55, stok: 3 };
+```
+
+```ts error
+type Product = { name: string; price: number };
+const tea: Product = { name: "ชาไทย", price: 55 };
+console.log(tea.prize);
+```
+
+## ข้อมูลที่อาจไม่มี
+```ts
+type User = {
+  name: string;
+  email?: string;
+};
+const a: User = { name: "ต้น" };
+const b: User = { name: "ฟ้า", email: "fa@example.com" };
+for (const u of [a, b]) {
+  console.log(u.name, u.email?.toUpperCase() ?? "ไม่มีอีเมล");
+}
+```
+
+## ห้ามแก้
+```ts error
+type Order = { readonly id: number; status: string };
+const order: Order = { id: 7, status: "รอส่ง" };
+order.status = "ส่งแล้ว";
+order.id = 8;
+```
+
+`readonly` กันการแก้ตอนเขียนโค้ดเท่านั้น ตอนรันไม่ได้ล็อกจริง
+
+## ซ้อนและต่อยอด
+ชนิดที่ใช้ซ้ำแยกออกมาตั้งชื่อ แล้วรวมด้วย `&`
+
+```ts
+type Address = { city: string; zip: string };
+type Person = { name: string; address: Address };
+type Employee = Person & { salary: number };
+
+const e: Employee = {
+  name: "เก่ง",
+  address: { city: "ขอนแก่น", zip: "40000" },
+  salary: 32000,
+};
+console.log(e.address.city, e.salary);
+```
+
+`interface` ใช้ `extends` แทน เช่น `interface Employee extends Person { salary: number }`
+
+## ดูที่รูปร่าง ไม่ใช่ชื่อ
+อะไรที่มีข้อมูลครบก็ใช้ได้ ไม่ต้องประกาศว่าเป็นชนิดนั้น
+
+```ts
+type Named = { name: string };
+function hello(x: Named) {
+  return `สวัสดี ${x.name}`;
+}
+const cat = { name: "ส้ม", age: 3 };
+console.log(hello(cat));
+```
+
+`cat` มี `name` จึงผ่าน (แต่ถ้าเขียน object ลงไปตรง ๆ แล้วมีข้อมูลเกิน จะถูกเตือน เพราะมักเป็นการสะกดผิด)
+
+## พจนานุกรม: Record
+key เป็นอะไรก็ได้ ค่าเป็นชนิดเดียวกัน
+
+```ts
+const stock: Record<string, number> = { ลาเต้: 5, ชาไทย: 0 };
+stock["โกโก้"] = 8;
+console.log(Object.keys(stock).length);
+```
+
+## สรุป
+- `type ชื่อ = { ... }` บอกรูปร่างข้อมูล
+- `?` อาจไม่มี `readonly` ห้ามแก้
+- รวมด้วย `&` และใช้ `Record<string, number>` กับพจนานุกรม
+=== ควิซ
+? `type U = { name: string; age?: number }` ข้อใดใช้ไม่ได้
++ `{ age: 5 }`
+- `{ name: "ก" }`
+- `{ name: "ก", age: 5 }`
+- `{ name: "" }`
+! `name` ต้องมีเสมอ
+? `readonly id: number` กันอะไร
++ การให้ค่าใหม่ในโค้ด TypeScript
+- การอ่านค่า
+- การแก้ตอนรันทุกกรณี
+- การสร้าง object
+! เป็นการตรวจก่อนรันเท่านั้น
+? `A & B` หมายถึงอะไร
++ ต้องมีข้อมูลของทั้ง A และ B
+- เป็น A หรือ B ก็ได้
+- เฉพาะข้อมูลที่ซ้ำกัน
+- A ที่ไม่มีของ B
+! "หรือ" ใช้ `|`
+? พจนานุกรมที่ key เป็นข้อความ ค่าเป็นตัวเลข เขียนอย่างไร
++ `Record<string, number>`
+- `string<number>`
+- `{ string, number }`
+- `number[string]`
+! ตัวแรกคือชนิดของ key ตัวหลังคือชนิดของค่า
+? ฟังก์ชันรับ `{ name: string }` ส่งตัวแปรที่มีทั้ง `name` และ `age` ได้ไหม
++ ได้ เพราะรูปร่างครบตามที่ต้องการ
+- ไม่ได้ เพราะมีข้อมูลเกิน
+- ไม่ได้ เพราะชื่อชนิดไม่ตรง
+- ได้เฉพาะเมื่อใช้ `any`
+! TypeScript ดูรูปร่าง การเตือนเรื่องเกินมีเฉพาะ object ที่เขียนลงไปตรง ๆ
+=== โจทย์: ชนิดของสินค้า
+สร้าง `type Product` มี `name` เป็นข้อความ `price` เป็นตัวเลข และ `tag` เป็นข้อความที่อาจไม่มี แล้วเขียน `label(p)` คืน `ลาเต้ 65 บาท` หรือ `ลาเต้ 65 บาท [ขายดี]` ถ้ามี tag
+--- start
+type Product = {};
+
+function label(p: Product): string {
+  return "";
+}
+--- hint
+`tag?: string` แล้วใช้ `p.tag ? ... : ...`
+--- solution
+type Product = { name: string; price: number; tag?: string };
+
+function label(p: Product): string {
+  const base = `${p.name} ${p.price} บาท`;
+  return p.tag ? `${base} [${p.tag}]` : base;
+}
+console.log(label({ name: "ลาเต้", price: 65, tag: "ขายดี" }));
+--- types
+const _a: Product = { name: "ก", price: 1 };
+const _b: Product = { name: "ก", price: 1, tag: "ข" };
+// @ts-expect-error
+const _c: Product = { name: "ก" };
+// @ts-expect-error
+const _d: Product = { name: "ก", price: "1" };
+// @ts-expect-error
+const _e: Product = { name: "ก", price: 1, tag: 5 };
+--- check
+await run();
+await eq('label({ name: "ลาเต้", price: 65 })', "ลาเต้ 65 บาท");
+await eq('label({ name: "ลาเต้", price: 65, tag: "ขายดี" })', "ลาเต้ 65 บาท [ขายดี]");
+=== โจทย์: ต่อยอดชนิด
+มี `Person` อยู่แล้ว สร้าง `Student` ที่มีทุกอย่างของ `Person` เพิ่ม `readonly studentId` เป็นข้อความ และ `gpa` เป็นตัวเลข แล้วเขียน `honor(s: Student)` คืน `true` เมื่อ gpa ตั้งแต่ 3.5
+--- start
+type Person = { name: string; age: number };
+type Student = Person;
+
+function honor(s: Student): boolean {
+  return false;
+}
+--- hint
+`type Student = Person & { readonly studentId: string; gpa: number };`
+--- solution
+type Person = { name: string; age: number };
+type Student = Person & { readonly studentId: string; gpa: number };
+
+function honor(s: Student): boolean {
+  return s.gpa >= 3.5;
+}
+console.log(honor({ name: "ฟ้า", age: 20, studentId: "65001", gpa: 3.7 }));
+--- types
+const _s: Student = { name: "ก", age: 1, studentId: "1", gpa: 3 };
+_s.gpa = 4;
+// @ts-expect-error
+_s.studentId = "2";
+// @ts-expect-error
+const _t: Student = { studentId: "1", gpa: 3 };
+--- check
+await run();
+await eq('honor({ name: "ก", age: 20, studentId: "1", gpa: 3.5 })', true);
+await eq('honor({ name: "ก", age: 20, studentId: "1", gpa: 3.49 })', false);
+=== โจทย์: นับสต็อก
+เขียน `countByCategory(items)` รับรายการ `{ name, category }` (ทั้งคู่เป็นข้อความ) คืน `Record<string, number>` บอกจำนวนสินค้าแต่ละหมวด บอกชนิดให้ครบ
+--- start
+function countByCategory(items) {
+  const count = {};
+
+  return count;
+}
+--- hint
+`const count: Record<string, number> = {};` แล้ว `count[c] = (count[c] ?? 0) + 1`
+--- solution
+type Item = { name: string; category: string };
+
+function countByCategory(items: Item[]): Record<string, number> {
+  const count: Record<string, number> = {};
+  for (const { category } of items) {
+    count[category] = (count[category] ?? 0) + 1;
+  }
+  return count;
+}
+console.log(countByCategory([{ name: "ชา", category: "น้ำ" }]));
+--- types
+const _n: number = countByCategory([{ name: "ก", category: "ข" }])["ข"];
+// @ts-expect-error
+countByCategory([{ name: "ก" }]);
+// @ts-expect-error
+const _x: string = countByCategory([])["ข"];
+--- check
+await run();
+await eq('countByCategory([{ name: "ชา", category: "น้ำ" }, { name: "เค้ก", category: "ขนม" }, { name: "นม", category: "น้ำ" }])', { "น้ำ": 2, "ขนม": 1 });
+await eq("countByCategory([])", {});
+=== บท: array, tuple และค่าคงที่
+## ชนิดของ array
+```ts
+const names: string[] = ["มะลิ", "ต้น"];
+names.push("ฟ้า");
+const scores: Array<number> = [80, 95];
+console.log(names.length, scores);
+```
+
+`string[]` กับ `Array<string>` เหมือนกัน แบบแรกนิยมกว่า
+
+```ts error
+const names: string[] = ["มะลิ"];
+names.push(5);
+```
+
+## รายการของ object
+```ts
+type Item = { name: string; price: number };
+const cart: Item[] = [
+  { name: "ลาเต้", price: 65 },
+  { name: "คุกกี้", price: 40 },
+];
+const total = cart.reduce((sum, item) => sum + item.price, 0);
+const names = cart.map((item) => item.name);
+console.log(total, names);
+```
+
+`item` ไม่ต้องบอกชนิด และ `names` ก็รู้เองว่าเป็น `string[]`
+
+## รายการว่างต้องบอกชนิด
+ไม่มีของให้เดา บอกไว้เลยชัดกว่า
+
+```ts
+const todo: string[] = [];
+todo.push("ซื้อนม");
+console.log(todo);
+```
+
+## find อาจไม่เจอ
+```ts error
+const users = [{ id: 1, name: "มะลิ" }];
+const found = users.find((u) => u.id === 9);
+console.log(found.name);
+```
+
+`find` คืน `ชนิด | undefined` ตัวตรวจบังคับให้คิดถึงกรณีไม่เจอ
+
+```ts
+const users = [{ id: 1, name: "มะลิ" }];
+const found = users.find((u) => u.id === 9);
+console.log(found?.name ?? "ไม่พบผู้ใช้");
+```
+
+> แต่ `users[9]` ตัวตรวจจะเชื่อว่ามีเสมอ ทั้งที่จริงเป็น `undefined` เปิดตัวเลือก `noUncheckedIndexedAccess` ในโปรเจกต์จริงเพื่อให้เตือนตรงนี้ด้วย
+
+## tuple: จำนวนและตำแหน่งแน่นอน
+```ts
+const point: [number, number] = [18.79, 98.98];
+const entry: [name: string, score: number] = ["ฟ้า", 88];
+const [name, score] = entry;
+console.log(point[0], name, score);
+```
+
+เหมาะกับคู่ข้อมูลสั้น ๆ เช่น พิกัด ถ้าเกิน 3 ช่องใช้ object ที่มีชื่อจะอ่านง่ายกว่า
+
+## ห้ามแก้ทั้งรายการ
+```ts error
+function sum(numbers: readonly number[]): number {
+  numbers.push(0);
+  return numbers.reduce((a, b) => a + b, 0);
+}
+```
+
+ใส่ `readonly` ที่พารามิเตอร์คือสัญญาว่าฟังก์ชันจะไม่แก้ข้อมูลของคนเรียก
+
+## as const: ล็อกค่าไว้ตามตัวอักษร
+```ts
+const SIZES = ["S", "M", "L"] as const;
+type Size = (typeof SIZES)[number];
+const mine: Size = "M";
+console.log(SIZES.includes(mine), SIZES.length);
+```
+
+- ปกติ `["S", "M", "L"]` มีชนิด `string[]`
+- ใส่ `as const` แล้วชนิดกลายเป็น `"S"`, `"M"`, `"L"` ตามจริงและห้ามแก้
+- `(typeof SIZES)[number]` คือ "ชนิดของสมาชิกตัวใดก็ได้" ได้ `"S" | "M" | "L"`
+
+ท่านี้ดีเพราะเขียนรายการที่เดียว ได้ทั้งค่าไว้วนลูปและชนิดไว้ตรวจ
+
+```ts error
+const SIZES = ["S", "M", "L"] as const;
+type Size = (typeof SIZES)[number];
+const wrong: Size = "XXL";
+```
+
+## สรุป
+- `T[]` รายการ `[A, B]` tuple
+- `find` อาจได้ `undefined` ต้องเช็ก
+- `as const` ล็อกค่า แล้วดึงชนิดด้วย `(typeof X)[number]`
+=== ควิซ
+? `[1, 2, 3].find(n => n > 5)` มีชนิดอะไร
++ `number | undefined`
+- `number`
+- `number[]`
+- `boolean`
+! อาจไม่เจอ
+? `[string, number]` คืออะไร
++ tuple สองช่อง ข้อความแล้วตามด้วยตัวเลข
+- รายการที่ผสมข้อความกับตัวเลขกี่ตัวก็ได้
+- object ที่มีสองข้อมูล
+- ฟังก์ชัน
+! รายการผสมกี่ตัวก็ได้เขียน `(string | number)[]`
+? `const X = ["a", "b"] as const` แล้ว `(typeof X)[number]` คืออะไร
++ `"a" | "b"`
+- `string`
+- `number`
+- `["a", "b"]`
+! ชนิดของสมาชิกทุกตัวรวมกัน
+? ใส่ `readonly number[]` ที่พารามิเตอร์เพื่ออะไร
++ สัญญาว่าฟังก์ชันจะไม่แก้รายการของคนเรียก
+- ให้เรียกได้ครั้งเดียว
+- ให้รายการสั้นลง
+- ให้รับเฉพาะรายการว่าง
+! คนเรียกมั่นใจได้โดยไม่ต้องอ่านโค้ดข้างใน
+? `cart.map(item => item.price)` เมื่อ `cart: { price: number }[]` ได้ชนิดอะไร
++ `number[]`
+- `any[]`
+- `{ price: number }[]`
+- `number`
+! เดาจากสิ่งที่ callback คืน
+=== โจทย์: คะแนนเฉลี่ย
+เขียน `average(scores)` รับ `readonly number[]` คืนค่าเฉลี่ย รายการว่างคืน 0 ห้ามแก้รายการเดิม
+--- start
+function average(scores: number[]): number {
+  return 0;
+}
+--- hint
+ใส่ `readonly` หน้า `number[]` และเช็ก `scores.length === 0` ก่อน
+--- solution
+function average(scores: readonly number[]): number {
+  if (scores.length === 0) return 0;
+  return scores.reduce((a, b) => a + b, 0) / scores.length;
+}
+console.log(average([80, 90]));
+--- types
+const _list: readonly number[] = [1];
+average(_list);
+// @ts-expect-error
+average(["1"]);
+--- check
+await run();
+await eq("average([80, 90])", 85);
+await eq("average([])", 0);
+=== โจทย์: หาแบบปลอดภัย
+เขียน `priceOf(items, name)` คืนราคาของสินค้าชื่อนั้น ถ้าไม่มีให้คืน `null` ชนิดที่คืนคือ `number | null`
+--- start
+type Item = { name: string; price: number };
+
+function priceOf(items: Item[], name: string): number {
+  return items.find((i) => i.name === name).price;
+}
+--- hint
+`items.find(...)?.price ?? null`
+--- solution
+type Item = { name: string; price: number };
+
+function priceOf(items: Item[], name: string): number | null {
+  return items.find((i) => i.name === name)?.price ?? null;
+}
+console.log(priceOf([{ name: "ชา", price: 55 }], "ชา"));
+--- types
+const _p: number | null = priceOf([], "ก");
+// @ts-expect-error
+const _q: number = priceOf([], "ก");
+--- check
+await run();
+await eq('priceOf([{ name: "ชา", price: 55 }], "ชา")', 55);
+await eq('priceOf([{ name: "น้ำเปล่า", price: 0 }], "น้ำเปล่า")', 0);
+await eq('priceOf([], "ชา")', null);
+=== โจทย์: รายการสถานะ
+สร้าง `STATUSES` เป็นค่าคงที่ `"รอส่ง"`, `"ส่งแล้ว"`, `"ยกเลิก"` ตามลำดับด้วย `as const` สร้าง `type Status` จากรายการนั้น แล้วเขียน `next(s: Status): Status` เปลี่ยน `รอส่ง` เป็น `ส่งแล้ว` นอกนั้นคืนค่าเดิม
+--- start
+const STATUSES = ["รอส่ง", "ส่งแล้ว", "ยกเลิก"];
+type Status = string;
+
+function next(s: Status): Status {
+  return s;
+}
+--- hint
+`type Status = (typeof STATUSES)[number];`
+--- solution
+const STATUSES = ["รอส่ง", "ส่งแล้ว", "ยกเลิก"] as const;
+type Status = (typeof STATUSES)[number];
+
+function next(s: Status): Status {
+  return s === "รอส่ง" ? "ส่งแล้ว" : s;
+}
+console.log(next("รอส่ง"));
+--- types
+const _ok: Status = "ยกเลิก";
+// @ts-expect-error
+const _bad: Status = "หาย";
+// @ts-expect-error
+next("อะไรก็ได้");
+// @ts-expect-error
+STATUSES.push("ใหม่");
+--- check
+await run();
+await eq("STATUSES", ["รอส่ง", "ส่งแล้ว", "ยกเลิก"]);
+await eq('next("รอส่ง")', "ส่งแล้ว");
+await eq('next("ส่งแล้ว")', "ส่งแล้ว");
+await eq('next("ยกเลิก")', "ยกเลิก");
+=== บท: union และการทำให้ชนิดแคบลง
+ข้อมูลจริงมักเป็นได้หลายแบบ `|` บอกว่า "เป็นอย่างใดอย่างหนึ่ง" แล้วตัวตรวจจะบังคับให้คิดครบทุกแบบ
+
+## หรือ
+```ts
+function show(id: number | string): string {
+  return `รหัส ${id}`;
+}
+console.log(show(7), show("A-12"));
+```
+
+ใช้ได้เฉพาะสิ่งที่ **ทุกแบบมีเหมือนกัน** จนกว่าจะเช็กก่อน
+
+```ts error
+function length(id: number | string) {
+  return id.length;
+}
+```
+
+## ทำให้แคบลงด้วย typeof
+```ts
+function format(value: number | string): string {
+  if (typeof value === "number") {
+    return value.toFixed(2);
+  }
+  return value.trim();
+}
+console.log(format(3.14159), format("  ชา "));
+```
+
+ในบล็อก `if` ตัวตรวจรู้ว่าเป็น `number` หลังจากนั้นเหลือแต่ `string` เรียกว่า **narrowing**
+
+## literal: ค่าตายตัวเป็นชนิดได้
+```ts
+type Size = "S" | "M" | "L";
+function price(size: Size): number {
+  if (size === "S") return 45;
+  if (size === "M") return 55;
+  return 65;
+}
+console.log(price("S"), price("L"));
+```
+
+```ts error
+type Size = "S" | "M" | "L";
+const size: Size = "medium";
+```
+
+ดีกว่า `string` มาก เพราะสะกดผิดจะถูกเตือน และโปรแกรมแก้โค้ดเสนอตัวเลือกให้
+
+## let กับ const เดาต่างกัน
+```ts error
+type Size = "S" | "M" | "L";
+const order = { size: "M" };
+const s: Size = order.size;
+```
+
+`order.size` แก้ทีหลังได้ จึงถูกเดาเป็น `string` กว้าง ๆ แก้โดยบอกชนิดให้ `order` หรือใส่ `as const`
+
+## null และ undefined
+```ts
+function firstWord(text: string | null): string {
+  if (text === null) return "(ว่าง)";
+  return text.split(" ")[0];
+}
+console.log(firstWord("ชา เขียว"), firstWord(null));
+```
+
+ระวังการเช็กด้วยค่าเฉย ๆ กับตัวเลขและข้อความ เพราะ `0` และ `""` ก็เป็นเท็จ
+
+```ts
+function describe(stock: number | undefined): string {
+  if (stock === undefined) return "ไม่ทราบ";
+  return `เหลือ ${stock}`;
+}
+console.log(describe(0), describe(undefined));
+```
+
+## วิธีทำให้แคบลง
+- `typeof x === "string"` สำหรับชนิดพื้นฐาน
+- `x === null` หรือ `x !== undefined`
+- `Array.isArray(x)` สำหรับรายการ
+- `x instanceof Date` สำหรับ class
+- `"email" in x` สำหรับ object ที่มีข้อมูลต่างกัน
+
+```ts
+type Email = { email: string };
+type Phone = { phone: string };
+function contact(c: Email | Phone): string {
+  return "email" in c ? `ส่งเมล ${c.email}` : `โทร ${c.phone}`;
+}
+console.log(contact({ phone: "081-000-0000" }));
+```
+
+## อย่ารีบใช้ ! และ as
+- `x!` บอกว่า "ไม่ว่างแน่ ๆ"
+- `x as T` บอกว่า "เชื่อฉัน เป็น T"
+
+ทั้งคู่แค่ปิดปากตัวตรวจ ถ้าเราผิดจะพังตอนรัน
+
+```ts error
+const names: string[] = [];
+const first = names.find((n) => n === "มะลิ")!;
+console.log(first.length);
+```
+
+## สรุป
+- `A | B` เป็นอย่างใดอย่างหนึ่ง ต้องเช็กก่อนใช้
+- literal union เช่น `"S" | "M"` ดีกว่า `string`
+- เลี่ยง `!` และ `as` ใช้การเช็กจริงแทน
+=== ควิซ
+? `x: string | number` ใช้คำสั่งใดได้ทันทีโดยไม่เช็ก
++ `x.toString()`
+- `x.length`
+- `x.toFixed(2)`
+- `x * 2`
+! มีทั้งใน string และ number
+? หลัง `if (typeof x === "string") return;` ตัวแปร `x: string | number` เหลือชนิดอะไร
++ `number`
+- `string`
+- `string | number`
+- `never`
+! กรณีข้อความออกไปแล้ว
+? ทำไม `"S" | "M" | "L"` ดีกว่า `string`
++ ใส่ค่าอื่นหรือสะกดผิดจะถูกเตือน
+- ใช้หน่วยความจำน้อยกว่า
+- รันเร็วกว่า
+- เขียนสั้นกว่า
+! และโปรแกรมแก้โค้ดยังเสนอตัวเลือกให้ด้วย
+? `stock: number | undefined` เช็กด้วย `if (stock)` มีปัญหาอะไร
++ `0` จะถูกมองเหมือนไม่มีค่า
+- ผิดไวยากรณ์
+- ตัวตรวจไม่ยอม
+- ไม่มีปัญหา
+! ใช้ `stock !== undefined` จะตรงความหมายกว่า
+? `user!.name` หมายถึงอะไร
++ บอกตัวตรวจว่า `user` ไม่ว่าง โดยไม่ได้เช็กจริง
+- ถ้า `user` ว่างให้ได้ `undefined`
+- กลับค่าของ `user`
+- บังคับสร้าง `user`
+! ถ้าจริง ๆ แล้วว่าง โปรแกรมจะพังตอนรัน
+=== โจทย์: จัดรูปแบบราคา
+เขียน `formatPrice(p)` รับ `number | string | null`
+
+- ตัวเลข คืนทศนิยม 2 ตำแหน่งตามด้วย ` บาท` เช่น `65.00 บาท`
+- ข้อความ คืนตามเดิม
+- `null` คืน `สอบถามราคา`
+--- start
+function formatPrice(p: number | string | null): string {
+  return p.toFixed(2) + " บาท";
+}
+--- hint
+เช็ก `null` ก่อน แล้ว `typeof p === "number"`
+--- solution
+function formatPrice(p: number | string | null): string {
+  if (p === null) return "สอบถามราคา";
+  if (typeof p === "number") return `${p.toFixed(2)} บาท`;
+  return p;
+}
+console.log(formatPrice(65));
+--- types
+formatPrice(1); formatPrice("ฟรี"); formatPrice(null);
+// @ts-expect-error
+formatPrice(true);
+--- check
+await run();
+await eq("formatPrice(65)", "65.00 บาท");
+await eq("formatPrice(0)", "0.00 บาท");
+await eq('formatPrice("ฟรี")', "ฟรี");
+await eq("formatPrice(null)", "สอบถามราคา");
+need(!/\bas\b|\bany\b|p!/.test(code), "ห้ามใช้ as, any หรือ !");
+=== โจทย์: ทิศทาง
+สร้าง `type Direction` เป็นได้แค่ `"up"`, `"down"`, `"left"`, `"right"` แล้วเขียน `move(x, y, d)` คืน tuple `[number, number]` ตำแหน่งใหม่ (`up` ลด y ลง 1, `down` เพิ่ม y, `left` ลด x, `right` เพิ่ม x)
+--- start
+type Direction = string;
+
+function move(x: number, y: number, d: Direction) {
+  return [x, y];
+}
+--- hint
+บอกชนิดที่คืนเป็น `[number, number]` แล้วใช้ `if` หรือ `switch`
+--- solution
+type Direction = "up" | "down" | "left" | "right";
+
+function move(x: number, y: number, d: Direction): [number, number] {
+  switch (d) {
+    case "up": return [x, y - 1];
+    case "down": return [x, y + 1];
+    case "left": return [x - 1, y];
+    case "right": return [x + 1, y];
+  }
+}
+console.log(move(5, 5, "up"));
+--- types
+const _m: [number, number] = move(0, 0, "left");
+// @ts-expect-error
+move(0, 0, "north");
+--- check
+await run();
+await eq('move(5, 5, "up")', [5, 4]);
+await eq('move(5, 5, "down")', [5, 6]);
+await eq('move(5, 5, "left")', [4, 5]);
+await eq('move(5, 5, "right")', [6, 5]);
+=== โจทย์: หนึ่งหรือหลายตัว
+เขียน `toList(value)` รับ `string | string[]` คืน `string[]` เสมอ ถ้าเป็นข้อความเดียวให้ห่อเป็นรายการ
+--- start
+function toList(value) {
+  return value;
+}
+--- hint
+`Array.isArray(value) ? value : [value]`
+--- solution
+function toList(value: string | string[]): string[] {
+  return Array.isArray(value) ? value : [value];
+}
+console.log(toList("ชา"), toList(["ชา", "นม"]));
+--- types
+const _l: string[] = toList("ก");
+toList(["ก"]);
+// @ts-expect-error
+toList(5);
+--- check
+await run();
+await eq('toList("ชา")', ["ชา"]);
+await eq('toList(["ชา", "นม"])', ["ชา", "นม"]);
+await eq("toList([])", []);

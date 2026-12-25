@@ -1,0 +1,1026 @@
+=== บท: เริ่มใช้ CSS
+CSS คือภาษาบอกหน้าตา: สี ขนาด ระยะห่าง และการจัดวาง เนื้อหาอยู่ใน HTML หน้าตาอยู่ใน CSS แยกกันชัดเจนแล้วแก้ง่าย
+
+## รูปแบบของกฎ CSS
+```html
+<style>
+  h1 {
+    color: teal;
+    font-size: 40px;
+  }
+</style>
+<h1>สวัสดี CSS</h1>
+<p>ย่อหน้านี้ไม่โดนกฎข้างบน</p>
+```
+
+- `h1` คือ **selector** บอกว่าจะแต่งอะไร
+- ใน `{ }` คือรายการ `คุณสมบัติ: ค่า;` ปิดด้วย `;` ทุกบรรทัด
+
+## ใส่ CSS ได้ 3 ที่
+- **ไฟล์แยก** `<link rel="stylesheet" href="style.css">` ใน `<head>` งานจริงใช้แบบนี้ เพราะหลายหน้าใช้ร่วมกันได้
+- **แท็ก `<style>`** เหมาะกับหน้าเดียวหรือการทดลอง หน้าฝึกนี้ใช้แบบนี้
+- **ในแท็ก** `style="color: red"` ใช้เท่าที่จำเป็น เพราะแก้ยากและทับกฎอื่น
+
+## เลือกด้วย class
+ถ้าใช้ชื่อแท็ก จะโดนทุกอันในหน้า อยากเลือกเฉพาะบางอันให้ใส่ `class` แล้วเรียกด้วยจุดนำหน้า
+
+```html
+<style>
+  .sale { color: crimson; font-weight: bold; }
+  .big { font-size: 28px; }
+</style>
+<p>ราคาปกติ 200</p>
+<p class="sale">ลดเหลือ 150</p>
+<p class="sale big">วันนี้วันสุดท้าย</p>
+```
+
+- class เดียวใช้กับหลาย element ได้ และ element เดียวมีหลาย class ได้ คั่นด้วยช่องว่าง
+- เลือกด้วย id ใช้ `#ชื่อ` แต่แนะนำให้ใช้ class เป็นหลัก เพราะ id ใช้ซ้ำไม่ได้และทับยาก
+
+## สี
+```html
+<style>
+  .a { background: tomato; }
+  .b { background: #1e90ff; }
+  .c { background: rgb(60 179 113); }
+  .d { background: rgb(0 0 0 / 20%); }
+  .e { background: hsl(280 60% 70%); }
+</style>
+<p class="a">ชื่อสี</p>
+<p class="b">รหัส hex</p>
+<p class="c">แดง เขียว น้ำเงิน 0 ถึง 255</p>
+<p class="d">ดำโปร่งใส 20%</p>
+<p class="e">เฉดสี ความสด ความสว่าง</p>
+```
+
+- `color` คือสีตัวอักษร `background` คือสีพื้น
+- hex `#rrggbb` แต่ละคู่คือความเข้มของแดง เขียว น้ำเงิน ตั้งแต่ `00` ถึง `ff`
+
+> สีตัวอักษรต้องตัดกับพื้นพอ (อัตราส่วนอย่างน้อย 4.5 ต่อ 1) เทาอ่อนบนขาวอ่านไม่ออกสำหรับหลายคน
+
+## ตัวอักษร
+```html
+<style>
+  body { font-family: "Noto Sans Thai", "Leelawadee UI", sans-serif; line-height: 1.7; }
+  .note { font-size: 14px; font-style: italic; text-align: center; }
+  .link { text-decoration: none; }
+</style>
+<p>ภาษาไทยมีสระบนล่าง ควรให้ line-height อย่างน้อย 1.6 บรรทัดจะได้ไม่ชนกัน</p>
+<p class="note">หมายเหตุตรงกลาง <a class="link" href="/">ลิงก์ไม่มีเส้นใต้</a></p>
+```
+
+`font-family` เขียนหลายชื่อเรียงกัน เครื่องไหนไม่มีตัวแรกจะลองตัวถัดไป ตัวท้ายสุดเป็นชื่อกลาง เช่น `sans-serif`
+
+## หน่วย px, rem, em และ %
+- `px` ขนาดคงที่
+- `rem` เทียบกับขนาดตัวอักษรหลักของหน้า (ปกติ `1rem` = 16px) ผู้ใช้ที่ตั้งตัวอักษรใหญ่จะได้ขนาดใหญ่ตาม จึงเหมาะกับตัวอักษร
+- `em` เทียบกับขนาดตัวอักษรของ element นั้น
+- `%` เทียบกับกล่องแม่
+
+```html
+<style>
+  .one { font-size: 1.5rem; }
+  .two { font-size: 2rem; }
+</style>
+<p class="one">1.5rem = 24px</p>
+<p class="two">2rem = 32px</p>
+```
+
+## การสืบทอด
+คุณสมบัติเกี่ยวกับตัวอักษร เช่น `color`, `font-family`, `line-height` ส่งต่อให้ลูกเอง จึงตั้งที่ `body` ครั้งเดียว ส่วนระยะห่างและขอบไม่ส่งต่อ
+
+```html
+<style>
+  body { color: navy; }
+  strong { color: orangered; }
+</style>
+<p>ย่อหน้าได้สีจาก body <strong>แต่ตัวหนามีสีของตัวเอง</strong></p>
+```
+
+## คอมเมนต์
+```html
+<style>
+  /* สีหลักของร้าน */
+  h2 { color: seagreen; }
+</style>
+<h2>เมนูแนะนำ</h2>
+```
+
+## สรุป
+- `selector { คุณสมบัติ: ค่า; }`
+- ใช้ `.class` เป็นหลัก
+- ตั้งฟอนต์ สี และ line-height ที่ `body` ลูกจะได้ไปด้วย
+=== ควิซ
+? เลือก element ที่มี `class="card"` เขียน selector อย่างไร
++ `.card`
+- `#card`
+- `card`
+- `class.card`
+! จุดคือ class เครื่องหมาย `#` คือ id และชื่อเปล่าคือชื่อแท็ก
+? `color` เปลี่ยนอะไร
++ สีตัวอักษร
+- สีพื้นหลัง
+- สีขอบเท่านั้น
+- สีของรูป
+! สีพื้นใช้ `background`
+? `<p class="big red">` หมายความว่าอะไร
++ มีสอง class คือ `big` และ `red`
+- มี class เดียวชื่อ `big red`
+- เขียนผิด
+- `red` คือค่าของ `big`
+! คั่นหลาย class ด้วยช่องว่าง
+? `2rem` มีขนาดเท่าไรถ้าขนาดตัวอักษรหลักของหน้าคือ 16px
++ 32px
+- 2px
+- 16px
+- 18px
+! rem คูณกับขนาดตัวอักษรของ element ราก (`html`)
+? คุณสมบัติใดสืบทอดไปถึงลูก
++ `font-family`
+- `border`
+- `background`
+- `padding`
+! คุณสมบัติเกี่ยวกับตัวอักษรส่งต่อ ส่วนกล่องและระยะห่างไม่ส่งต่อ
+? งานจริงที่มีหลายหน้า ควรเก็บ CSS ไว้ที่ไหน
++ ไฟล์ `.css` แยก แล้วใช้ `<link>`
+- ใส่ `style="..."` ทุกแท็ก
+- คัดลอก `<style>` ไปทุกหน้า
+- ใน `<title>`
+! แก้ที่เดียวเปลี่ยนทุกหน้า และเบราว์เซอร์จำไฟล์ไว้ไม่ต้องโหลดซ้ำ
+=== โจทย์: แต่งหัวข้อและย่อหน้า
+เขียน CSS ใน `<style>` ให้
+
+- `h1` สี `teal` ขนาด `36px`
+- `p` มี `line-height` เป็น `1.8`
+--- start
+<style>
+
+</style>
+<h1>บันทึกการเดินทาง</h1>
+<p>เช้านี้หมอกลงหนามาก</p>
+--- hint
+เขียนกฎ 2 กฎ: `h1 { color: ...; font-size: ...; }` และ `p { line-height: ...; }`
+--- solution
+<style>
+  h1 { color: teal; font-size: 36px; }
+  p { line-height: 1.8; }
+</style>
+<h1>บันทึกการเดินทาง</h1>
+<p>เช้านี้หมอกลงหนามาก</p>
+--- check
+need(css("h1", "color") === color("teal"), "h1 ต้องสี teal ตอนนี้เป็น " + css("h1", "color"));
+need(css("h1", "font-size") === "36px", "h1 ต้องขนาด 36px ตอนนี้เป็น " + css("h1", "font-size"));
+const ratio = parseFloat(css("p", "line-height")) / parseFloat(css("p", "font-size"));
+need(Math.abs(ratio - 1.8) < 0.01, "line-height ของ p ต้องเป็น 1.8 ตอนนี้เป็น " + css("p", "line-height"));
+need(!/style=/.test(code), "เขียนในแท็ก <style> ไม่ใช่ในแท็ก h1 หรือ p");
+=== โจทย์: เน้นเฉพาะบางรายการ
+ใช้ class ชื่อ `hot` ทำให้ `ส้มตำ` และ `ต้มยำ` เป็นสี `crimson` ตัวหนา โดย `ข้าวผัด` ต้องเหมือนเดิม
+--- start
+<style>
+
+</style>
+<ul>
+  <li>ส้มตำ</li>
+  <li>ข้าวผัด</li>
+  <li>ต้มยำ</li>
+</ul>
+--- hint
+ใส่ `class="hot"` ที่ `li` สองอัน แล้วเขียนกฎ `.hot { ... }` ใช้ `font-weight: bold`
+--- solution
+<style>
+  .hot { color: crimson; font-weight: bold; }
+</style>
+<ul>
+  <li class="hot">ส้มตำ</li>
+  <li>ข้าวผัด</li>
+  <li class="hot">ต้มยำ</li>
+</ul>
+--- check
+const li = all("li");
+need(li.length === 3, "ต้องมี 3 รายการเหมือนเดิม");
+need(all(".hot").map(e => text(e)).join() === "ส้มตำ,ต้มยำ", "class hot ต้องอยู่ที่ ส้มตำ และ ต้มยำ");
+need(css(".hot", "color") === color("crimson"), ".hot ต้องสี crimson");
+need(Number(css(".hot", "font-weight")) >= 700, ".hot ต้องเป็นตัวหนา");
+need(css(li[1], "color") !== color("crimson") && Number(css(li[1], "font-weight")) < 700, "ข้าวผัดต้องไม่เปลี่ยน");
+=== โจทย์: ตั้งค่าที่ body ครั้งเดียว
+ทำให้ข้อความทุกอย่างในหน้าเป็นสี `#333333` พื้นหลังหน้าเป็น `#fff8e7` และใช้ฟอนต์ตัวแรกคือ `Tahoma` ตัวสุดท้ายคือ `sans-serif` โดยเขียน **กฎเดียว**
+--- start
+<style>
+
+</style>
+<h2>ร้านขนมปัง</h2>
+<p>อบใหม่ทุกเช้า</p>
+--- hint
+เขียนที่ `body` แล้ว `h2` กับ `p` จะได้สีและฟอนต์ไปเอง
+--- solution
+<style>
+  body { color: #333333; background: #fff8e7; font-family: Tahoma, sans-serif; }
+</style>
+<h2>ร้านขนมปัง</h2>
+<p>อบใหม่ทุกเช้า</p>
+--- check
+for (const e of ["h2", "p"]) need(css(e, "color") === color("#333333"), e + " ต้องสี #333333 ตอนนี้เป็น " + css(e, "color"));
+need(css("body", "background-color") === color("#fff8e7"), "พื้นหลังของ body ต้องเป็น #fff8e7");
+need(/^"?Tahoma"?.*sans-serif$/.test(css("p", "font-family")), "font-family ตอนนี้คือ " + css("p", "font-family"));
+need((code.match(/\{/g) || []).length === 1, "ข้อนี้ให้เขียนกฎเดียวที่ body");
+=== บท: กล่องและระยะห่าง
+ทุก element คือกล่องสี่เหลี่ยม เข้าใจกล่องแล้วจะเลิกงงว่าทำไมของไม่อยู่ตรงที่คิด
+
+## ชั้นของกล่อง
+จากในออกนอก: **เนื้อหา** → **padding** (ที่ว่างในกล่อง) → **border** (ขอบ) → **margin** (ที่ว่างนอกกล่อง)
+
+```html
+<style>
+  .box {
+    background: lightyellow;
+    padding: 20px;
+    border: 3px solid orange;
+    margin: 30px;
+  }
+</style>
+<div class="box">กล่องที่หนึ่ง</div>
+<div class="box">กล่องที่สอง</div>
+```
+
+สีพื้นกินพื้นที่ถึง padding แต่ไม่ถึง margin ลองเปลี่ยนตัวเลขทีละค่าแล้วสังเกต
+
+## กำหนดแต่ละด้าน
+```html
+<style>
+  .a { background: #dff0ea; padding: 10px 40px; }
+  .b { background: #fde2e2; padding: 5px 10px 25px 60px; }
+  .c { background: #e4e7fb; padding-left: 50px; border-bottom: 4px solid navy; }
+</style>
+<p class="a">2 ค่า: บนล่าง 10 ซ้ายขวา 40</p>
+<p class="b">4 ค่า: บน ขวา ล่าง ซ้าย (ตามเข็มนาฬิกา)</p>
+<p class="c">กำหนดเฉพาะด้าน</p>
+```
+
+## ความกว้างและ box-sizing
+ตามค่าเริ่มต้น `width` คือความกว้างของ **เนื้อหา** เท่านั้น padding กับ border บวกเพิ่มออกไป ทำให้กล่องล้น
+
+```html
+<style>
+  div { width: 200px; padding: 20px; border: 5px solid teal; margin-bottom: 10px; }
+  .fixed { box-sizing: border-box; }
+</style>
+<div>กว้างจริง 250px</div>
+<div class="fixed">กว้างจริง 200px</div>
+```
+
+เกือบทุกโปรเจกต์จึงเริ่มด้วยกฎนี้
+
+```
+* { box-sizing: border-box; }
+```
+
+`*` หมายถึงทุก element
+
+## จัดกล่องไว้กลางหน้า
+กำหนดความกว้างสูงสุด แล้วให้ margin ซ้ายขวาเป็น `auto`
+
+```html
+<style>
+  .page { max-width: 300px; margin: 0 auto; background: #eef; padding: 16px; }
+</style>
+<div class="page">อยู่กลางหน้า และหดได้เมื่อจอแคบ</div>
+```
+
+ใช้ `max-width` ดีกว่า `width` เพราะจอเล็กกว่านั้นกล่องจะย่อตาม ไม่ล้นจอ
+
+## margin ซ้อนกัน
+margin บนล่างของสอง block ที่ติดกันจะ **ไม่บวกกัน** แต่ใช้ค่าที่มากกว่า
+
+```html
+<style>
+  .x { margin-bottom: 30px; background: lightblue; }
+  .y { margin-top: 20px; background: lightpink; }
+</style>
+<div class="x">ล่าง 30</div>
+<div class="y">บน 20 แต่ห่างกันแค่ 30 ไม่ใช่ 50</div>
+```
+
+ในกล่องแบบ flex และ grid (บทหลัง) margin จะไม่ซ้อนกัน และมักใช้ `gap` แทน
+
+## มุมมนและเงา
+```html
+<style>
+  .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / 15%); margin: 20px; }
+  .avatar { width: 60px; height: 60px; background: coral; border-radius: 50%; }
+</style>
+<div class="card">
+  <div class="avatar"></div>
+  <p>การ์ดมุมมนมีเงา</p>
+</div>
+```
+
+- `border-radius: 50%` กับกล่องจัตุรัสได้วงกลม
+- `box-shadow` คือ เลื่อนขวา เลื่อนลง ความฟุ้ง และสี
+
+## display
+- `block` กินทั้งบรรทัด กำหนดกว้างสูงได้
+- `inline` ไหลในบรรทัด **กำหนด width/height ไม่ได้**
+- `inline-block` ไหลในบรรทัดและกำหนดขนาดได้
+- `none` หายไปจากหน้า ไม่กินที่
+
+```html
+<style>
+  .tag { display: inline-block; padding: 4px 12px; background: teal; color: white; border-radius: 99px; }
+  .hide { display: none; }
+</style>
+<span class="tag">ใหม่</span> <span class="tag">ลดราคา</span> <span class="hide">มองไม่เห็น</span>
+```
+
+## เนื้อหาล้นกล่อง
+```html
+<style>
+  .fix { width: 220px; height: 70px; overflow: auto; border: 1px solid gray; }
+</style>
+<div class="fix">ข้อความยาวเกินกล่องจะมีแถบเลื่อน เพราะตั้ง overflow เป็น auto ถ้าไม่ตั้งไว้ข้อความจะล้นออกไปทับของข้างล่าง</div>
+```
+
+ปกติไม่ควรกำหนด `height` ให้กล่องที่มีข้อความ ปล่อยให้สูงตามเนื้อหา หรือใช้ `min-height`
+
+## ดูกล่องของจริง
+ในเบราว์เซอร์ กด F12 แล้วเลือกเครื่องมือชี้ element (มุมซ้ายบน) ชี้ส่วนไหนของหน้าก็เห็น margin, border, padding เป็นสี เครื่องมือนี้คือเพื่อนสนิทของคนทำเว็บ
+
+## สรุป
+- เนื้อหา → padding → border → margin
+- ใส่ `* { box-sizing: border-box; }` ทุกโปรเจกต์
+- จัดกลาง: `max-width` กับ `margin: 0 auto`
+=== ควิซ
+? ที่ว่างระหว่างเนื้อหากับขอบของกล่องคืออะไร
++ `padding`
+- `margin`
+- `border`
+- `gap`
+! padding อยู่ในกล่อง margin อยู่นอกกล่อง
+? `padding: 10px 20px` หมายถึงอะไร
++ บนล่าง 10px ซ้ายขวา 20px
+- ซ้ายขวา 10px บนล่าง 20px
+- บน 10px ล่าง 20px
+- ทุกด้าน 30px
+! สองค่าคือ แนวตั้ง แล้วแนวนอน
+? กล่อง `width: 100px; padding: 10px; border: 2px solid` แบบค่าเริ่มต้น กว้างจริงเท่าไร
++ 124px
+- 100px
+- 112px
+- 120px
+! 100 + (10×2) + (2×2) = 124 ถ้าใช้ `border-box` จะเหลือ 100
+? ข้อใดจัดกล่องกว้างสุด 600px ไว้กลางหน้า
++ `max-width: 600px; margin: 0 auto;`
+- `width: 600px; text-align: center;`
+- `max-width: 600px; padding: auto;`
+- `margin: center;`
+! `auto` แบ่งที่ว่างซ้ายขวาเท่ากัน ส่วน `text-align` จัดเฉพาะข้อความข้างใน
+? กล่องบน `margin-bottom: 40px` กล่องล่าง `margin-top: 25px` ห่างกันเท่าไร
++ 40px
+- 65px
+- 25px
+- 15px
+! margin แนวตั้งซ้อนกัน ใช้ค่าที่มากกว่า
+? กำหนด `width` ให้ `<span>` แล้วไม่มีผล เพราะอะไร
++ `span` เป็น inline
+- `span` ใช้ CSS ไม่ได้
+- ต้องใช้ `!important`
+- ต้องใส่ `id`
+! inline กำหนดกว้างสูงไม่ได้ เปลี่ยนเป็น `inline-block` หรือ `block` ก่อน
+=== โจทย์: การ์ดสินค้า
+แต่ง `.card` ให้
+
+- ที่ว่างข้างในทุกด้าน `24px`
+- ขอบ `1px solid` สี `silver`
+- มุมมน `10px`
+- กว้างรวมทั้งหมดไม่เกิน `300px` (รวม padding และขอบแล้ว)
+--- start
+<style>
+  .card {
+
+  }
+</style>
+<div class="card">
+  <h3>กาแฟคั่ว</h3>
+  <p>250 บาท เมล็ดจากดอยช้าง คั่วกลาง หอมช็อกโกแลต</p>
+</div>
+--- hint
+ใช้ `max-width: 300px` คู่กับ `box-sizing: border-box`
+--- solution
+<style>
+  .card {
+    box-sizing: border-box;
+    max-width: 300px;
+    padding: 24px;
+    border: 1px solid silver;
+    border-radius: 10px;
+  }
+</style>
+<div class="card">
+  <h3>กาแฟคั่ว</h3>
+  <p>250 บาท เมล็ดจากดอยช้าง คั่วกลาง หอมช็อกโกแลต</p>
+</div>
+--- check
+for (const side of ["top", "right", "bottom", "left"]) need(css(".card", "padding-" + side) === "24px", "padding ต้องเป็น 24px ทุกด้าน");
+need(css(".card", "border-top-width") === "1px" && css(".card", "border-top-style") === "solid" && css(".card", "border-top-color") === color("silver"), "ขอบต้องเป็น 1px solid silver");
+need(css(".card", "border-top-left-radius") === "10px", "มุมต้องมน 10px");
+need(Math.round(box(".card").width) === 300, "ความกว้างรวมต้องเป็น 300px แต่ตอนนี้คือ " + Math.round(box(".card").width) + "px");
+=== โจทย์: จัดหน้าไว้ตรงกลาง
+แต่ง `main` ให้กว้างไม่เกิน `500px` อยู่กลางหน้า และมีที่ว่างข้างใน `16px` เมื่อจอแคบกว่า 500px ต้องย่อตามจอ ไม่ล้น
+--- start
+<style>
+  body { margin: 0; }
+  main {
+    background: #eef6f2;
+  }
+</style>
+<main>
+  <h1>เรื่องสั้น</h1>
+  <p>กาลครั้งหนึ่งไม่นานมานี้</p>
+</main>
+--- hint
+`max-width`, `margin: 0 auto`, `padding` และอย่าลืม `box-sizing`
+--- solution
+<style>
+  body { margin: 0; }
+  main {
+    background: #eef6f2;
+    box-sizing: border-box;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+</style>
+<main>
+  <h1>เรื่องสั้น</h1>
+  <p>กาลครั้งหนึ่งไม่นานมานี้</p>
+</main>
+--- check
+const wide = box("main");
+need(wide.width <= 533 && wide.width >= 499, "ตอนจอกว้าง 800 main กว้าง " + Math.round(wide.width) + "px ควรไม่เกิน 500px");
+need(Math.abs(wide.left - (innerWidth - wide.right)) < 2, "main ยังไม่อยู่กลางหน้า");
+need(css("main", "padding-left") === "16px", "ที่ว่างข้างในต้องเป็น 16px");
+await width(320);
+need(document.documentElement.scrollWidth <= 320, "ตอนจอ 320px หน้าล้นออกด้านข้าง ใช้ max-width แทน width");
+=== โจทย์: ป้ายกลมข้างข้อความ
+แต่ง `.badge` ให้เป็นวงกลมขนาด `32px` คูณ `32px` อยู่ **ในบรรทัดเดียวกับข้อความ** พื้น `crimson` ตัวอักษร `white` อยู่กลางวงแนวนอน
+--- start
+<style>
+  .badge { background: crimson; }
+</style>
+<p>ข้อความใหม่ <span class="badge">5</span></p>
+--- hint
+`span` เป็น inline ต้องเปลี่ยนเป็น `inline-block` ก่อนจึงกำหนดขนาดได้ วงกลมใช้ `border-radius: 50%`
+--- solution
+<style>
+  .badge {
+    background: crimson;
+    color: white;
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    border-radius: 50%;
+  }
+</style>
+<p>ข้อความใหม่ <span class="badge">5</span></p>
+--- check
+const b = box(".badge");
+need(Math.round(b.width) === 32 && Math.round(b.height) === 32, `ขนาดตอนนี้ ${Math.round(b.width)}x${Math.round(b.height)} ต้องเป็น 32x32`);
+need(/^inline-(block|flex|grid)$/.test(css(".badge", "display")), "ต้องอยู่ในบรรทัดเดียวกับข้อความ ใช้ display: inline-block");
+need(css(".badge", "border-top-left-radius") === "50%" || parseFloat(css(".badge", "border-top-left-radius")) >= 16, "ต้องเป็นวงกลม ใช้ border-radius: 50%");
+need(css(".badge", "color") === color("white") && css(".badge", "background-color") === color("crimson"), "พื้น crimson ตัวอักษร white");
+need(css(".badge", "text-align") === "center" || css(".badge", "justify-content") === "center" || css(".badge", "place-content").includes("center") || css(".badge", "place-items").includes("center"), "ตัวเลขต้องอยู่กลางวงแนวนอน");
+=== บท: selector ลำดับความสำคัญ และตัวแปร
+เมื่อ CSS เยอะขึ้น คำถามที่เจอบ่อยที่สุดคือ "ทำไมกฎนี้ไม่ทำงาน" บทนี้ตอบคำถามนั้น
+
+## เลือกตามตำแหน่ง
+```html
+<style>
+  nav a { color: teal; }
+  ul > li { font-weight: bold; }
+  h2 + p { color: gray; }
+  h1, h2 { font-family: Georgia, serif; }
+</style>
+<nav><a href="/">ใน nav</a></nav>
+<a href="/">นอก nav</a>
+<h2>หัวข้อ</h2>
+<p>ย่อหน้าที่ติดกับ h2</p>
+<p>ย่อหน้าถัดไป</p>
+<ul><li>รายการ</li></ul>
+```
+
+- `nav a` (เว้นวรรค) คือ `a` ทุกอันที่อยู่ใน `nav` ลึกแค่ไหนก็ได้
+- `ul > li` คือลูกโดยตรงเท่านั้น
+- `h2 + p` คือ `p` ที่ตามหลัง `h2` ทันที
+- `h1, h2` (จุลภาค) คือใช้กฎเดียวกับหลายตัว
+- `p.note` (ติดกัน) คือ `p` ที่มี class `note`
+
+## เลือกตามสถานะ
+**pseudo-class** ขึ้นต้นด้วย `:`
+
+```html
+<style>
+  button { background: teal; color: white; border: 0; padding: 10px 20px; }
+  button:hover { background: darkslategray; }
+  button:focus-visible { outline: 3px solid orange; }
+  button:disabled { background: silver; }
+  li:nth-child(even) { background: #eef; }
+  li:first-child { font-weight: bold; }
+  li:not(:last-child) { border-bottom: 1px solid silver; }
+</style>
+<button>ชี้หรือกด Tab ดู</button> <button disabled>กดไม่ได้</button>
+<ul><li>หนึ่ง</li><li>สอง</li><li>สาม</li><li>สี่</li></ul>
+```
+
+> อย่าลบเส้นรอบปุ่มตอน focus ทิ้งโดยไม่มีอะไรแทน คนที่ใช้คีย์บอร์ดจะไม่รู้ว่าตัวเองอยู่ตรงไหน
+
+## สร้างส่วนตกแต่งด้วย ::before และ ::after
+**pseudo-element** ขึ้นต้นด้วย `::` ต้องมี `content` เสมอ
+
+```html
+<style>
+  .required::after { content: " *"; color: crimson; }
+</style>
+<label class="required">ชื่อ</label>
+```
+
+ใช้กับของตกแต่งเท่านั้น เพราะเนื้อหาจริงควรอยู่ใน HTML
+
+## กฎชนกัน ใครชนะ
+ดูตามลำดับนี้
+
+1. **ความเจาะจง** id ชนะ class และ class ชนะชื่อแท็ก
+2. ถ้าเจาะจงเท่ากัน **กฎที่เขียนทีหลังชนะ**
+
+```html
+<style>
+  .price { color: green; }
+  p { color: red; }
+</style>
+<p class="price">เขียว เพราะ class เจาะจงกว่าชื่อแท็ก แม้เขียนก่อน</p>
+```
+
+นับความเจาะจงเป็นเลขสามหลัก (id, class, แท็ก) เทียบจากซ้ายไปขวา
+
+| selector | คะแนน |
+| --- | --- |
+| `p` | 0,0,1 |
+| `.price` | 0,1,0 |
+| `p.price` | 0,1,1 |
+| `nav .menu a` | 0,1,2 |
+| `a:hover` | 0,1,1 |
+| `#top` | 1,0,0 |
+
+- `style="..."` ในแท็กชนะทุก selector
+- `!important` ชนะทั้งหมด แต่ทำให้แก้ต่อยากมาก เลี่ยงไว้
+
+วิธีที่อยู่กันได้ยาว: ใช้ class ตัวเดียวต่อกฎให้มากที่สุด ทุกกฎจะเจาะจงเท่ากันและคาดเดาได้
+
+## ตัวแปรใน CSS
+เก็บค่าที่ใช้ซ้ำไว้ที่เดียว ชื่อขึ้นต้นด้วย `--` และเรียกด้วย `var()`
+
+```html
+<style>
+  :root {
+    --main: #0a6b4b;
+    --gap: 16px;
+  }
+  h2 { color: var(--main); }
+  .button { background: var(--main); color: white; padding: var(--gap); display: inline-block; }
+</style>
+<h2>เปลี่ยนสีทั้งร้านจากบรรทัดเดียว</h2>
+<span class="button">สั่งซื้อ</span>
+```
+
+`:root` คือ element บนสุดของหน้า ตัวแปรจึงใช้ได้ทุกที่ ตั้งค่าใหม่ในกล่องย่อยก็ได้ มีผลเฉพาะในกล่องนั้น
+
+```html
+<style>
+  :root { --main: teal; }
+  .promo { --main: crimson; }
+  p { color: var(--main); }
+</style>
+<p>ปกติ</p>
+<div class="promo"><p>ในกล่องโปรโมชัน</p></div>
+```
+
+## โหมดมืด
+```
+:root { --bg: white; --ink: #222; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111; --ink: #eee; }
+}
+body { background: var(--bg); color: var(--ink); }
+```
+
+มีตัวแปรแล้วโหมดมืดคือการเปลี่ยนค่าชุดเดียว ไม่ต้องเขียนใหม่ทั้งหน้า
+
+## เขียนกฎซ้อนกัน
+CSS ปัจจุบันซ้อนกฎได้ `&` หมายถึง selector ข้างนอก
+
+```html
+<style>
+  .menu {
+    padding: 8px;
+    & a { color: teal; }
+    & a:hover { color: orangered; }
+  }
+</style>
+<div class="menu"><a href="/">หน้าแรก</a></div>
+```
+
+## สรุป
+- เว้นวรรค = อยู่ข้างใน, `>` = ลูกโดยตรง, จุลภาค = หลายตัว
+- ความเจาะจง: id > class > แท็ก เท่ากันตัวหลังชนะ
+- `--ชื่อ` กับ `var(--ชื่อ)` เก็บค่าที่ใช้ซ้ำ
+=== ควิซ
+? `.menu a` เลือกอะไร
++ `a` ทุกอันที่อยู่ข้างใน element ที่มี class `menu`
+- `a` ที่มี class `menu`
+- element `menu` และ `a`
+- เฉพาะ `a` ที่เป็นลูกโดยตรง
+! เว้นวรรคแปลว่าอยู่ข้างใน ถ้าเป็นลูกโดยตรงใช้ `>` และ `a` ที่มี class คือ `a.menu`
+? `<p class="x">` เจอกฎ `p { color: red; }` เขียนหลัง `.x { color: blue; }` จะเป็นสีอะไร
++ น้ำเงิน
+- แดง
+- ม่วง
+- ดำ
+! class เจาะจงกว่าชื่อแท็ก ลำดับจึงไม่มีผล
+? กฎสองข้อเจาะจงเท่ากัน ข้อใดมีผล
++ ข้อที่เขียนทีหลัง
+- ข้อที่เขียนก่อน
+- ไม่มีผลทั้งคู่
+- สุ่ม
+! เมื่อความเจาะจงเท่ากัน ตัวหลังทับตัวก่อน
+? เรียกใช้ตัวแปร `--main` อย่างไร
++ `color: var(--main);`
+- `color: --main;`
+- `color: $main;`
+- `color: main;`
+! ต้องครอบด้วย `var()`
+? แถวคู่ในตารางเลือกด้วยอะไร
++ `tr:nth-child(even)`
+- `tr:hover`
+- `tr::even`
+- `tr + tr`
+! `even` คือแถวที่ 2, 4, 6 และ `odd` คือแถวคี่
+? ทำไมควรเลี่ยง `!important`
++ ชนะทุกกฎ ทำให้แก้ทับทีหลังยาก
+- ทำให้เว็บช้า
+- ใช้ไม่ได้บนมือถือ
+- เลิกใช้แล้ว
+! พอมีตัวหนึ่งก็มักต้องใช้อีกตัวมาสู้กัน
+=== โจทย์: เลือกให้ตรงจุด
+เขียน CSS โดย **ห้ามแก้ HTML**
+
+- ลิงก์ใน `nav` สี `green`
+- ลิงก์ใน `footer` สี `gray`
+- เฉพาะย่อหน้าที่ตามหลัง `h2` ทันที เป็นตัวหนา
+--- start
+<style>
+
+</style>
+<nav><a href="/">หน้าแรก</a></nav>
+<h2>ข่าววันนี้</h2>
+<p>ย่อหน้าแรก</p>
+<p>ย่อหน้าที่สอง</p>
+<footer><p>ติดต่อ <a href="/c">ทีมงาน</a></p></footer>
+--- hint
+`nav a`, `footer a` และ `h2 + p`
+--- solution
+<style>
+  nav a { color: green; }
+  footer a { color: gray; }
+  h2 + p { font-weight: bold; }
+</style>
+<nav><a href="/">หน้าแรก</a></nav>
+<h2>ข่าววันนี้</h2>
+<p>ย่อหน้าแรก</p>
+<p>ย่อหน้าที่สอง</p>
+<footer><p>ติดต่อ <a href="/c">ทีมงาน</a></p></footer>
+--- check
+need(!/class=|id=|style="/.test(code), "ข้อนี้ห้ามเพิ่ม class, id หรือ style ใน HTML");
+need(css("nav a", "color") === color("green"), "ลิงก์ใน nav ต้องสี green");
+need(css("footer a", "color") === color("gray"), "ลิงก์ใน footer ต้องสี gray");
+const bold = all("p").map(p => Number(css(p, "font-weight")) >= 700);
+need(bold[0], "ย่อหน้าแรกหลัง h2 ต้องเป็นตัวหนา");
+need(!bold[1] && !bold[2], "ย่อหน้าอื่นต้องไม่หนา");
+=== โจทย์: ตารางสลับสีด้วยตัวแปร
+- สร้างตัวแปร `--stripe` ที่ `:root` ค่า `#e8f3ee`
+- ให้แถวคู่ใน `tbody` มีพื้นหลังจากตัวแปรนี้ แถวคี่ไม่ต้องเปลี่ยน
+--- start
+<style>
+
+</style>
+<table>
+  <thead><tr><th>ชื่อ</th></tr></thead>
+  <tbody>
+    <tr><td>มะลิ</td></tr>
+    <tr><td>ต้น</td></tr>
+    <tr><td>ฟ้า</td></tr>
+    <tr><td>เก่ง</td></tr>
+  </tbody>
+</table>
+--- hint
+`tbody tr:nth-child(even) { background: var(--stripe); }`
+--- solution
+<style>
+  :root { --stripe: #e8f3ee; }
+  tbody tr:nth-child(even) { background: var(--stripe); }
+</style>
+<table>
+  <thead><tr><th>ชื่อ</th></tr></thead>
+  <tbody>
+    <tr><td>มะลิ</td></tr>
+    <tr><td>ต้น</td></tr>
+    <tr><td>ฟ้า</td></tr>
+    <tr><td>เก่ง</td></tr>
+  </tbody>
+</table>
+--- check
+need(css(document.documentElement, "--stripe").trim().toLowerCase() === "#e8f3ee", "ยังไม่มีตัวแปร --stripe ที่ :root");
+const bg = () => all("tbody tr").map(r => css(r, "background-color"));
+const want = color("#e8f3ee");
+need(bg()[1] === want && bg()[3] === want, "แถวที่ 2 และ 4 ต้องมีพื้นหลัง #e8f3ee");
+need(bg()[0] !== want && bg()[2] !== want, "แถวคี่ต้องไม่เปลี่ยน");
+document.documentElement.style.setProperty("--stripe", "rgb(1, 2, 3)");
+need(bg()[1] === "rgb(1, 2, 3)", "พื้นหลังต้องใช้ var(--stripe)");
+=== โจทย์: กฎที่ไม่ทำงาน
+ปุ่ม `.danger` ควรพื้นแดง (`crimson`) แต่ยังเป็นสีเขียว แก้ **เฉพาะ CSS** โดยห้ามใช้ `!important` และปุ่มธรรมดาต้องยังเป็น `seagreen`
+--- start
+<style>
+  .danger { background: crimson; }
+  form button { background: seagreen; }
+  button.main { background: seagreen; }
+</style>
+<form>
+  <button class="main">บันทึก</button>
+  <button class="main danger">ลบ</button>
+</form>
+--- hint
+`button.main` ได้ 0,1,1 แต่ `.danger` ได้แค่ 0,1,0 ลดความเจาะจงของตัวอื่นให้เป็น class เดียว หรือเขียน `button.danger` ไว้ท้ายสุด
+--- solution
+<style>
+  .main { background: seagreen; }
+  .danger { background: crimson; }
+</style>
+<form>
+  <button class="main">บันทึก</button>
+  <button class="main danger">ลบ</button>
+</form>
+--- check
+need(!/!important/.test(code), "ห้ามใช้ !important");
+need(!/style="/.test(code), "แก้ใน <style> เท่านั้น");
+const [saveButton, del] = all("form button");
+need(del && saveButton.className === "main" && del.className === "main danger", "ห้ามแก้ HTML");
+need(css(del, "background-color") === color("crimson"), "ปุ่มลบยังไม่เป็น crimson");
+need(css(saveButton, "background-color") === color("seagreen"), "ปุ่มบันทึกต้องเป็น seagreen");
+=== บท: จัดแถวด้วย flexbox
+flexbox จัดของเรียงกันในทิศเดียว (แถวหรือคอลัมน์) เมนูนำทาง แถวปุ่ม และการ์ดเกือบทั้งหมดใช้มัน
+
+## เริ่มจาก display: flex
+ใส่ที่ **กล่องแม่** ลูกโดยตรงทุกตัวจะเรียงเป็นแถวทันที
+
+```html
+<style>
+  .row { display: flex; gap: 12px; background: #eee; padding: 12px; }
+  .row div { background: teal; color: white; padding: 16px; }
+</style>
+<div class="row">
+  <div>หนึ่ง</div>
+  <div>สอง</div>
+  <div>สาม</div>
+</div>
+```
+
+`gap` คือที่ว่างระหว่างลูก โดยไม่มีที่ว่างเกินหัวท้าย ใช้แทน margin ได้เลย
+
+## แกนหลักและแกนขวาง
+- `justify-content` จัดตาม **แกนหลัก** (ปกติคือแนวนอน)
+- `align-items` จัดตาม **แกนขวาง** (ปกติคือแนวตั้ง)
+
+```html
+<style>
+  .bar { display: flex; justify-content: space-between; align-items: center; background: #eee; height: 90px; padding: 0 12px; }
+  .bar div { background: coral; padding: 10px; }
+</style>
+<div class="bar">
+  <div>ซ้าย</div>
+  <div>กลาง</div>
+  <div>ขวา</div>
+</div>
+```
+
+ลองเปลี่ยน `justify-content` เป็นค่าเหล่านี้
+
+- `flex-start` ชิดต้น (ค่าเริ่มต้น)
+- `center` กลาง
+- `flex-end` ชิดท้าย
+- `space-between` กระจาย หัวท้ายชิดขอบ
+- `space-evenly` ช่องว่างเท่ากันทุกช่อง
+
+## จัดของไว้กลางกล่องจริง ๆ
+```html
+<style>
+  .middle { display: flex; justify-content: center; align-items: center; height: 150px; background: lavender; }
+</style>
+<div class="middle"><strong>อยู่กลางทั้งสองแกน</strong></div>
+```
+
+## เปลี่ยนทิศเป็นคอลัมน์
+`flex-direction: column` แกนหลักจะกลายเป็นแนวตั้ง `justify-content` จึงจัดแนวตั้งแทน
+
+```html
+<style>
+  .stack { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .stack a { background: #dff0ea; padding: 6px 14px; }
+</style>
+<nav class="stack"><a href="/">หน้าแรก</a><a href="/m">เมนู</a><a href="/c">ติดต่อเรา</a></nav>
+```
+
+ถ้าไม่ใส่ `align-items` ลูกจะยืดเต็มความกว้าง (`stretch`)
+
+## ให้ลูกยืดกินที่ว่าง
+`flex: 1` ที่ลูก แปลว่าแบ่งที่ว่างที่เหลือ
+
+```html
+<style>
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; min-width: 0; padding: 8px; }
+</style>
+<div class="search">
+  <input aria-label="ค้นหา" placeholder="ช่องนี้ยืดเต็มที่">
+  <button>ค้นหา</button>
+</div>
+```
+
+- `flex: 1` กับลูกทุกตัว ทุกตัวกว้างเท่ากัน
+- `flex: 2` ได้ส่วนแบ่งเป็นสองเท่าของ `flex: 1`
+
+```html
+<style>
+  .split { display: flex; gap: 8px; }
+  .split div { background: #fde2e2; padding: 12px; }
+  .a { flex: 1; }
+  .b { flex: 2; }
+</style>
+<div class="split"><div class="a">1 ส่วน</div><div class="b">2 ส่วน</div></div>
+```
+
+## ขึ้นแถวใหม่เมื่อไม่พอ
+ปกติลูกจะบีบให้อยู่แถวเดียว ใส่ `flex-wrap: wrap` เพื่อให้ขึ้นแถวใหม่
+
+```html
+<style>
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; max-width: 260px; }
+  .tags span { background: #e4e7fb; padding: 4px 12px; border-radius: 99px; }
+</style>
+<div class="tags"><span>กาแฟ</span><span>ชาเขียว</span><span>โกโก้</span><span>น้ำผลไม้</span><span>โซดา</span></div>
+```
+
+## ดันตัวเดียวไปอีกฝั่ง
+`margin-left: auto` กินที่ว่างทั้งหมดด้านซ้าย
+
+```html
+<style>
+  .top { display: flex; gap: 16px; background: #eee; padding: 10px; }
+  .login { margin-left: auto; }
+</style>
+<div class="top"><a href="/">หน้าแรก</a><a href="/m">เมนู</a><a class="login" href="/in">เข้าสู่ระบบ</a></div>
+```
+
+## จุดที่พลาดบ่อย
+- ใส่ `display: flex` ที่ลูก แทนที่จะเป็นแม่
+- flex มีผลเฉพาะ **ลูกโดยตรง** หลานไม่เกี่ยว
+- ลูกไม่ยอมหดเพราะข้อความยาว ให้ใส่ `min-width: 0` ที่ลูกตัวนั้น
+
+## สรุป
+- แม่: `display: flex`, `gap`, `justify-content` (แกนหลัก), `align-items` (แกนขวาง), `flex-wrap`
+- ลูก: `flex: 1` กินที่ว่าง, `margin-left: auto` ดันไปอีกฝั่ง
+=== ควิซ
+? ต้องใส่ `display: flex` ที่ไหน
++ กล่องแม่ของสิ่งที่จะเรียง
+- ลูกทุกตัว
+- `body` เท่านั้น
+- ลูกตัวแรก
+! flex จัดลูกโดยตรงของกล่องที่ใส่
+? แถวปกติ (`row`) อยากให้ลูกอยู่กลางแนวตั้ง ใช้อะไร
++ `align-items: center`
+- `justify-content: center`
+- `text-align: center`
+- `vertical-align: middle`
+! แนวตั้งคือแกนขวางของแถว
+? ใช้อะไรให้ลูกตัวแรกชิดซ้าย ตัวสุดท้ายชิดขวา ที่เหลือกระจาย
++ `justify-content: space-between`
+- `justify-content: center`
+- `align-items: stretch`
+- `gap: auto`
+! `space-between` แบ่งที่ว่างไว้ระหว่างลูกเท่านั้น
+? เมื่อ `flex-direction: column` แล้ว `justify-content` จัดแนวไหน
++ แนวตั้ง
+- แนวนอน
+- ทั้งสองแนว
+- ไม่มีผลเลย
+! `justify-content` จัดตามแกนหลัก ซึ่งกลายเป็นแนวตั้ง
+? ลูกสองตัว `flex: 1` และ `flex: 3` ในกล่องที่ว่าง 400px (ไม่มีเนื้อหาและ gap) กว้างเท่าไร
++ 100px และ 300px
+- 200px และ 200px
+- 1px และ 3px
+- 133px และ 267px
+! รวม 4 ส่วน ส่วนละ 100px
+? อยากให้การ์ดขึ้นแถวใหม่เมื่อจอแคบ เพิ่มอะไร
++ `flex-wrap: wrap`
+- `flex: 0`
+- `overflow: hidden`
+- `flex-direction: row`
+! ค่าเริ่มต้นคือ `nowrap` ซึ่งบีบทุกตัวไว้แถวเดียว
+=== โจทย์: แถบเมนู
+แต่ง `header` ให้โลโก้อยู่ชิดซ้าย เมนูอยู่ชิดขวา อยู่แถวเดียวกัน และกลางแนวตั้งตรงกัน ส่วนลิงก์ใน `nav` เรียงแถวห่างกัน `20px`
+--- start
+<style>
+  body { margin: 0; }
+  .logo { font-size: 32px; }
+</style>
+<header>
+  <div class="logo">มะลิคาเฟ่</div>
+  <nav><a href="/">หน้าแรก</a><a href="/menu">เมนู</a><a href="/map">แผนที่</a></nav>
+</header>
+--- hint
+`header` ใช้ `display: flex; justify-content: space-between; align-items: center;` ส่วน `nav` ใช้ flex กับ `gap`
+--- solution
+<style>
+  body { margin: 0; }
+  .logo { font-size: 32px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  nav { display: flex; gap: 20px; }
+</style>
+<header>
+  <div class="logo">มะลิคาเฟ่</div>
+  <nav><a href="/">หน้าแรก</a><a href="/menu">เมนู</a><a href="/map">แผนที่</a></nav>
+</header>
+--- check
+const logo = box(".logo"), nav = box("nav"), head = box("header");
+need(logo.left - head.left < 40, "โลโก้ต้องชิดซ้าย");
+need(head.right - nav.right < 40, "เมนูต้องชิดขวา ตอนนี้ห่างขอบ " + Math.round(head.right - nav.right) + "px");
+need(Math.abs((logo.top + logo.bottom) / 2 - (nav.top + nav.bottom) / 2) < 2, "กลางแนวตั้งของโลโก้กับเมนูยังไม่ตรงกัน");
+const a = all("nav a").map(e => box(e));
+need(Math.round(a[1].left - a[0].right) === 20 && Math.round(a[2].left - a[1].right) === 20, "ลิงก์ต้องห่างกัน 20px ตอนนี้ห่าง " + Math.round(a[1].left - a[0].right) + "px");
+=== โจทย์: กล่องเข้าสู่ระบบกลางจอ
+ทำให้ `.box` อยู่กลาง `.screen` ทั้งแนวตั้งและแนวนอน `.screen` ต้องสูง `400px`
+--- start
+<style>
+  .screen { background: #e8eef7; }
+  .box { background: white; padding: 24px; }
+</style>
+<div class="screen">
+  <div class="box">เข้าสู่ระบบ</div>
+</div>
+--- hint
+ใส่ที่ `.screen`: `height`, `display: flex`, `justify-content` และ `align-items`
+--- solution
+<style>
+  .screen { background: #e8eef7; height: 400px; display: flex; justify-content: center; align-items: center; }
+  .box { background: white; padding: 24px; }
+</style>
+<div class="screen">
+  <div class="box">เข้าสู่ระบบ</div>
+</div>
+--- check
+const s = box(".screen"), b = box(".box");
+need(Math.round(s.height) === 400, ".screen ต้องสูง 400px ตอนนี้ " + Math.round(s.height) + "px");
+need(b.width < s.width - 50, ".box ไม่ควรยืดเต็มความกว้าง");
+need(Math.abs((s.left + s.right) - (b.left + b.right)) < 3, "ยังไม่กลางแนวนอน");
+need(Math.abs((s.top + s.bottom) - (b.top + b.bottom)) < 3, "ยังไม่กลางแนวตั้ง");
+=== โจทย์: หน้าสองคอลัมน์
+จัด `.page` ให้แถบข้าง `aside` กว้าง `200px` คงที่ และ `main` กินที่เหลือทั้งหมด ห่างกัน `24px` เมื่อจอกว้าง 800px หรือ 600px ก็ต้องถูก
+--- start
+<style>
+  body { margin: 0; }
+  aside { background: #dff0ea; }
+  main { background: #fdf3d8; }
+</style>
+<div class="page">
+  <aside>หมวดหมู่</aside>
+  <main>รายการสินค้า</main>
+</div>
+--- hint
+`.page` เป็น flex มี `gap` แล้ว `aside` ใช้ `flex: 0 0 200px` (ไม่ยืด ไม่หด เริ่มที่ 200px) ส่วน `main` ใช้ `flex: 1`
+--- solution
+<style>
+  body { margin: 0; }
+  aside { background: #dff0ea; flex: 0 0 200px; }
+  main { background: #fdf3d8; flex: 1; }
+  .page { display: flex; gap: 24px; }
+</style>
+<div class="page">
+  <aside>หมวดหมู่</aside>
+  <main>รายการสินค้า</main>
+</div>
+--- check
+for (const px of [800, 600]) {
+  await width(px);
+  const a = box("aside"), m = box("main");
+  need(Math.round(a.width) === 200, `จอ ${px}: aside กว้าง ${Math.round(a.width)}px ต้องเป็น 200px`);
+  need(Math.round(m.left - a.right) === 24, `จอ ${px}: ต้องห่างกัน 24px`);
+  need(Math.abs(m.right - box(".page").right) < 1, `จอ ${px}: main ต้องกินที่เหลือจนสุดขอบ`);
+}

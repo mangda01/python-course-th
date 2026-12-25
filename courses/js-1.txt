@@ -1,0 +1,776 @@
+=== บท: เริ่มต้น ตัวแปร และ console.log
+JavaScript เป็นภาษาเดียวที่เบราว์เซอร์ทุกตัวเข้าใจ เว็บที่กดแล้วมีอะไรเกิดขึ้นล้วนใช้มัน และยังใช้ทำหลังบ้าน แอปมือถือ และโปรแกรมบนเครื่องได้ด้วย
+
+> ถ้าเคยเรียน Python มาแล้ว แนวคิดเหมือนกันเกือบหมด ให้สังเกตวิธีเขียนที่ต่างไป
+
+## พิมพ์ข้อความออกมาดู
+`console.log(...)` แสดงค่าออกมา เป็นเครื่องมือที่ใช้บ่อยที่สุดตอนเขียนโค้ด
+
+```js
+console.log("สวัสดี JavaScript");
+console.log("รวม", 5 + 3, "ชิ้น");
+```
+
+ในเบราว์เซอร์จริง ข้อความจะไปอยู่ในแท็บ **Console** (กด F12) ไม่ได้ขึ้นบนหน้าเว็บ
+
+## คำสั่งจบด้วย ;
+แต่ละคำสั่งปิดด้วย `;` ถ้าไม่ใส่ JavaScript จะเดาให้ ซึ่งเกือบทุกครั้งเดาถูก แต่ใส่ไว้ชัดกว่า
+
+## คอมเมนต์
+```js
+// คอมเมนต์บรรทัดเดียว
+/* คอมเมนต์
+   หลายบรรทัด */
+console.log("ทำงาน"); // ต่อท้ายบรรทัดก็ได้
+```
+
+## เก็บค่าด้วย const และ let
+```js
+const shop = "มะลิคาเฟ่";
+let cups = 3;
+cups = cups + 1;
+console.log(shop, cups);
+```
+
+- `const` ตั้งค่าแล้ว **ให้ค่าใหม่ไม่ได้**
+- `let` เปลี่ยนค่าได้
+
+ใช้ `const` เป็นหลัก เปลี่ยนเป็น `let` เมื่อรู้ว่าต้องเปลี่ยนค่า คนอ่านจะรู้ทันทีว่าตัวไหนอยู่นิ่ง
+
+```js error
+const price = 100;
+price = 120;
+```
+
+> ในโค้ดเก่าจะเจอ `var` ซึ่งมีกฎแปลก ๆ ให้อ่านออกก็พอ อย่าใช้ในโค้ดใหม่
+
+## ประกาศครั้งเดียว
+ใส่ `let` เฉพาะครั้งแรก ครั้งต่อไปใช้ชื่อเฉย ๆ
+
+```js
+let score = 10;
+score = 20;
+score += 5;
+console.log(score);
+```
+
+`score += 5` คือแบบสั้นของ `score = score + 5` ใช้กับ `-=`, `*=`, `/=` ได้ และเพิ่มทีละหนึ่งเขียน `score++`
+
+## ตั้งชื่อ
+- ใช้ตัวอักษร ตัวเลข `_` และ `$` ห้ามขึ้นต้นด้วยตัวเลข
+- หลายคำเขียนแบบ **camelCase** เช่น `totalPrice`, `userName`
+- ตัวเล็กตัวใหญ่เป็นคนละชื่อ `total` กับ `Total` ไม่ใช่ตัวเดียวกัน
+- ตั้งชื่อให้บอกความหมาย `price` ดีกว่า `p`
+
+## ตัวแปรที่ยังไม่มีค่า
+```js
+let name;
+console.log(name);
+```
+
+`undefined` แปลว่ายังไม่เคยให้ค่า
+
+## อ่าน error
+```js error
+console.log(totl);
+```
+
+บอกสามอย่าง: บรรทัดที่พัง ชนิด (`ReferenceError`) และคำอธิบาย (`totl is not defined`) ข้อนี้คือสะกดชื่อผิดหรือยังไม่ได้ประกาศ
+
+## เขียนนอกคอร์สนี้
+- เปิดเบราว์เซอร์ กด F12 แล้วเลือก Console พิมพ์โค้ดได้ทันที
+- ในหน้าเว็บ ใส่ `<script src="app.js" defer></script>` ใน `<head>` แล้วเขียนโค้ดใน `app.js` (`defer` คือรอให้หน้าโหลดก่อนค่อยทำงาน)
+
+## สรุป
+- `console.log()` ดูค่า
+- `const` เป็นหลัก `let` เมื่อต้องเปลี่ยน ไม่ใช้ `var`
+- ชื่อแบบ camelCase และตัวเล็กใหญ่ต่างกัน
+=== ควิซ
+? ค่าที่ไม่ต้องเปลี่ยนควรประกาศด้วยอะไร
++ `const`
+- `let`
+- `var`
+- ไม่ต้องประกาศ
+! `const` กันการเปลี่ยนโดยไม่ตั้งใจ และบอกคนอ่านว่าค่านี้นิ่ง
+? โค้ดนี้พิมพ์อะไร
+```
+let a = 5;
+a += 3;
+console.log(a);
+```
++ `8`
+- `5`
+- `53`
+- เกิด error
+! `a += 3` คือ `a = a + 3`
+? `let x;` แล้ว `console.log(x)` ได้อะไร
++ `undefined`
+- `0`
+- `null`
+- เกิด error
+! ประกาศแล้วแต่ยังไม่มีค่า จึงเป็น `undefined`
+? ข้อใดตั้งชื่อตามธรรมเนียมของ JavaScript
++ `totalPrice`
+- `total-price`
+- `2total`
+- `Total Price`
+! camelCase ส่วนขีดกลางคือเครื่องหมายลบ และห้ามขึ้นต้นด้วยตัวเลข
+? `ReferenceError: totla is not defined` มักหมายถึงอะไร
++ สะกดชื่อผิดหรือยังไม่ได้ประกาศ
+- เลขหารด้วยศูนย์
+- อินเทอร์เน็ตหลุด
+- ลืม `;`
+! หาชื่อนี้ไม่เจอ จึงมักเป็นการสะกดผิด
+? รันโค้ดที่มี `const n = 1; n = 2;` แล้วเกิดอะไร
++ เกิด `TypeError`
+- `n` เป็น 2
+- `n` ยังเป็น 1 โดยไม่มี error
+- `n` เป็น 3
+! ให้ค่าใหม่กับ `const` ไม่ได้ โปรแกรมจะหยุดที่บรรทัดนั้น
+=== โจทย์: ใบเสร็จใบแรก
+ประกาศ `const item` ค่า `"ชาไทย"` และ `const price` ค่า `45` แล้วพิมพ์ให้ได้
+
+```
+ชาไทย 45 บาท
+```
+--- start
+// เขียนตรงนี้
+--- hint
+`console.log(item, price, "บาท")` จะเว้นวรรคระหว่างค่าให้เอง
+--- solution
+const item = "ชาไทย";
+const price = 45;
+console.log(item, price, "บาท");
+--- check
+same(await run(), "ชาไทย 45 บาท");
+await eq("item", "ชาไทย");
+await eq("price", 45);
+need(/const\s+item/.test(code) && /const\s+price/.test(code), "ใช้ const กับทั้งสองตัว");
+=== โจทย์: นับแก้ว
+เริ่มจากตัวแปร `cups` เท่ากับ `10` เพิ่มอีก `5` แล้วลบ `3` จากนั้นพิมพ์ค่า ต้องเปลี่ยนค่าในตัวแปรเดิม
+--- start
+const cups = 10;
+console.log(cups);
+--- hint
+ต้องเปลี่ยนค่าได้ จึงใช้ `let` แล้วใช้ `+=` กับ `-=`
+--- solution
+let cups = 10;
+cups += 5;
+cups -= 3;
+console.log(cups);
+--- check
+same(await run(), "12");
+await eq("cups", 12);
+need(/let\s+cups\s*=\s*10/.test(code), "เริ่มจาก let cups = 10");
+=== โจทย์: ซ่อมโค้ดที่พัง
+โค้ดนี้ผิด 3 จุด แก้ให้พิมพ์
+
+```
+คะแนนรวม 90
+```
+--- start
+const score = 40;
+score = score + 50;
+Console.log("คะแนนรวม, scroe);
+--- hint
+`const` เปลี่ยนค่าไม่ได้ `console` ตัวเล็กทั้งหมด เครื่องหมายคำพูดต้องปิด และดูการสะกดชื่อ
+--- solution
+let score = 40;
+score = score + 50;
+console.log("คะแนนรวม", score);
+--- check
+same(await run(), "คะแนนรวม 90");
+await eq("score", 90);
+=== บท: ชนิดข้อมูล ตัวเลข และการเปรียบเทียบ
+JavaScript ยอมให้ผสมชนิดข้อมูลได้ง่ายเกินไป บั๊กของมือใหม่จำนวนมากมาจากตรงนี้ รู้กฎไม่กี่ข้อก็เลี่ยงได้เกือบหมด
+
+## ชนิดข้อมูลหลัก
+```js
+console.log(typeof "ข้อความ");
+console.log(typeof 42);
+console.log(typeof 3.5);
+console.log(typeof true);
+console.log(typeof undefined);
+```
+
+- **string** ข้อความ **number** ตัวเลขทั้งจำนวนเต็มและทศนิยม **boolean** คือ `true` กับ `false`
+- `undefined` คือยังไม่มีค่า `null` คือตั้งใจให้ว่าง
+- **object** คือกลุ่มข้อมูล (เรียนในบทหลัง)
+
+## คำนวณ
+```js
+console.log(7 + 2, 7 - 2, 7 * 2);
+console.log(7 / 2);
+console.log(7 % 2);
+console.log(2 ** 10);
+console.log((2 + 3) * 4);
+```
+
+- `/` ได้ทศนิยมเสมอ
+- `%` คือเศษจากการหาร ใช้เช็กเลขคู่ (`n % 2 === 0`)
+- `**` คือยกกำลัง
+
+## ปัดเศษ
+```js
+console.log(Math.floor(3.7), Math.ceil(3.2), Math.round(3.5));
+console.log(Math.trunc(7 / 2));
+console.log(Math.max(4, 9, 2), Math.min(4, 9, 2));
+console.log((1234.5).toFixed(2));
+console.log((1234567.891).toLocaleString("en-US"));
+```
+
+- `toFixed(2)` ให้ทศนิยม 2 ตำแหน่ง แต่ผลเป็น **ข้อความ**
+- `toLocaleString` ใส่จุลภาคคั่นหลักพัน
+
+## ทศนิยมไม่แม่นเป๊ะ
+```js
+console.log(0.1 + 0.2);
+console.log(0.1 + 0.2 === 0.3);
+```
+
+คอมพิวเตอร์เก็บทศนิยมเป็นเลขฐานสอง จึงคลาดนิดหน่อย (ทุกภาษาเป็น) เรื่องเงินให้เก็บเป็น **สตางค์** ซึ่งเป็นจำนวนเต็ม แล้วค่อยหาร 100 ตอนแสดงผล
+
+## กับดักเครื่องหมาย +
+`+` กับข้อความคือ **ต่อข้อความ**
+
+```js
+console.log("5" + 3);
+console.log("5" - 3);
+console.log(5 + 3 + "บาท");
+console.log("ราคา " + 5 + 3);
+```
+
+ข้อมูลจากช่องกรอกในหน้าเว็บเป็นข้อความเสมอ ต้องแปลงเป็นตัวเลขก่อนบวก
+
+## แปลงชนิด
+```js
+console.log(Number("42") + 1);
+console.log(Number("42 บาท"));
+console.log(parseInt("42 บาท"));
+console.log(Number(""));
+console.log(String(99) + "%");
+```
+
+`NaN` ย่อจาก "not a number" คือแปลงไม่สำเร็จ เช็กด้วย `Number.isNaN(x)` เพราะ `NaN` ไม่เท่ากับอะไรเลย แม้แต่ตัวเอง
+
+```js
+const age = Number("สิบ");
+console.log(age, Number.isNaN(age), age === age);
+```
+
+## เปรียบเทียบ
+```js
+console.log(5 > 3, 5 <= 5, 5 !== 3);
+console.log(5 === 5);
+console.log(5 === "5");
+console.log(5 == "5");
+```
+
+- `===` เท่ากันทั้งค่าและชนิด
+- `==` แอบแปลงชนิดก่อนเทียบ ผลคาดเดายาก
+
+> ใช้ `===` และ `!==` เสมอ
+
+## สุ่มตัวเลข
+`Math.random()` ได้ทศนิยมตั้งแต่ 0 ถึงเกือบ 1 คูณแล้วปัดลงเพื่อให้ได้ช่วงที่ต้องการ
+
+```js
+const dice = Math.floor(Math.random() * 6) + 1;
+console.log("ลูกเต๋าออก", dice);
+```
+
+## สรุป
+- `+` กับข้อความคือต่อ แปลงด้วย `Number()` ก่อนคำนวณ
+- ใช้ `===` ไม่ใช้ `==`
+- ทศนิยมคลาดได้ และ `toFixed` ให้ข้อความ
+=== ควิซ
+? `"10" + 5` ได้อะไร
++ `"105"`
+- `15`
+- `"15"`
+- `NaN`
+! มีข้อความอยู่ข้างหนึ่ง `+` จึงต่อข้อความ
+? `17 % 5` ได้อะไร
++ `2`
+- `3`
+- `3.4`
+- `85`
+! 17 หาร 5 ได้ 3 เศษ 2
+? ข้อใดให้ `true`
++ `3 === 3`
+- `3 === "3"`
+- `NaN === NaN`
+- `0.1 + 0.2 === 0.3`
+! `===` ต้องตรงทั้งค่าและชนิด ส่วน `NaN` ไม่เท่ากับตัวเอง
+? เช็กว่า `x` แปลงเป็นตัวเลขไม่สำเร็จ ใช้อะไร
++ `Number.isNaN(x)`
+- `x === NaN`
+- `x == "NaN"`
+- `typeof x === "NaN"`
+! `NaN` ไม่เท่ากับอะไรเลย จึงเทียบด้วย `===` ไม่ได้
+? `(12.3456).toFixed(2)` ได้ค่าชนิดอะไร
++ ข้อความ `"12.35"`
+- ตัวเลข `12.35`
+- ตัวเลข `12`
+- ข้อความ `"12.34"`
+! `toFixed` ปัดเศษแล้วคืนเป็นข้อความ
+? `Math.floor(Math.random() * 10)` ให้เลขช่วงไหน
++ 0 ถึง 9
+- 1 ถึง 10
+- 0 ถึง 10
+- 1 ถึง 9
+! `Math.random()` ไม่ถึง 1 คูณ 10 แล้วปัดลงจึงมากสุด 9
+=== โจทย์: รวมราคาจากช่องกรอก
+`a` และ `b` เป็นข้อความจากช่องกรอก สร้าง `total` เป็นผลรวมแบบตัวเลข แล้วพิมพ์
+--- start
+const a = "120";
+const b = "80";
+const total = a + b;
+console.log(total);
+--- hint
+ครอบทั้งสองตัวด้วย `Number(...)` ก่อนบวก
+--- solution
+const a = "120";
+const b = "80";
+const total = Number(a) + Number(b);
+console.log(total);
+--- check
+same(await run(), "200");
+need(typeof (await val("total")) === "number", "total ต้องเป็นตัวเลข ไม่ใช่ข้อความ");
+need(/"120"/.test(code) && /"80"/.test(code), "ห้ามแก้ค่า a และ b ให้แปลงตอนคำนวณ");
+=== โจทย์: แบ่งขนม
+มีขนม `137` ชิ้น ใส่ถุงละ `12` ชิ้น สร้าง `bags` เป็นจำนวนถุงที่เต็ม และ `left` เป็นจำนวนที่เหลือ
+--- start
+const sweets = 137;
+const perBag = 12;
+--- hint
+ถุงเต็มคือหารแล้วปัดลงด้วย `Math.floor` ส่วนที่เหลือใช้ `%`
+--- solution
+const sweets = 137;
+const perBag = 12;
+const bags = Math.floor(sweets / perBag);
+const left = sweets % perBag;
+console.log(bags, left);
+--- check
+await run();
+await eq("bags", 11);
+await eq("left", 5);
+need(/perBag/.test(code.split("perBag = 12")[1] ?? ""), "คำนวณจากตัวแปร sweets และ perBag");
+=== โจทย์: ราคารวมภาษี
+จากราคา `price` เป็น `199` คิดภาษี 7% เก็บใน `withVat` เป็น **ข้อความ** ทศนิยม 2 ตำแหน่ง แล้วพิมพ์ `รวมภาษี 212.93 บาท`
+--- start
+const price = 199;
+--- hint
+`(price * 1.07).toFixed(2)`
+--- solution
+const price = 199;
+const withVat = (price * 1.07).toFixed(2);
+console.log("รวมภาษี", withVat, "บาท");
+--- check
+same(await run(), "รวมภาษี 212.93 บาท");
+await eq("withVat", "212.93");
+=== บท: จัดการข้อความ
+ข้อความอยู่ในทุกงาน ตั้งแต่ชื่อผู้ใช้ถึงที่อยู่เว็บ บทนี้คือเครื่องมือที่ใช้ทุกวัน
+
+## เขียนข้อความได้ 3 แบบ
+```js
+const a = "ฟันหนูคู่";
+const b = 'ฟันหนูเดี่ยว';
+const c = `backtick`;
+console.log(a, b, c);
+```
+
+สองแบบแรกเหมือนกัน แบบที่สาม (ปุ่มซ้ายบนของแป้นพิมพ์ ใต้ Esc) พิเศษกว่า
+
+## template literal: แทรกค่าในข้อความ
+ใช้ backtick ครอบ แล้วแทรกด้วย `${...}` อ่านง่ายกว่าต่อด้วย `+` มาก
+
+```js
+const name = "มะลิ";
+const count = 3;
+const price = 45;
+console.log(`คุณ${name} สั่ง ${count} แก้ว รวม ${count * price} บาท`);
+console.log(`ขึ้นบรรทัดใหม่
+ในข้อความได้เลย`);
+```
+
+ใน `${}` ใส่การคำนวณหรือเรียกฟังก์ชันได้
+
+## ความยาวและตำแหน่ง
+ตำแหน่งแรกคือ 0
+
+```js
+const word = "coffee";
+console.log(word.length);
+console.log(word[0], word[word.length - 1]);
+console.log(word.at(-1));
+```
+
+`at(-1)` คือตัวสุดท้าย
+
+> ภาษาไทยนับสระและวรรณยุกต์เป็นตัวแยก `"ที่".length` ได้ 3 จึงอย่าใช้ `length` นับ "จำนวนตัวที่ตาเห็น"
+
+## คำสั่งที่ใช้บ่อย
+ข้อความเปลี่ยนในตัวเองไม่ได้ ทุกคำสั่งคืน **ข้อความใหม่** ต้องเก็บไว้ใช้
+
+```js
+const text = "  Hello World  ";
+console.log(text.trim());
+console.log(text.trim().toUpperCase());
+console.log(text.toLowerCase().includes("world"));
+console.log("report.pdf".endsWith(".pdf"), "report.pdf".startsWith("img"));
+console.log("a-b-c".replace("-", "/"));
+console.log("a-b-c".replaceAll("-", "/"));
+```
+
+## ตัดบางส่วน
+`slice(เริ่ม, จบ)` เอาตั้งแต่ตำแหน่งเริ่มถึงก่อนตำแหน่งจบ
+
+```js
+const date = "2026-12-25";
+console.log(date.slice(0, 4));
+console.log(date.slice(5, 7));
+console.log(date.slice(-2));
+console.log(date.indexOf("-"));
+```
+
+`indexOf` บอกตำแหน่งที่เจอครั้งแรก ถ้าไม่เจอได้ `-1`
+
+## แยกและรวม
+```js
+const line = "ลาเต้,ชาไทย,โกโก้";
+const menu = line.split(",");
+console.log(menu);
+console.log(menu.join(" | "));
+console.log("สวัสดี ชาว โลก".split(" ").length);
+```
+
+`split` ได้ array (รายการ) ซึ่งจะเรียนละเอียดในบทที่ 7
+
+## เติมให้ครบหลัก
+```js
+console.log(String(7).padStart(2, "0"));
+console.log("ชา".padEnd(6, "."), 45);
+console.log("=".repeat(20));
+```
+
+## ตัวอักษรพิเศษ
+`\n` ขึ้นบรรทัดใหม่ `\t` แท็บ `\\` เครื่องหมาย \ และ `\"` ฟันหนู
+
+```js
+console.log("บรรทัดหนึ่ง\nบรรทัดสอง");
+console.log("เขาพูดว่า \"ไปกัน\"");
+```
+
+## ต่อคำสั่งเป็นสาย
+แต่ละคำสั่งคืนข้อความ จึงเรียกต่อได้เลย
+
+```js
+const title = "  Learn JavaScript Today ";
+const slug = title.trim().toLowerCase().replaceAll(" ", "-");
+console.log(slug);
+```
+
+## สรุป
+- แทรกค่าด้วย backtick กับ `${}`
+- คำสั่งของข้อความคืนค่าใหม่ ไม่แก้ของเดิม
+- `slice`, `split`, `join`, `includes`, `replaceAll`, `trim`
+=== ควิซ
+? แทรกตัวแปร `n` ในข้อความ ต้องใช้เครื่องหมายครอบแบบใด
++ backtick
+- ฟันหนูคู่
+- ฟันหนูเดี่ยว
+- วงเล็บ
+! `${n}` ทำงานเฉพาะในข้อความที่ครอบด้วย backtick
+? `"javascript".slice(0, 4)` ได้อะไร
++ `"java"`
+- `"javas"`
+- `"avas"`
+- `"script"`
+! เอาตำแหน่ง 0 ถึง 3 ไม่รวมตำแหน่ง 4
+? โค้ดนี้พิมพ์อะไร
+```
+const s = "abc";
+s.toUpperCase();
+console.log(s);
+```
++ `abc`
+- `ABC`
+- `undefined`
+- เกิด error
+! คำสั่งคืนข้อความใหม่ แต่ไม่ได้เก็บไว้ ตัวเดิมจึงเหมือนเดิม
+? `"a,b,c".split(",")` ได้อะไร
++ array ที่มี 3 ตัว
+- `"abc"`
+- `"a b c"`
+- `3`
+! `split` แยกเป็นรายการ `join` รวมกลับ
+? `"hello".indexOf("z")` ได้อะไร
++ `-1`
+- `0`
+- `undefined`
+- เกิด error
+! ไม่เจอได้ `-1` ถ้าต้องการแค่รู้ว่ามีไหมใช้ `includes`
+? `String(5).padStart(3, "0")` ได้อะไร
++ `"005"`
+- `"500"`
+- `"5"`
+- `5`
+! เติมด้านหน้าจนครบ 3 ตัว
+=== โจทย์: ข้อความต้อนรับ
+จาก `name` และ `points` ใช้ template literal สร้าง `message` ให้ได้ `สวัสดีคุณต้น คุณมี 120 แต้ม`
+--- start
+const name = "ต้น";
+const points = 120;
+const message = "";
+console.log(message);
+--- hint
+ครอบด้วย backtick แล้วใส่ `${name}` กับ `${points}`
+--- solution
+const name = "ต้น";
+const points = 120;
+const message = `สวัสดีคุณ${name} คุณมี ${points} แต้ม`;
+console.log(message);
+--- check
+same(await run(), "สวัสดีคุณต้น คุณมี 120 แต้ม");
+await eq("message", "สวัสดีคุณต้น คุณมี 120 แต้ม");
+need(code.includes("${"), "ใช้ template literal กับ ${}");
+=== โจทย์: กลับรูปแบบวันที่
+จาก `iso` ที่เป็น `"2026-03-09"` สร้าง `thai` ให้ได้ `"09/03/2026"` โดยตัดจาก `iso`
+--- start
+const iso = "2026-03-09";
+--- hint
+`iso.split("-")` ได้ปี เดือน วัน ในตำแหน่ง 0, 1, 2 หรือใช้ `slice`
+--- solution
+const iso = "2026-03-09";
+const parts = iso.split("-");
+const thai = `${parts[2]}/${parts[1]}/${parts[0]}`;
+console.log(thai);
+--- check
+await run();
+await eq("thai", "09/03/2026");
+need(!/09\/03\/2026/.test(code), "สร้างจากตัวแปร iso ไม่ใช่พิมพ์คำตอบเอง");
+=== โจทย์: ซ่อนเบอร์โทร
+จาก `phone` สร้าง `masked` ที่แสดงเฉพาะ 4 ตัวท้าย ตัวหน้าแทนด้วย `*` เช่น `"0812345678"` เป็น `"******5678"` ต้องใช้ได้กับเบอร์ความยาวอื่นด้วย
+--- start
+const phone = "0812345678";
+--- hint
+เอา 4 ตัวท้ายด้วย `slice(-4)` แล้ว `padStart(phone.length, "*")`
+--- solution
+const phone = "0812345678";
+const masked = phone.slice(-4).padStart(phone.length, "*");
+console.log(masked);
+--- check
+await run();
+await eq("masked", "******5678");
+need(/phone/.test(code.replace(/const phone.*/, "")), "คำนวณจากตัวแปร phone");
+need(!/["'`]\*{6}/.test(code), "จำนวน * ต้องคิดจากความยาวของ phone");
+=== บท: ตัดสินใจด้วยเงื่อนไข
+โปรแกรมที่ฉลาดคือโปรแกรมที่ทำต่างกันในสถานการณ์ต่างกัน
+
+## if, else if, else
+```js
+const score = 72;
+if (score >= 80) {
+  console.log("ดีเยี่ยม");
+} else if (score >= 50) {
+  console.log("ผ่าน");
+} else {
+  console.log("ลองใหม่");
+}
+```
+
+- เงื่อนไขอยู่ใน `( )` คำสั่งอยู่ใน `{ }`
+- ตรวจจากบนลงล่าง เจอข้อแรกที่จริงแล้วข้ามที่เหลือ จึงต้องเรียงจากเข้มไปหลวม
+
+## และ หรือ ไม่
+```js
+const age = 25;
+const hasTicket = true;
+console.log(age >= 18 && hasTicket);
+console.log(age < 12 || age > 60);
+console.log(!hasTicket);
+```
+
+- `&&` จริงเมื่อจริงทั้งคู่
+- `||` จริงเมื่อจริงอย่างน้อยหนึ่ง
+- `!` กลับค่า
+
+เช็กช่วงต้องเขียนสองเงื่อนไข `age >= 18 && age < 60` เขียน `18 <= age < 60` แบบคณิตศาสตร์แล้วผลจะผิดโดยไม่มี error
+
+## truthy กับ falsy
+ใช้ค่าอะไรก็ได้เป็นเงื่อนไข ค่าที่ถือว่า **ไม่จริง** (falsy) มีแค่นี้
+
+- `false`, `0`, `""`, `null`, `undefined`, `NaN`
+
+ที่เหลือจริงหมด รวมถึง `"0"` และรายการว่าง `[]`
+
+```js
+const name = "";
+if (name) {
+  console.log("สวัสดี", name);
+} else {
+  console.log("กรุณากรอกชื่อ");
+}
+```
+
+## เลือกค่าแบบสั้น
+`เงื่อนไข ? ค่าถ้าจริง : ค่าถ้าไม่จริง`
+
+```js
+const stock = 0;
+const label = stock > 0 ? "มีของ" : "หมด";
+console.log(label);
+```
+
+ใช้เมื่อเลือกหนึ่งจากสองค่าสั้น ๆ ถ้าซ้อนหลายชั้นให้กลับไปใช้ `if`
+
+## ค่าสำรอง
+`??` ใช้ค่าทางขวาเมื่อทางซ้ายเป็น `null` หรือ `undefined` เท่านั้น
+
+```js
+const setting = 0;
+console.log(setting ?? 10);
+console.log(setting || 10);
+let nickname;
+console.log(nickname ?? "ไม่ระบุชื่อ");
+```
+
+`||` จะทิ้ง `0` และ `""` ไปด้วย ซึ่งมักไม่ใช่สิ่งที่ต้องการ ใช้ `??` เป็นค่าสำรองจึงปลอดภัยกว่า
+
+## switch
+เทียบค่าเดียวกับหลายตัวเลือก
+
+```js
+const day = "เสาร์";
+switch (day) {
+  case "เสาร์":
+  case "อาทิตย์":
+    console.log("วันหยุด");
+    break;
+  case "ศุกร์":
+    console.log("เกือบได้พัก");
+    break;
+  default:
+    console.log("วันทำงาน");
+}
+```
+
+อย่าลืม `break` ไม่อย่างนั้นจะไหลไปทำข้อถัดไปด้วย
+
+## จุดที่พลาดบ่อย
+- เขียน `if (x = 5)` คือให้ค่า ไม่ใช่เทียบ ต้องใช้ `===`
+- เขียน `if (x === 1 || 2)` จริงเสมอ เพราะ `2` เป็น truthy ต้องเขียน `x === 1 || x === 2`
+
+## สรุป
+- `if / else if / else` เรียงจากเข้มไปหลวม
+- falsy: `false 0 "" null undefined NaN`
+- `? :` เลือกค่า และ `??` ค่าสำรอง
+=== ควิซ
+? ค่าใดเป็น truthy
++ `"0"`
+- `0`
+- `""`
+- `null`
+! ข้อความที่ไม่ว่างเป็นจริงเสมอ แม้จะเขียนว่า 0
+? `0 ?? 5` ได้อะไร
++ `0`
+- `5`
+- `undefined`
+- `true`
+! `??` ใช้ค่าสำรองเฉพาะเมื่อเป็น `null` หรือ `undefined`
+? `n` เท่ากับ 85 โค้ดนี้พิมพ์อะไร
+```
+if (n >= 50) console.log("ผ่าน");
+else if (n >= 80) console.log("ดีเยี่ยม");
+```
++ `ผ่าน`
+- `ดีเยี่ยม`
+- ทั้งสองบรรทัด
+- ไม่พิมพ์อะไร
+! เจอข้อแรกที่จริงก็หยุด ต้องเรียงข้อที่เข้มกว่าไว้ก่อน
+? เช็กว่า `x` เป็น 1 หรือ 2 เขียนอย่างไร
++ `x === 1 || x === 2`
+- `x === 1 || 2`
+- `x === (1, 2)`
+- `x = 1 || x = 2`
+! แต่ละข้างของ `||` ต้องเป็นเงื่อนไขที่สมบูรณ์
+? `5 > 3 ? "ก" : "ข"` ได้อะไร
++ `"ก"`
+- `"ข"`
+- `true`
+- `"กข"`
+! เงื่อนไขจริงจึงได้ค่าหลัง `?`
+? ลืม `break` ใน `switch` แล้วเกิดอะไร
++ ทำคำสั่งของ case ถัดไปต่อด้วย
+- เกิด error
+- ข้าม case นั้น
+- วนกลับไปเริ่มใหม่
+! เรียกว่า fall-through บางครั้งตั้งใจใช้เพื่อรวมหลาย case
+=== โจทย์: ค่าส่ง
+จาก `total` สร้าง `shipping`
+
+- `total` ตั้งแต่ 500 ขึ้นไป ส่งฟรี (0)
+- ตั้งแต่ 200 ถึงไม่ถึง 500 ค่าส่ง 30
+- ต่ำกว่า 200 ค่าส่ง 50
+--- start
+const total = 350;
+let shipping = 0;
+console.log(shipping);
+--- hint
+เริ่มจาก `if (total >= 500)` แล้ว `else if (total >= 200)`
+--- solution
+const total = 350;
+let shipping = 0;
+if (total >= 500) {
+  shipping = 0;
+} else if (total >= 200) {
+  shipping = 30;
+} else {
+  shipping = 50;
+}
+console.log(shipping);
+--- check
+for (const [t, want] of [[350, 30], [500, 0], [499, 30], [200, 30], [199, 50], [900, 0]]) {
+  const Async = (async () => {}).constructor;
+  const got = await new Async("console", code.replace(/const total\s*=\s*\d+/, "const total = " + t) + "\n;return shipping")({ log() {} });
+  need(got === want, `total = ${t} ค่าส่งควรเป็น ${want} แต่ได้ ${got}`);
+}
+=== โจทย์: ข้อความสถานะสต็อก
+จาก `stock` สร้าง `label` ด้วย `? :`
+
+- มากกว่า 0 ได้ `เหลือ N ชิ้น` (แทน N ด้วยจำนวน)
+- เป็น 0 ได้ `สินค้าหมด`
+--- start
+const stock = 7;
+const label = "";
+console.log(label);
+--- hint
+รวม `? :` กับ template literal
+--- solution
+const stock = 7;
+const label = stock > 0 ? `เหลือ ${stock} ชิ้น` : "สินค้าหมด";
+console.log(label);
+--- check
+need(/\?[^?.]/.test(code) && !/\bif\b/.test(code), "ข้อนี้ให้ใช้ ? : แทน if");
+for (const [s, want] of [[7, "เหลือ 7 ชิ้น"], [0, "สินค้าหมด"], [1, "เหลือ 1 ชิ้น"]]) {
+  const got = new Function("console", code.replace(/const stock\s*=\s*\d+/, "const stock = " + s) + "\n;return label")({ log() {} });
+  need(got === want, `stock = ${s} ควรได้ "${want}" แต่ได้ "${got}"`);
+}
+=== โจทย์: ค่าสำรองที่ไม่กินเลขศูนย์
+โค้ดนี้ตั้งใจใช้ส่วนลด 10 เมื่อ **ไม่ได้กำหนด** แต่ร้านที่ตั้งส่วนลดเป็น 0 กลับได้ 10 ด้วย แก้ให้ถูก
+--- start
+const custom = 0;
+const discount = custom || 10;
+console.log(discount);
+--- hint
+เปลี่ยน `||` เป็นตัวที่สนใจเฉพาะ `null` กับ `undefined`
+--- solution
+const custom = 0;
+const discount = custom ?? 10;
+console.log(discount);
+--- check
+for (const [c, want] of [["0", 0], ["25", 25], ["undefined", 10], ["null", 10]]) {
+  const got = new Function("console", code.replace(/const custom\s*=\s*\w+/, "const custom = " + c) + "\n;return discount")({ log() {} });
+  need(got === want, `custom = ${c} ควรได้ ${want} แต่ได้ ${got}`);
+}

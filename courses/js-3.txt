@@ -1,0 +1,937 @@
+=== บท: เก็บข้อมูลเป็นชุดด้วย object
+array เหมาะกับของหลายชิ้นแบบเดียวกัน ส่วน object เก็บ **ข้อมูลหลายอย่างของสิ่งเดียว** โดยตั้งชื่อให้แต่ละอย่าง
+
+## สร้างและอ่าน
+```js
+const user = {
+  name: "มะลิ",
+  age: 24,
+  city: "เชียงใหม่",
+};
+console.log(user.name);
+console.log(user["city"]);
+console.log(user.phone);
+```
+
+- แต่ละคู่คือ `ชื่อ: ค่า` คั่นด้วยจุลภาค
+- อ่านด้วยจุดเป็นหลัก ใช้ `[ ]` เมื่อชื่ออยู่ในตัวแปรหรือมีอักขระพิเศษ
+- ชื่อที่ไม่มี ได้ `undefined`
+
+```js
+const prices = { latte: 65, tea: 45 };
+const choice = "tea";
+console.log(prices[choice]);
+console.log(prices.choice);
+```
+
+`prices.choice` หาชื่อว่า choice ตรง ๆ จึงไม่เจอ
+
+## เพิ่ม แก้ ลบ
+```js
+const cat = { name: "ส้ม" };
+cat.age = 3;
+cat.name = "ส้มโอ";
+delete cat.age;
+console.log(cat);
+```
+
+## object ซ้อนกันและอยู่ใน array
+ข้อมูลจริงมักหน้าตาแบบนี้
+
+```js
+const order = {
+  id: 101,
+  customer: { name: "ต้น", phone: "081-000-0000" },
+  items: [
+    { name: "ลาเต้", price: 65, qty: 2 },
+    { name: "คุกกี้", price: 40, qty: 1 },
+  ],
+};
+console.log(order.customer.name);
+console.log(order.items[0].price);
+console.log(order.items.reduce((sum, i) => sum + i.price * i.qty, 0));
+```
+
+## method: ฟังก์ชันใน object
+`this` หมายถึง object ที่อยู่หน้าจุดตอนเรียก
+
+```js
+const account = {
+  balance: 100,
+  deposit(amount) {
+    this.balance += amount;
+    return this.balance;
+  },
+};
+console.log(account.deposit(50));
+console.log(account.balance);
+```
+
+> อย่าใช้ arrow function เป็น method เพราะ arrow ไม่มี `this` ของตัวเอง
+
+## เขียนสั้นเมื่อชื่อตรงกัน
+```js
+const name = "ฟ้า";
+const score = 88;
+const student = { name, score };
+console.log(student);
+const key = "color";
+console.log({ [key]: "แดง" });
+```
+
+`[key]` ในตอนสร้างคือใช้ค่าของตัวแปรเป็นชื่อ
+
+## วนทุกข้อมูล
+```js
+const stock = { ลาเต้: 5, ชาไทย: 0, โกโก้: 8 };
+console.log(Object.keys(stock));
+console.log(Object.values(stock));
+for (const [item, amount] of Object.entries(stock)) {
+  console.log(`${item}: ${amount}`);
+}
+```
+
+`Object.fromEntries` ทำกลับกัน จากคู่ข้อมูลเป็น object
+
+```js
+const stock = { a: 5, b: 0, c: 8 };
+const left = Object.fromEntries(Object.entries(stock).filter(([, n]) => n > 0));
+console.log(left);
+```
+
+## เช็กว่ามีชื่อนี้ไหม
+```js
+const config = { debug: false };
+console.log("debug" in config, "color" in config);
+console.log(Object.hasOwn(config, "debug"));
+```
+
+`if (config.debug)` บอกไม่ได้ว่า "ไม่มี" หรือ "มีแต่เป็น false"
+
+## นับจำนวนด้วย object
+รูปแบบที่เจอบ่อยมาก
+
+```js
+const votes = ["แมว", "หมา", "แมว", "ปลา", "แมว"];
+const count = {};
+for (const v of votes) {
+  count[v] = (count[v] ?? 0) + 1;
+}
+console.log(count);
+```
+
+## Map และ Set
+- `Map` เก็บคู่ข้อมูลเหมือน object แต่ key เป็นอะไรก็ได้และรู้จำนวนด้วย `.size`
+- `Set` เก็บค่าไม่ซ้ำ
+
+```js
+const tags = ["js", "web", "js", "css"];
+console.log([...new Set(tags)]);
+const seats = new Map();
+seats.set("A1", "มะลิ");
+console.log(seats.get("A1"), seats.has("B2"), seats.size);
+```
+
+## สรุป
+- `obj.name` หรือ `obj[ตัวแปร]`
+- วนด้วย `Object.entries(obj)`
+- ตัดของซ้ำด้วย `[...new Set(list)]`
+=== ควิซ
+? `const k = "age"; user[k]` เหมือนกับอะไร
++ `user.age`
+- `user.k`
+- `user["k"]`
+- `user(age)`
+! `[ ]` ใช้ค่าของตัวแปร จุดใช้ชื่อตามตัวอักษร
+? อ่านชื่อที่ไม่มีใน object ได้อะไร
++ `undefined`
+- `null`
+- เกิด error
+- `0`
+! แต่ถ้าอ่านต่อจาก `undefined` อีกชั้นจึงจะเกิด error
+? `[...new Set([1, 1, 2])]` ได้อะไร
++ `[1, 2]`
+- `[1, 1, 2]`
+- `2`
+- `{1, 2}`
+! Set เก็บค่าไม่ซ้ำ แล้วกระจายกลับเป็น array
+? `Object.entries({ a: 1 })` ได้อะไร
++ `[["a", 1]]`
+- `["a"]`
+- `[1]`
+- `{ a: 1 }`
+! ได้รายการของคู่ [ชื่อ, ค่า]
+? ใน method `this` หมายถึงอะไร
++ object ที่อยู่หน้าจุดตอนเรียก
+- ฟังก์ชันนั้นเอง
+- หน้าเว็บ
+- ค่าที่ส่งเข้ามา
+! `account.deposit()` ทำให้ `this` คือ `account`
+? `{ name, age }` คือแบบสั้นของอะไร
++ `{ name: name, age: age }`
+- `{ "name", "age" }`
+- `[name, age]`
+- `{ name = age }`
+! ชื่อข้อมูลกับชื่อตัวแปรตรงกันจึงเขียนครั้งเดียว
+=== โจทย์: ยอดรวมตะกร้า
+เขียน `cartTotal(cart)` รับรายการ `{ price, qty }` คืนยอดรวม
+--- start
+function cartTotal(cart) {
+
+}
+--- hint
+`cart.reduce((sum, item) => sum + item.price * item.qty, 0)`
+--- solution
+function cartTotal(cart) {
+  return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+}
+console.log(cartTotal([{ price: 65, qty: 2 }, { price: 40, qty: 1 }]));
+--- check
+await run();
+await eq("cartTotal([{ price: 65, qty: 2 }, { price: 40, qty: 1 }])", 170);
+await eq("cartTotal([])", 0);
+=== โจทย์: นับคำ
+เขียน `countWords(text)` คืน object ที่บอกว่าแต่ละคำเจอกี่ครั้ง คำคั่นด้วยช่องว่าง ไม่สนตัวเล็กใหญ่
+--- start
+function countWords(text) {
+  const count = {};
+
+  return count;
+}
+--- hint
+`text.toLowerCase().split(" ")` แล้ววนนับแบบในบทเรียน
+--- solution
+function countWords(text) {
+  const count = {};
+  for (const word of text.toLowerCase().split(" ")) {
+    count[word] = (count[word] ?? 0) + 1;
+  }
+  return count;
+}
+console.log(countWords("the cat and The dog"));
+--- check
+await run();
+await eq('countWords("the cat and The dog")', { the: 2, cat: 1, and: 1, dog: 1 });
+await eq('countWords("A a A")', { a: 3 });
+=== โจทย์: จัดกลุ่มตามหมวด
+เขียน `groupByCategory(items)` รับรายการ `{ name, category }` คืน object ที่ key คือหมวด ค่าคือรายการชื่อสินค้าในหมวดนั้น
+
+เช่น `{ เครื่องดื่ม: ["ชา", "กาแฟ"], ขนม: ["คุกกี้"] }`
+--- start
+function groupByCategory(items) {
+  const groups = {};
+
+  return groups;
+}
+--- hint
+ถ้ายังไม่มีหมวดนั้น ให้สร้างรายการว่างก่อน: `groups[item.category] ??= [];` แล้ว `push`
+--- solution
+function groupByCategory(items) {
+  const groups = {};
+  for (const item of items) {
+    groups[item.category] ??= [];
+    groups[item.category].push(item.name);
+  }
+  return groups;
+}
+console.log(groupByCategory([{ name: "ชา", category: "เครื่องดื่ม" }]));
+--- check
+await run();
+await eq('groupByCategory([{ name: "ชา", category: "น้ำ" }, { name: "คุกกี้", category: "ขนม" }, { name: "กาแฟ", category: "น้ำ" }])', { "น้ำ": ["ชา", "กาแฟ"], "ขนม": ["คุกกี้"] });
+await eq("groupByCategory([])", {});
+=== บท: แกะและกระจายข้อมูล
+ไวยากรณ์ในบทนี้ทำให้โค้ดสั้นลงมาก และโค้ด JavaScript ปัจจุบันใช้แทบทุกบรรทัด
+
+## แกะ object
+หยิบหลายค่าออกมาเป็นตัวแปรพร้อมกัน
+
+```js
+const user = { name: "มะลิ", age: 24, city: "เชียงใหม่" };
+const { name, city } = user;
+console.log(name, city);
+```
+
+ตั้งชื่อใหม่ หรือใส่ค่าสำรองได้
+
+```js
+const item = { title: "ลาเต้", price: 65 };
+const { title: label, stock = 0 } = item;
+console.log(label, stock);
+```
+
+## แกะ array
+ตามตำแหน่ง ข้ามได้ด้วยจุลภาค
+
+```js
+const [first, second] = ["ทอง", "เงิน", "ทองแดง"];
+const [, , third] = ["ทอง", "เงิน", "ทองแดง"];
+console.log(first, second, third);
+let a = 1, b = 2;
+[a, b] = [b, a];
+console.log(a, b);
+```
+
+บรรทัดท้ายคือการสลับค่าแบบไม่ต้องมีตัวแปรพัก
+
+## แกะที่พารามิเตอร์
+คนเรียกไม่ต้องจำลำดับ และเห็นทันทีว่าฟังก์ชันใช้อะไรบ้าง
+
+```js
+function createUser({ name, role = "สมาชิก", active = true }) {
+  return `${name} (${role}) ${active ? "ใช้งาน" : "ปิด"}`;
+}
+console.log(createUser({ name: "ต้น" }));
+console.log(createUser({ active: false, name: "ฟ้า", role: "แอดมิน" }));
+```
+
+## เก็บส่วนที่เหลือ
+```js
+const { password, ...safe } = { name: "เก่ง", email: "k@example.com", password: "x" };
+console.log(safe);
+const [head, ...tail] = [1, 2, 3, 4];
+console.log(head, tail);
+```
+
+บรรทัดแรกคือท่ามาตรฐานสำหรับตัดข้อมูลลับออกก่อนส่งต่อ
+
+## กระจาย: คัดลอกและรวม
+```js
+const base = { theme: "light", size: 16 };
+const mine = { ...base, size: 20 };
+console.log(base, mine);
+```
+
+ตัวที่มาทีหลังทับตัวก่อน จึงใช้ทำ "ค่าเริ่มต้นแล้วทับด้วยของผู้ใช้" ได้
+
+## แก้ข้อมูลโดยไม่แตะของเดิม
+สร้างตัวใหม่ที่ต่างจากเดิมแค่บางจุด React บังคับให้คิดแบบนี้
+
+```js
+const todos = [
+  { id: 1, text: "ซื้อนม", done: false },
+  { id: 2, text: "ออกกำลัง", done: false },
+];
+const updated = todos.map((t) => (t.id === 2 ? { ...t, done: true } : t));
+const removed = todos.filter((t) => t.id !== 1);
+const added = [...todos, { id: 3, text: "อ่านหนังสือ", done: false }];
+console.log(updated);
+console.log(removed.length, added.length, todos.length);
+```
+
+## ?. ถามก่อนเดินต่อ
+อ่านข้อมูลลึกหลายชั้นที่บางชั้นอาจไม่มี
+
+```js
+const order = { id: 7, customer: null };
+console.log(order.customer?.name);
+console.log(order.customer?.address?.city ?? "ไม่ทราบเมือง");
+console.log(order.getTotal?.());
+```
+
+ถ้าหน้า `?.` เป็น `null` หรือ `undefined` จะหยุดแล้วได้ `undefined` แทนที่จะพัง
+
+```js error
+const order = { id: 7, customer: null };
+console.log(order.customer.name);
+```
+
+> อย่าใส่ `?.` ทุกจุด ถ้าข้อมูลนั้นต้องมีเสมอ การปล่อยให้พังจะช่วยให้เจอบั๊กเร็วกว่า
+
+## กระจายเป็นอาร์กิวเมนต์
+```js
+const nums = [3, 9, 4];
+console.log(Math.max(...nums));
+```
+
+## สรุป
+- แกะ: `const { a, b = 1 } = obj` และ `const [x, y] = list`
+- คัดลอกและแก้: `{ ...old, field: ใหม่ }`
+- `?.` กับ `??` คู่กันสำหรับข้อมูลที่อาจไม่มี
+=== ควิซ
+? `const { x = 5 } = { y: 1 };` แล้ว `x` คืออะไร
++ `5`
+- `1`
+- `undefined`
+- เกิด error
+! ไม่มี `x` ใน object จึงใช้ค่าสำรอง
+? `{ ...{ a: 1, b: 2 }, b: 3 }` ได้อะไร
++ `{ a: 1, b: 3 }`
+- `{ a: 1, b: 2 }`
+- `{ a: 1, b: 2, b: 3 }`
+- `{ b: 3 }`
+! ตัวหลังทับตัวก่อน
+? `const [, b] = [10, 20, 30];` แล้ว `b` คืออะไร
++ `20`
+- `10`
+- `30`
+- `[20, 30]`
+! จุลภาคแรกข้ามตำแหน่ง 0
+? `user?.address?.city` เมื่อ `user` เป็น `undefined` ได้อะไร
++ `undefined`
+- เกิด error
+- `null`
+- `""`
+! `?.` หยุดทันทีและคืน `undefined`
+? แก้ `done` ของรายการที่ `id` เป็น 3 โดยไม่แก้ของเดิม ใช้อะไร
++ `list.map(t => t.id === 3 ? { ...t, done: true } : t)`
+- `list[3].done = true`
+- `list.filter(t => t.id === 3)`
+- `list.push({ done: true })`
+! `map` สร้างรายการใหม่ และ `{ ...t }` สร้าง object ใหม่เฉพาะตัวที่เปลี่ยน
+? `const { id, ...rest } = { id: 1, a: 2, b: 3 };` แล้ว `rest` คืออะไร
++ `{ a: 2, b: 3 }`
+- `[2, 3]`
+- `{ id: 1, a: 2, b: 3 }`
+- `2`
+! เก็บทุกอย่างที่ยังไม่ถูกแกะ
+=== โจทย์: ฟังก์ชันที่อ่านง่าย
+แก้ `ticket` ให้รับ object เดียวแล้วแกะที่พารามิเตอร์ `{ movie, seat, price = 120 }` คืนข้อความ `movie ที่นั่ง seat ราคา price บาท`
+--- start
+function ticket(movie, seat, price) {
+  return `${movie} ที่นั่ง ${seat} ราคา ${price} บาท`;
+}
+--- hint
+เปลี่ยนวงเล็บเป็น `({ movie, seat, price = 120 })`
+--- solution
+function ticket({ movie, seat, price = 120 }) {
+  return `${movie} ที่นั่ง ${seat} ราคา ${price} บาท`;
+}
+console.log(ticket({ movie: "แมวเหมียว", seat: "C4" }));
+--- check
+await run();
+await eq('ticket({ movie: "แมวเหมียว", seat: "C4" })', "แมวเหมียว ที่นั่ง C4 ราคา 120 บาท");
+await eq('ticket({ price: 200, seat: "A1", movie: "หมา" })', "หมา ที่นั่ง A1 ราคา 200 บาท");
+=== โจทย์: เพิ่มจำนวนในตะกร้า
+เขียน `addToCart(cart, name)` คืนตะกร้า **ใหม่**
+
+- ถ้ามีสินค้านั้นแล้ว เพิ่ม `qty` อีก 1
+- ถ้ายังไม่มี เพิ่ม `{ name, qty: 1 }` ต่อท้าย
+
+ห้ามแก้ `cart` เดิมและ object ข้างใน
+--- start
+function addToCart(cart, name) {
+  const found = cart.find((i) => i.name === name);
+  if (found) found.qty++;
+  else cart.push({ name, qty: 1 });
+  return cart;
+}
+--- hint
+ถ้ามีแล้วใช้ `map` กับ `{ ...i, qty: i.qty + 1 }` ถ้าไม่มีใช้ `[...cart, { name, qty: 1 }]`
+--- solution
+function addToCart(cart, name) {
+  if (cart.some((i) => i.name === name)) {
+    return cart.map((i) => (i.name === name ? { ...i, qty: i.qty + 1 } : i));
+  }
+  return [...cart, { name, qty: 1 }];
+}
+console.log(addToCart([{ name: "ชา", qty: 1 }], "ชา"));
+--- check
+await run();
+await eq('addToCart([{ name: "ชา", qty: 1 }], "ชา")', [{ name: "ชา", qty: 2 }]);
+await eq('addToCart([{ name: "ชา", qty: 1 }], "นม")', [{ name: "ชา", qty: 1 }, { name: "นม", qty: 1 }]);
+await eq('(() => { const c = [{ name: "ชา", qty: 1 }]; addToCart(c, "ชา"); addToCart(c, "นม"); return c; })()', [{ name: "ชา", qty: 1 }]);
+=== โจทย์: อ่านข้อมูลที่อาจไม่มี
+เขียน `cityOf(user)` คืนเมืองจาก `user.address.city` ถ้าชั้นไหนไม่มีให้คืน `"ไม่ระบุ"` ต้องไม่พังแม้ `user` เป็น `null`
+--- start
+function cityOf(user) {
+  return user.address.city;
+}
+--- hint
+`user?.address?.city ?? "ไม่ระบุ"`
+--- solution
+function cityOf(user) {
+  return user?.address?.city ?? "ไม่ระบุ";
+}
+console.log(cityOf({ address: { city: "น่าน" } }));
+--- check
+await run();
+await eq('cityOf({ address: { city: "น่าน" } })', "น่าน");
+await eq("cityOf({ address: null })", "ไม่ระบุ");
+await eq("cityOf({})", "ไม่ระบุ");
+await eq("cityOf(null)", "ไม่ระบุ");
+=== บท: ขอบเขตตัวแปร การอ้างอิง และ closure
+สามเรื่องนี้อธิบายบั๊กที่งงที่สุดของ JavaScript เข้าใจแล้วจะอ่านโค้ดคนอื่นได้สบาย
+
+## ขอบเขต (scope)
+ตัวแปรจาก `let` และ `const` อยู่ในบล็อก `{ }` ที่ประกาศเท่านั้น
+
+```js
+const shop = "มะลิ";
+if (true) {
+  const secret = "อยู่ในนี้";
+  console.log(shop, secret);
+}
+console.log(typeof secret);
+```
+
+ข้างในมองเห็นข้างนอก แต่ข้างนอกมองไม่เห็นข้างใน
+
+## ชื่อซ้ำในชั้นใน
+```js
+const x = "นอก";
+{
+  const x = "ใน";
+  console.log(x);
+}
+console.log(x);
+```
+
+เป็นคนละตัวแปร ไม่กระทบกัน แต่เลี่ยงไว้จะอ่านง่ายกว่า
+
+## ใช้ก่อนประกาศไม่ได้
+```js error
+console.log(total);
+let total = 5;
+```
+
+แต่ `function` ที่ประกาศแบบเต็มเรียกก่อนได้ เพราะ JavaScript เตรียมให้ก่อนเริ่มทำงาน
+
+```js
+console.log(add(1, 2));
+function add(a, b) { return a + b; }
+```
+
+## ค่าเดี่ยวคัดลอก แต่ object อ้างอิง
+ตัวเลข ข้อความ และ boolean คัดลอกค่าไปเลย
+
+```js
+let a = 5;
+let b = a;
+b = 9;
+console.log(a, b);
+```
+
+แต่ object และ array ตัวแปรเก็บแค่ **ที่อยู่** ให้ค่ากันจึงได้ที่อยู่เดียวกัน
+
+```js
+const cart = ["ชา"];
+const same = cart;
+same.push("นม");
+console.log(cart);
+console.log(cart === same);
+```
+
+เหมือนมีบ้านหลังเดียวแต่จดที่อยู่ไว้สองแผ่น
+
+## ส่งเข้าฟังก์ชันก็เช่นกัน
+```js
+function addVat(item) {
+  item.price *= 1.07;
+}
+const tea = { price: 100 };
+addVat(tea);
+console.log(tea.price);
+```
+
+ฟังก์ชันแอบแก้ของข้างนอก เป็นที่มาของบั๊กที่หายาก ให้คืนตัวใหม่แทน
+
+```js
+const addVat = (item) => ({ ...item, price: item.price * 1.07 });
+const tea = { price: 100 };
+console.log(addVat(tea).price, tea.price);
+```
+
+arrow ที่คืน object ต้องครอบด้วย `( )` ไม่อย่างนั้น `{` จะถูกมองเป็นบล็อก
+
+## คัดลอกตื้นกับลึก
+`{ ...obj }` และ `[...list]` คัดลอกแค่ชั้นแรก
+
+```js
+const original = { name: "ต้น", tags: ["a"] };
+const shallow = { ...original };
+shallow.tags.push("b");
+console.log(original.tags);
+const deep = structuredClone(original);
+deep.tags.push("c");
+console.log(original.tags, deep.tags);
+```
+
+`structuredClone` คัดลอกทุกชั้น
+
+## closure: ฟังก์ชันจำของรอบตัว
+ฟังก์ชันที่สร้างในฟังก์ชันอื่น จะ **จำตัวแปรรอบตัวได้** แม้ฟังก์ชันนอกจบไปแล้ว
+
+```js
+function makeCounter() {
+  let count = 0;
+  return () => {
+    count++;
+    return count;
+  };
+}
+const a = makeCounter();
+const b = makeCounter();
+console.log(a(), a(), a());
+console.log(b());
+```
+
+- `count` อยู่ต่อเพราะฟังก์ชันที่คืนออกมายังใช้มัน
+- แต่ละครั้งที่เรียก `makeCounter` ได้ `count` ของตัวเอง
+- ข้างนอกแตะ `count` ตรง ๆ ไม่ได้ จึงใช้ซ่อนข้อมูลได้
+
+## closure ในงานจริง
+สร้างฟังก์ชันเฉพาะทางจากฟังก์ชันทั่วไป
+
+```js
+const discountBy = (percent) => (price) => price * (1 - percent / 100);
+const member = discountBy(10);
+const vip = discountBy(25);
+console.log(member(200), vip(200));
+```
+
+ปุ่มทุกปุ่มในหน้าเว็บและ hook ของ React ทำงานได้เพราะ closure
+
+## สรุป
+- `let`/`const` อยู่ในบล็อกของมัน
+- object กับ array ส่งกันด้วยที่อยู่ แก้ที่หนึ่งเห็นทุกที่
+- closure คือฟังก์ชันที่จำตัวแปรรอบตัวตอนถูกสร้าง
+=== ควิซ
+? โค้ดนี้พิมพ์อะไร
+```
+const a = [1];
+const b = a;
+b.push(2);
+console.log(a.length);
+```
++ `2`
+- `1`
+- `3`
+- เกิด error
+! `a` กับ `b` คือ array ตัวเดียวกัน
+? `let x = 1; let y = x; y = 5;` แล้ว `x` เป็นอะไร
++ `1`
+- `5`
+- `undefined`
+- `6`
+! ตัวเลขถูกคัดลอกค่า
+? คัดลอก object ที่มี object ซ้อนข้างในให้แยกกันสนิท ใช้อะไร
++ `structuredClone(obj)`
+- `{ ...obj }`
+- `const b = obj`
+- `Object.keys(obj)`
+! `{ ...obj }` คัดลอกแค่ชั้นแรก
+? ตัวแปร `const` ที่ประกาศใน `if { }` ใช้ข้างนอกได้ไหม
++ ไม่ได้
+- ได้เสมอ
+- ได้ถ้า if เป็นจริง
+- ได้ถ้าใช้ชื่อไม่ซ้ำ
+! ขอบเขตคือบล็อก `{ }` ที่ประกาศ
+? closure คืออะไร
++ ฟังก์ชันที่จำตัวแปรรอบตัวตอนถูกสร้าง
+- ฟังก์ชันที่ไม่มีพารามิเตอร์
+- การปิดโปรแกรม
+- ฟังก์ชันที่เรียกตัวเอง
+! จึงใช้เก็บสถานะส่วนตัวได้โดยไม่ต้องมีตัวแปรข้างนอก
+? arrow ที่คืน object เขียนอย่างไร
++ `() => ({ a: 1 })`
+- `() => { a: 1 }`
+- `() => [ a: 1 ]`
+- `() => return { a: 1 }`
+! ไม่มีวงเล็บ `{ }` จะเป็นบล็อกคำสั่ง ได้ `undefined`
+=== โจทย์: ตัวนับที่ตั้งค่าได้
+เขียน `makeCounter(start, step)` คืนฟังก์ชัน เรียกครั้งแรกได้ `start` ครั้งต่อไปเพิ่มทีละ `step` ค่าเริ่มต้นคือ `start = 0` และ `step = 1`
+--- start
+function makeCounter(start, step) {
+
+}
+--- hint
+เก็บ `let value = start` แล้วคืนฟังก์ชันที่จำค่าเดิมไว้ก่อน เพิ่ม แล้วคืนค่าเดิม
+--- solution
+function makeCounter(start = 0, step = 1) {
+  let value = start;
+  return () => {
+    const now = value;
+    value += step;
+    return now;
+  };
+}
+const next = makeCounter(10, 5);
+console.log(next(), next(), next());
+--- check
+await run();
+await eq("(() => { const c = makeCounter(10, 5); return [c(), c(), c()]; })()", [10, 15, 20]);
+await eq("(() => { const c = makeCounter(); return [c(), c()]; })()", [0, 1]);
+await eq("(() => { const a = makeCounter(), b = makeCounter(); a(); a(); return b(); })()", 0);
+=== โจทย์: ซ่อมฟังก์ชันที่แอบแก้ข้อมูล
+`applyDiscount` แก้ข้อมูลเดิมโดยไม่ตั้งใจ แก้ให้คืน **รายการใหม่** ที่ลดราคาแล้ว และของเดิมไม่เปลี่ยน
+--- start
+function applyDiscount(items, percent) {
+  for (const item of items) {
+    item.price = item.price * (1 - percent / 100);
+  }
+  return items;
+}
+--- hint
+ใช้ `items.map(...)` คืน `{ ...item, price: ... }`
+--- solution
+function applyDiscount(items, percent) {
+  return items.map((item) => ({ ...item, price: item.price * (1 - percent / 100) }));
+}
+console.log(applyDiscount([{ name: "ชา", price: 100 }], 10));
+--- check
+await run();
+await eq('applyDiscount([{ name: "ชา", price: 100 }, { name: "นม", price: 50 }], 10)', [{ name: "ชา", price: 90 }, { name: "นม", price: 45 }]);
+await eq('(() => { const l = [{ price: 100 }]; applyDiscount(l, 50); return l[0].price; })()', 100);
+=== โจทย์: ทำงานได้ครั้งเดียว
+เขียน `once(fn)` คืนฟังก์ชันใหม่ เรียกครั้งแรกจะเรียก `fn` ด้วยอาร์กิวเมนต์ที่ได้รับและคืนผล ครั้งต่อ ๆ ไปคืนผลเดิมโดย **ไม่เรียก `fn` อีก**
+--- start
+function once(fn) {
+  return fn;
+}
+--- hint
+ใช้ closure จำสองอย่าง: `called` (เคยเรียกหรือยัง) และ `result`
+--- solution
+function once(fn) {
+  let called = false;
+  let result;
+  return (...args) => {
+    if (!called) {
+      called = true;
+      result = fn(...args);
+    }
+    return result;
+  };
+}
+const pay = once((n) => `จ่าย ${n} บาท`);
+console.log(pay(100), pay(999));
+--- check
+await run();
+await eq("(() => { let n = 0; const f = once(x => { n++; return x * 2; }); return [f(5), f(100), f(7), n]; })()", [10, 10, 10, 1]);
+await eq("(() => { let n = 0; const f = once(() => { n++; }); f(); f(); return n; })()", 1);
+=== บท: จัดการข้อผิดพลาดและ JSON
+โปรแกรมจริงต้องรับมือข้อมูลผิด ๆ ได้โดยไม่ล้มทั้งหน้า และข้อมูลที่ส่งกันระหว่างระบบเกือบทั้งหมดเป็น JSON
+
+## ชนิดของ error ที่เจอบ่อย
+| ชนิด | ความหมาย |
+| --- | --- |
+| `SyntaxError` | เขียนผิดรูปแบบ โปรแกรมไม่เริ่มทำงานเลย |
+| `ReferenceError` | ใช้ชื่อที่ไม่มี |
+| `TypeError` | ใช้ค่าผิดประเภท เช่น เรียกสิ่งที่ไม่ใช่ฟังก์ชัน |
+| `RangeError` | ค่าอยู่นอกช่วงที่รับได้ |
+
+## try และ catch
+ถ้าใน `try` เกิด error จะกระโดดไป `catch` ทันที แล้วโปรแกรมทำงานต่อ
+
+```js
+try {
+  const user = null;
+  console.log(user.name);
+  console.log("บรรทัดนี้ไม่ทำงาน");
+} catch (error) {
+  console.log("จับได้:", error.name, "-", error.message);
+}
+console.log("โปรแกรมไปต่อ");
+```
+
+## finally
+ทำเสมอ ไม่ว่าจะสำเร็จหรือพัง เหมาะกับการเก็บกวาด เช่น ปิดข้อความ "กำลังโหลด"
+
+```js
+function load(ok) {
+  try {
+    if (!ok) throw new Error("โหลดไม่ได้");
+    return "ข้อมูล";
+  } catch (e) {
+    return "ใช้ข้อมูลเก่า";
+  } finally {
+    console.log("ปิดตัวหมุน");
+  }
+}
+console.log(load(true));
+console.log(load(false));
+```
+
+## สร้าง error เอง
+เมื่อได้ค่าที่ทำงานต่อไม่ได้ ให้ `throw` ทันที ดีกว่าปล่อยค่าผิดไหลไปพังที่อื่น
+
+```js
+function withdraw(balance, amount) {
+  if (typeof amount !== "number") throw new TypeError("จำนวนเงินต้องเป็นตัวเลข");
+  if (amount > balance) throw new Error(`เงินไม่พอ ขาดอีก ${amount - balance} บาท`);
+  return balance - amount;
+}
+try {
+  withdraw(100, 250);
+} catch (e) {
+  console.log(e.message);
+}
+```
+
+ให้ `throw new Error("...")` เสมอ อย่า throw ข้อความเปล่า เพราะจะไม่รู้ว่าเกิดจากบรรทัดไหน
+
+## จับเฉพาะที่จัดการได้
+```
+try {
+  save();
+} catch (e) {
+}
+```
+
+`catch` ว่างแบบนี้อันตราย ปัญหาเกิดแล้วไม่มีใครรู้ อย่างน้อยต้อง `console.error(e)` หรือบอกผู้ใช้ ถ้าไม่รู้จะทำอะไรกับมัน อย่าจับ
+
+## JSON คืออะไร
+ข้อความที่หน้าตาคล้าย object ใช้ส่งข้อมูลข้ามระบบและข้ามภาษา กฎเข้มกว่า
+
+- ชื่อและข้อความต้องอยู่ใน `" "` เท่านั้น
+- ไม่มีจุลภาคตัวสุดท้าย ไม่มีคอมเมนต์ ไม่มีฟังก์ชัน
+
+```js
+const user = { name: "มะลิ", age: 24, tags: ["vip"] };
+const text = JSON.stringify(user);
+console.log(text, typeof text);
+const back = JSON.parse(text);
+console.log(back.name, back.tags[0]);
+```
+
+- `JSON.stringify` object เป็นข้อความ
+- `JSON.parse` ข้อความเป็น object
+- จัดให้อ่านง่ายด้วย `JSON.stringify(user, null, 2)`
+
+```js
+console.log(JSON.stringify({ a: 1, b: [2, 3] }, null, 2));
+console.log(JSON.stringify({ when: new Date(0), nothing: undefined, fn() {} }));
+```
+
+วันที่กลายเป็นข้อความ ส่วน `undefined` และฟังก์ชัน **หายไปเงียบ ๆ**
+
+## JSON จากข้างนอกอาจพัง
+`JSON.parse` จะ throw ถ้ารูปแบบผิด ข้อมูลจากภายนอกจึงต้องครอบ `try`
+
+```js
+function parseSafe(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+console.log(parseSafe('{"ok": true}'));
+console.log(parseSafe("{ok: true}"));
+```
+
+## ไล่หาบั๊ก
+1. อ่านบรรทัดและข้อความ error ให้จบ
+2. `console.log` ค่าก่อนบรรทัดที่พัง ดูว่าต่างจากที่คิดตรงไหน
+3. ใน DevTools แท็บ **Sources** กดเลขบรรทัดเพื่อวางจุดหยุด แล้วเดินทีละบรรทัด หรือเขียน `debugger;` ในโค้ด
+4. ตัดโค้ดให้เล็กที่สุดที่ยังพังอยู่
+
+## สรุป
+- `try / catch / finally` และ `throw new Error("...")`
+- อย่าปล่อย `catch` ว่าง
+- `JSON.stringify` ออก `JSON.parse` เข้า และครอบ `try` เมื่อข้อมูลมาจากภายนอก
+=== ควิซ
+? บรรทัดใน `try` หลังจุดที่เกิด error จะเป็นอย่างไร
++ ไม่ถูกทำ ข้ามไป `catch`
+- ทำต่อจนจบแล้วค่อยไป `catch`
+- ทำซ้ำอีกครั้ง
+- ทำหลัง `catch`
+! กระโดดไป `catch` ทันที
+? ข้อใดเป็น JSON ที่ถูกต้อง
++ `{"name": "มะลิ"}`
+- `{name: "มะลิ"}`
+- `{'name': 'มะลิ'}`
+- `{"name": "มะลิ",}`
+! ชื่อต้องอยู่ในฟันหนูคู่ และห้ามมีจุลภาคท้าย
+? `JSON.stringify({ a: undefined })` ได้อะไร
++ `{}`
+- `{"a":undefined}`
+- `{"a":null}`
+- เกิด error
+! `undefined` ถูกตัดออก
+? `finally` ทำงานเมื่อไร
++ ทุกครั้ง ทั้งสำเร็จและพัง
+- เฉพาะเมื่อพัง
+- เฉพาะเมื่อสำเร็จ
+- เมื่อไม่มี `catch`
+! เหมาะกับงานเก็บกวาด
+? ทำไม `catch {}` ที่ว่างเปล่าจึงอันตราย
++ ปัญหาถูกซ่อน ไม่มีใครรู้ว่าเกิดขึ้น
+- ทำให้โปรแกรมช้า
+- ผิดไวยากรณ์
+- ทำให้ `try` ทำงานซ้ำ
+! อย่างน้อยควรบันทึกหรือบอกผู้ใช้
+? ได้ข้อความ `Cannot read properties of undefined (reading 'name')` แปลว่าอะไร
++ สิ่งที่อยู่หน้า `.name` เป็น `undefined`
+- `name` เป็น `undefined`
+- ไม่มีตัวแปรชื่อ `name`
+- `name` เป็นข้อความว่าง
+! ให้ดูว่าทำไมตัวหน้าจุดถึงไม่มีค่า
+=== โจทย์: อ่านอายุอย่างปลอดภัย
+เขียน `readAge(text)` แปลงข้อความเป็นตัวเลขแล้วคืนค่า
+
+- ถ้าไม่ใช่ตัวเลข ให้ `throw` error ข้อความ `อายุต้องเป็นตัวเลข`
+- ถ้าน้อยกว่า 0 หรือมากกว่า 150 ให้ `throw` ข้อความ `อายุอยู่นอกช่วง`
+--- start
+function readAge(text) {
+  return Number(text);
+}
+--- hint
+แปลงด้วย `Number(text)` แล้วเช็ก `Number.isNaN(age)` ก่อน
+--- solution
+function readAge(text) {
+  const age = Number(text);
+  if (Number.isNaN(age)) throw new Error("อายุต้องเป็นตัวเลข");
+  if (age < 0 || age > 150) throw new Error("อายุอยู่นอกช่วง");
+  return age;
+}
+console.log(readAge("24"));
+--- check
+await run();
+await eq('readAge("24")', 24);
+await eq('readAge("150")', 150);
+need((await throws('readAge("สิบ")')).message === "อายุต้องเป็นตัวเลข", 'readAge("สิบ") ข้อความ error ยังไม่ตรง');
+for (const bad of ['"-1"', '"151"']) need((await throws(`readAge(${bad})`)).message === "อายุอยู่นอกช่วง", `readAge(${bad}) ข้อความ error ยังไม่ตรง`);
+=== โจทย์: โหลดการตั้งค่า
+เขียน `loadSettings(text)` อ่าน JSON แล้วรวมกับค่าเริ่มต้น `{ theme: "light", size: 16 }` ค่าใน JSON ทับค่าเริ่มต้น ถ้า JSON พังหรือเป็น `null` ให้คืนค่าเริ่มต้น
+--- start
+function loadSettings(text) {
+  return JSON.parse(text);
+}
+--- hint
+ใน `try` คืน `{ ...defaults, ...JSON.parse(text) }` ใน `catch` คืน `defaults` (การกระจาย `null` ได้ object ว่าง ไม่พัง)
+--- solution
+function loadSettings(text) {
+  const defaults = { theme: "light", size: 16 };
+  try {
+    return { ...defaults, ...JSON.parse(text) };
+  } catch {
+    return defaults;
+  }
+}
+console.log(loadSettings('{"theme": "dark"}'));
+--- check
+await run();
+await eq(`loadSettings('{"theme": "dark"}')`, { theme: "dark", size: 16 });
+await eq('loadSettings("พัง")', { theme: "light", size: 16 });
+await eq('loadSettings("null")', { theme: "light", size: 16 });
+=== โจทย์: คิดเงินโดยไม่ล้มทั้งใบ
+`orders` เป็นรายการข้อความ JSON บางอันเสีย เขียน `sumOrders(orders)` คืน `{ total, broken }` โดย `total` คือผลรวม `amount` ของอันที่อ่านได้ และ `broken` คือจำนวนที่อ่านไม่ได้
+--- start
+function sumOrders(orders) {
+  let total = 0;
+  let broken = 0;
+  for (const text of orders) {
+    total += JSON.parse(text).amount;
+  }
+  return { total, broken };
+}
+--- hint
+วาง `try / catch` ไว้ **ในลูป** เพื่อให้อันที่เสียไม่กระทบอันอื่น
+--- solution
+function sumOrders(orders) {
+  let total = 0;
+  let broken = 0;
+  for (const text of orders) {
+    try {
+      total += JSON.parse(text).amount;
+    } catch {
+      broken++;
+    }
+  }
+  return { total, broken };
+}
+console.log(sumOrders(['{"amount": 100}', "เสีย"]));
+--- check
+await run();
+await eq(`sumOrders(['{"amount": 100}', "เสีย", '{"amount": 50}', "{"])`, { total: 150, broken: 2 });
+await eq("sumOrders([])", { total: 0, broken: 0 });

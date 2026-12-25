@@ -1,0 +1,973 @@
+=== บท: จัดตารางด้วย grid
+grid จัดของเป็นแถวและคอลัมน์พร้อมกัน เหมาะกับแกลเลอรี หน้ารายการสินค้า และโครงของทั้งหน้า
+
+## สร้างคอลัมน์
+```html
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid div { background: teal; color: white; padding: 20px; }
+</style>
+<div class="grid">
+  <div>1</div><div>2</div><div>3</div>
+  <div>4</div><div>5</div>
+</div>
+```
+
+- `grid-template-columns` บอกจำนวนและขนาดคอลัมน์ มีกี่ค่าก็กี่คอลัมน์
+- `fr` คือส่วนแบ่งของที่ว่าง `1fr 1fr 1fr` คือสามคอลัมน์เท่ากัน
+- ของที่เกินจะขึ้นแถวใหม่เอง
+
+## repeat และขนาดผสม
+```html
+<style>
+  .a { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+  .b { display: grid; grid-template-columns: 120px 1fr 80px; gap: 8px; }
+  .a div, .b div { background: #dff0ea; padding: 12px; }
+</style>
+<div class="a"><div>1</div><div>2</div><div>3</div><div>4</div></div>
+<div class="b"><div>คงที่ 120</div><div>กินที่เหลือ</div><div>80</div></div>
+```
+
+## จำนวนคอลัมน์ปรับเองตามจอ
+สูตรนี้ใช้บ่อยที่สุดในงานจริง: การ์ดกว้างอย่างน้อย 140px มีที่เท่าไรก็ใส่เท่านั้น
+
+```html
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .cards div { background: #fdf3d8; padding: 24px 12px; }
+</style>
+<div class="cards"><div>ลาเต้</div><div>มอคค่า</div><div>ชาไทย</div><div>โกโก้</div><div>โซดา</div></div>
+```
+
+- `minmax(140px, 1fr)` คืออย่างน้อย 140px มากสุดหนึ่งส่วน
+- `auto-fill` คือใส่คอลัมน์เท่าที่พอดี
+
+ลองย่อความกว้างกรอบผลลัพธ์ (ลากมุมขวาล่าง) จำนวนคอลัมน์จะเปลี่ยนเอง
+
+## กินหลายช่อง
+```html
+<style>
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid div { background: lavender; padding: 16px; }
+  .wide { grid-column: span 2; }
+  .tall { grid-row: span 2; }
+  .full { grid-column: 1 / -1; }
+</style>
+<div class="grid">
+  <div class="wide">กว้าง 2 ช่อง</div>
+  <div class="tall">สูง 2 แถว</div>
+  <div>ก</div><div>ข</div>
+  <div class="full">เต็มแถว</div>
+</div>
+```
+
+- `span 2` คือกินสองช่อง
+- `1 / -1` คือตั้งแต่เส้นแรกถึงเส้นสุดท้าย
+
+## วางโครงหน้าด้วยชื่อพื้นที่
+อ่านแล้วเห็นหน้าตาเลย
+
+```html
+<style>
+  .page {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    grid-template-areas:
+      "head head"
+      "side main"
+      "foot foot";
+    gap: 8px;
+  }
+  .page > * { background: #e4e7fb; padding: 14px; }
+  header { grid-area: head; }
+  aside { grid-area: side; }
+  main { grid-area: main; }
+  footer { grid-area: foot; }
+</style>
+<div class="page">
+  <header>หัว</header>
+  <aside>เมนู</aside>
+  <main>เนื้อหา</main>
+  <footer>ท้าย</footer>
+</div>
+```
+
+## จัดของในช่อง
+```html
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 1fr; height: 120px; gap: 8px; place-items: center; }
+  .grid div { background: coral; padding: 8px; }
+</style>
+<div class="grid"><div>กลางช่อง</div><div>กลางช่อง</div></div>
+```
+
+`place-items: center` คือกลางทั้งสองแนว สั้นที่สุดสำหรับจัดของไว้กลางกล่อง
+
+## flex หรือ grid
+- เรียงทิศเดียว ให้ขนาดเนื้อหาเป็นตัวกำหนด: **flex** เช่น แถบเมนู แถวปุ่ม
+- ต้องตรงกันทั้งแถวและคอลัมน์: **grid** เช่น การ์ดสินค้า โครงหน้า
+- ใช้ร่วมกันได้ เช่น โครงหน้าเป็น grid ข้างในหัวเป็น flex
+
+## สรุป
+- `grid-template-columns` กำหนดคอลัมน์ `fr` คือส่วนแบ่ง
+- `repeat(auto-fill, minmax(200px, 1fr))` จำนวนคอลัมน์ปรับเอง
+- `grid-column: span 2` กินหลายช่อง
+=== ควิซ
+? `grid-template-columns: 1fr 2fr` ในกล่องที่ว่าง 600px (ไม่มี gap) ได้อะไร
++ 200px และ 400px
+- 300px และ 300px
+- 1px และ 2px
+- 400px และ 200px
+! รวม 3 ส่วน ส่วนละ 200px
+? ของ 7 ชิ้นใน grid 3 คอลัมน์ มีกี่แถว
++ 3 แถว
+- 2 แถว
+- 7 แถว
+- 1 แถว
+! 3 + 3 + 1 ของที่เกินขึ้นแถวใหม่เอง
+? ทำให้ element กินเต็มทุกคอลัมน์ ใช้อะไร
++ `grid-column: 1 / -1`
+- `grid-row: span 3`
+- `width: 1fr`
+- `display: block`
+! `-1` คือเส้นสุดท้าย ไม่ว่าจะมีกี่คอลัมน์
+? `repeat(auto-fill, minmax(200px, 1fr))` ทำอะไร
++ ใส่คอลัมน์เท่าที่พอ แต่ละอันไม่ต่ำกว่า 200px
+- สร้าง 200 คอลัมน์
+- คอลัมน์กว้าง 200px คงที่เสมอ
+- ซ่อนของที่ล้น
+! เมื่อจอแคบ จำนวนคอลัมน์จะลดเองโดยไม่ต้องเขียน media query
+? แถบเมนูที่มีลิงก์เรียงแถวเดียว เหมาะกับอะไรที่สุด
++ flexbox
+- grid ที่กำหนดทุกช่อง
+- ตาราง
+- `<br>`
+! เรียงทิศเดียวและขนาดขึ้นกับเนื้อหา เป็นงานของ flex
+=== โจทย์: แกลเลอรี 3 คอลัมน์
+จัด `.gallery` เป็น grid 3 คอลัมน์เท่ากัน ห่างกัน `10px` และให้ `.cover` กินเต็มแถวแรก
+--- start
+<style>
+  body { margin: 0; }
+  .gallery div { background: #cfe8dc; height: 80px; }
+</style>
+<div class="gallery">
+  <div class="cover">ปก</div>
+  <div>1</div><div>2</div><div>3</div>
+  <div>4</div><div>5</div><div>6</div>
+</div>
+--- hint
+`grid-template-columns: repeat(3, 1fr)` และ `.cover { grid-column: 1 / -1; }`
+--- solution
+<style>
+  body { margin: 0; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .gallery div { background: #cfe8dc; height: 80px; }
+  .cover { grid-column: 1 / -1; }
+</style>
+<div class="gallery">
+  <div class="cover">ปก</div>
+  <div>1</div><div>2</div><div>3</div>
+  <div>4</div><div>5</div><div>6</div>
+</div>
+--- check
+need(css(".gallery", "display") === "grid", ".gallery ต้องเป็น display: grid");
+const [cover, ...rest] = all(".gallery > div").map(e => box(e)), g = box(".gallery");
+need(Math.abs(cover.width - g.width) < 1, "ปกต้องกว้างเต็มแถว");
+need(rest[0].top === rest[1].top && rest[1].top === rest[2].top && rest[3].top > rest[2].top, "ใต้ปกต้องมีแถวละ 3 ชิ้น");
+need(Math.abs(rest[0].width - rest[2].width) < 1, "คอลัมน์ต้องกว้างเท่ากัน");
+need(Math.round(rest[1].left - rest[0].right) === 10 && Math.round(rest[3].top - rest[0].bottom) === 10, "ช่องว่างต้องเป็น 10px");
+=== โจทย์: การ์ดที่ปรับจำนวนคอลัมน์เอง
+จัด `.shop` ให้การ์ดกว้างอย่างน้อย `180px` และขยายเต็มที่ว่าง ห่างกัน `20px` โดย **ห้ามใช้ `@media`**
+
+จอ 800px ต้องได้ 4 คอลัมน์ จอ 420px ต้องได้ 2 คอลัมน์ จอ 300px ต้องได้ 1 คอลัมน์
+--- start
+<style>
+  body { margin: 0; }
+  .shop article { background: #fdf3d8; padding: 12px; }
+</style>
+<div class="shop">
+  <article>กาแฟ</article><article>ชา</article><article>โกโก้</article>
+  <article>นม</article><article>โซดา</article>
+</div>
+--- hint
+ใช้ `repeat(auto-fill, minmax(180px, 1fr))`
+--- solution
+<style>
+  body { margin: 0; }
+  .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+  .shop article { background: #fdf3d8; padding: 12px; }
+</style>
+<div class="shop">
+  <article>กาแฟ</article><article>ชา</article><article>โกโก้</article>
+  <article>นม</article><article>โซดา</article>
+</div>
+--- check
+need(!/@media/.test(code), "ข้อนี้ห้ามใช้ @media");
+for (const [px, want] of [[800, 4], [420, 2], [300, 1]]) {
+  await width(px);
+  const cards = all(".shop article").map(e => box(e)), n = cards.filter(c => c.top === cards[0].top).length;
+  need(n === want, `จอ ${px}px ได้ ${n} คอลัมน์ ควรเป็น ${want}`);
+  if (n > 1) need(Math.round(cards[1].left - cards[0].right) === 20, "ต้องห่างกัน 20px");
+}
+=== โจทย์: โครงหน้าแดชบอร์ด
+จัด `.app` ให้
+
+- `header` อยู่บนสุด เต็มความกว้าง
+- `nav` อยู่ซ้าย กว้าง `160px`
+- `main` อยู่ขวาของ `nav` กินที่เหลือ
+- `footer` อยู่ล่างสุด เต็มความกว้าง
+--- start
+<style>
+  body { margin: 0; }
+  .app > * { background: #e4e7fb; }
+</style>
+<div class="app">
+  <header>หัว</header>
+  <nav>เมนู</nav>
+  <main>เนื้อหา</main>
+  <footer>ท้าย</footer>
+</div>
+--- hint
+สองคอลัมน์ `160px 1fr` แล้วให้ `header` กับ `footer` กิน `grid-column: 1 / -1` หรือใช้ `grid-template-areas` ก็ได้
+--- solution
+<style>
+  body { margin: 0; }
+  .app { display: grid; grid-template-columns: 160px 1fr; }
+  .app > * { background: #e4e7fb; }
+  header, footer { grid-column: 1 / -1; }
+</style>
+<div class="app">
+  <header>หัว</header>
+  <nav>เมนู</nav>
+  <main>เนื้อหา</main>
+  <footer>ท้าย</footer>
+</div>
+--- check
+const [h, n, m, f, app] = ["header", "nav", "main", "footer", ".app"].map(e => box(e));
+need(Math.abs(h.width - app.width) < 1 && Math.abs(f.width - app.width) < 1, "header และ footer ต้องเต็มความกว้าง");
+need(Math.round(n.width) === 160, "nav ต้องกว้าง 160px ตอนนี้ " + Math.round(n.width) + "px");
+need(n.top === m.top && m.left >= n.right && Math.abs(m.right - app.right) < 1, "main ต้องอยู่ขวาของ nav และกินที่เหลือ");
+need(h.bottom <= n.top && f.top >= m.bottom, "header ต้องอยู่บน footer ต้องอยู่ล่าง");
+=== บท: รองรับทุกขนาดจอ
+คนไทยส่วนใหญ่เปิดเว็บจากมือถือ หน้าที่ดีต้องอ่านได้ตั้งแต่จอ 320px ถึงจอคอม โดยใช้โค้ดชุดเดียว
+
+## เริ่มจาก viewport
+ไม่มีบรรทัดนี้ใน `<head>` มือถือจะแสดงหน้าเหมือนจอคอมแล้วย่อเล็กจนอ่านไม่ออก
+
+```
+<meta name="viewport" content="width=device-width, initial-scale=1">
+```
+
+## media query
+กฎใน `@media` ทำงานเมื่อเงื่อนไขจริง เลื่อนแถบ "ความกว้างจอ" ใต้ตัวอย่างดู
+
+```html
+<style>
+  .box { background: lightblue; padding: 20px; }
+  @media (width >= 500px) {
+    .box { background: lightgreen; }
+  }
+</style>
+<div class="box">แคบกว่า 500px เป็นฟ้า ตั้งแต่ 500px เป็นเขียว</div>
+```
+
+เขียนแบบเก่า `(min-width: 500px)` ก็ได้ผลเหมือนกัน และยังเจอบ่อยในโค้ดทั่วไป
+
+## เขียนสำหรับมือถือก่อน
+เริ่มจากคอลัมน์เดียว ซึ่งเป็นค่าปกติของ HTML อยู่แล้ว แล้วค่อย **เพิ่ม** คอลัมน์เมื่อจอกว้างพอ โค้ดจะสั้นกว่าเขียนจอคอมก่อนแล้วตามแก้
+
+```html
+<style>
+  .page { display: grid; gap: 12px; }
+  .page > * { background: #e4e7fb; padding: 16px; }
+  @media (width >= 600px) {
+    .page { grid-template-columns: 200px 1fr; }
+  }
+</style>
+<div class="page">
+  <aside>แถบข้าง</aside>
+  <main>เนื้อหา</main>
+</div>
+```
+
+จุดเปลี่ยน (breakpoint) ให้เลือกจาก **ตอนที่เนื้อหาเริ่มดูแย่** ไม่ต้องไล่ตามรุ่นมือถือ
+
+## รูปที่ไม่ล้นจอ
+```html
+<style>
+  img { max-width: 100%; height: auto; }
+</style>
+<img src="tree.svg" alt="ต้นไม้กลางทุ่ง" width="900" height="720">
+```
+
+`max-width: 100%` ให้รูปหดตามกล่อง `height: auto` รักษาสัดส่วน กฎนี้ควรมีทุกโปรเจกต์
+
+อยากให้รูปเต็มกรอบขนาดคงที่โดยไม่บี้ ใช้ `object-fit: cover`
+
+```html
+<style>
+  .thumb { width: 160px; height: 100px; object-fit: cover; border-radius: 8px; }
+</style>
+<img class="thumb" src="cat.svg" alt="แมวส้ม">
+```
+
+## ขนาดที่ยืดหยุ่นด้วย clamp
+`clamp(ต่ำสุด, ค่าที่อยากได้, สูงสุด)` ตัวอักษรโตตามจอแต่ไม่เล็กหรือใหญ่เกินไป
+
+```html
+<style>
+  h1 { font-size: clamp(1.5rem, 5vw, 3rem); }
+</style>
+<h1>หัวข้อที่โตตามจอ</h1>
+```
+
+`vw` คือ 1% ของความกว้างจอ `vh` คือ 1% ของความสูงจอ
+
+## ปุ่มต้องกดง่าย
+- เป้าที่ใช้นิ้วกดควรสูงอย่างน้อย 44px
+- ช่องกรอกควรมีตัวอักษรอย่างน้อย 16px ไม่อย่างนั้น iPhone จะซูมเข้าเอง
+- อย่าซ่อนข้อมูลสำคัญไว้หลัง `:hover` เพราะมือถือไม่มีเมาส์
+
+## container query
+`@media` ดูขนาดจอ แต่บางครั้งการ์ดใบเดียวกันอยู่ในช่องกว้างบ้างแคบบ้าง `@container` ดูขนาด **กล่องที่ครอบ** แทน
+
+```html
+<style>
+  .holder { container-type: inline-size; }
+  .card { background: #fdf3d8; padding: 12px; }
+  @container (width >= 400px) {
+    .card { display: flex; gap: 16px; align-items: center; }
+  }
+</style>
+<div class="holder">
+  <div class="card"><img src="cat.svg" alt="แมวส้ม" width="80" height="80"><p>กล่องกว้างพอ รูปกับข้อความจะอยู่ข้างกัน</p></div>
+</div>
+```
+
+## ทดสอบอย่างไร
+1. กด F12 แล้วกดไอคอนมือถือ (Ctrl+Shift+M) เพื่อจำลองจอ
+2. ลากให้แคบถึง 320px ต้องไม่มีแถบเลื่อนแนวนอน
+3. ลองเปิดบนมือถือจริงอย่างน้อยหนึ่งเครื่อง
+
+## สรุป
+- ต้องมี viewport และ `img { max-width: 100%; height: auto; }`
+- เขียนมือถือก่อน แล้วใช้ `@media (width >= ...)` เพิ่มคอลัมน์
+- grid แบบ `auto-fill` และ `clamp()` ช่วยลดจำนวน media query
+=== ควิซ
+? เขียนแบบ "มือถือก่อน" หมายถึงอะไร
++ กฎหลักเป็นของจอเล็ก แล้วใช้ `@media` เพิ่มสำหรับจอใหญ่
+- ทำเว็บแยกสำหรับมือถือ
+- ใช้ `px` เท่านั้น
+- ห้ามใช้ grid
+! จอเล็กคือคอลัมน์เดียวซึ่งง่ายที่สุด จึงใช้เป็นฐาน
+? `@media (width >= 700px)` ทำงานเมื่อไร
++ จอกว้างตั้งแต่ 700px ขึ้นไป
+- จอแคบกว่า 700px
+- จอกว้าง 700px พอดีเท่านั้น
+- เฉพาะตอนพิมพ์
+! เหมือน `min-width: 700px`
+? กฎใดทำให้รูปไม่ล้นจอและไม่บี้
++ `max-width: 100%; height: auto;`
+- `width: 100vw; height: 100px;`
+- `height: 100%;`
+- `overflow: scroll;`
+! หดตามกล่องและรักษาสัดส่วน
+? `clamp(1rem, 4vw, 2rem)` บนจอกว้างมาก ๆ ได้ค่าเท่าไร
++ `2rem`
+- `4vw`
+- `1rem`
+- `3rem`
+! ค่าสุดท้ายคือเพดาน
+? หน้าเว็บบนมือถือตัวเล็กมากเหมือนย่อจากจอคอม น่าจะขาดอะไร
++ `<meta name="viewport" ...>`
+- `<title>`
+- `@container`
+- `alt`
+! ถ้าไม่มี viewport มือถือจะทำเป็นว่าจอกว้างประมาณ 980px
+? `@container` ต่างจาก `@media` อย่างไร
++ ดูขนาดกล่องที่ครอบ ไม่ใช่ขนาดจอ
+- ใช้ได้เฉพาะมือถือ
+- ใช้กับสีเท่านั้น
+- เหมือนกันทุกอย่าง
+! ชิ้นส่วนเดียวกันจึงปรับตัวตามที่ที่มันไปวาง
+=== โจทย์: สองคอลัมน์เมื่อจอกว้าง
+จอแคบ: `.intro` และ `.photo` เรียงบนล่าง จอตั้งแต่ `700px` ขึ้นไป: อยู่ข้างกันกว้างเท่ากัน ห่างกัน `20px`
+--- start
+<style>
+  body { margin: 0; }
+  .hero > div { background: #dff0ea; padding: 20px; }
+</style>
+<section class="hero">
+  <div class="intro">สวัสดี</div>
+  <div class="photo">รูป</div>
+</section>
+--- hint
+ใน `@media (width >= 700px)` ให้ `.hero` เป็น grid `1fr 1fr` และมี `gap`
+--- solution
+<style>
+  body { margin: 0; }
+  .hero > div { background: #dff0ea; padding: 20px; }
+  @media (width >= 700px) {
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  }
+</style>
+<section class="hero">
+  <div class="intro">สวัสดี</div>
+  <div class="photo">รูป</div>
+</section>
+--- check
+await width(400);
+let a = box(".intro"), b = box(".photo");
+need(b.top >= a.bottom, "จอ 400px ต้องเรียงบนล่าง");
+await width(699);
+a = box(".intro"); b = box(".photo");
+need(b.top >= a.bottom, "จอ 699px ยังต้องเรียงบนล่าง");
+await width(700);
+a = box(".intro"); b = box(".photo");
+need(a.top === b.top && b.left > a.left, "จอ 700px ต้องอยู่ข้างกัน");
+need(Math.abs(a.width - b.width) < 1, "ต้องกว้างเท่ากัน");
+need(Math.round(b.left - a.right) === 20, "ต้องห่างกัน 20px");
+=== โจทย์: รูปและหัวข้อที่ปรับตามจอ
+- รูปทุกรูปต้องไม่ล้นกล่อง และไม่บี้
+- `h1` ใช้ `clamp` ให้เล็กสุด `24px` ใหญ่สุด `48px` และเป็น `6vw` ระหว่างนั้น
+--- start
+<style>
+  body { margin: 0; }
+</style>
+<h1>ป่าหลังบ้าน</h1>
+<img src="tree.svg" alt="ต้นไม้ใหญ่" width="1000" height="800">
+--- hint
+`img { max-width: 100%; height: auto; }` และ `h1 { font-size: clamp(24px, 6vw, 48px); }`
+--- solution
+<style>
+  body { margin: 0; }
+  img { max-width: 100%; height: auto; }
+  h1 { font-size: clamp(24px, 6vw, 48px); }
+</style>
+<h1>ป่าหลังบ้าน</h1>
+<img src="tree.svg" alt="ต้นไม้ใหญ่" width="1000" height="800">
+--- check
+for (const [px, size] of [[320, 24], [600, 36], [1000, 48]]) {
+  await width(px);
+  need(document.documentElement.scrollWidth <= px, `จอ ${px}px หน้ายังล้น`);
+  const i = box("img");
+  need(Math.abs(i.width / i.height - 1.25) < 0.02, `จอ ${px}px รูปบี้ ตอนนี้ ${Math.round(i.width)}x${Math.round(i.height)}`);
+  need(Math.abs(parseFloat(css("h1", "font-size")) - size) < 0.5, `จอ ${px}px h1 ควรเป็น ${size}px แต่เป็น ${css("h1", "font-size")}`);
+}
+=== โจทย์: เมนูที่เปลี่ยนตามจอ
+จอแคบกว่า `600px`: ลิงก์ใน `nav` เรียงลงมา แต่ละอันกว้างเต็มและสูงอย่างน้อย `44px` จอตั้งแต่ `600px`: เรียงเป็นแถวเดียว
+--- start
+<style>
+  body { margin: 0; }
+  nav a { background: #e4e7fb; }
+</style>
+<nav><a href="/">หน้าแรก</a><a href="/menu">เมนู</a><a href="/contact">ติดต่อ</a></nav>
+--- hint
+ให้ `nav` เป็น flex แบบ `column` ก่อน แล้วใน `@media (width >= 600px)` เปลี่ยนเป็น `row` ส่วน `a` ใช้ `min-height: 44px`
+--- solution
+<style>
+  body { margin: 0; }
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  nav a { background: #e4e7fb; min-height: 44px; }
+  @media (width >= 600px) {
+    nav { flex-direction: row; }
+  }
+</style>
+<nav><a href="/">หน้าแรก</a><a href="/menu">เมนู</a><a href="/contact">ติดต่อ</a></nav>
+--- check
+await width(360);
+let a = all("nav a").map(e => box(e));
+need(a[1].top >= a[0].bottom && a[2].top >= a[1].bottom, "จอ 360px ลิงก์ต้องเรียงลงมา");
+need(a.every(x => x.width > 330), "จอ 360px แต่ละลิงก์ต้องกว้างเต็ม");
+need(a.every(x => x.height >= 44), "แต่ละลิงก์ต้องสูงอย่างน้อย 44px ตอนนี้ " + Math.round(a[0].height) + "px");
+await width(700);
+a = all("nav a").map(e => box(e));
+need(a[0].top === a[1].top && a[1].top === a[2].top && a[1].left > a[0].left, "จอ 700px ต้องเรียงแถวเดียว");
+=== บท: ตำแหน่ง ชั้น และการเคลื่อนไหว
+flex กับ grid วางของเรียงกัน แต่บางอย่างต้องลอยทับ เช่น ป้ายลดราคา แถบเมนูที่ค้างบนจอ บทนี้ว่าด้วยการวางทับและทำให้ขยับ
+
+## position
+| ค่า | ความหมาย |
+| --- | --- |
+| `static` | ค่าปกติ เรียงตามหน้า |
+| `relative` | อยู่ที่เดิม แต่เป็นหลักให้ลูกที่เป็น absolute |
+| `absolute` | หลุดจากการเรียง วางเทียบกับแม่ที่มี position |
+| `fixed` | ติดกับจอ เลื่อนหน้าก็ไม่ขยับ |
+| `sticky` | เรียงปกติ พอเลื่อนถึงขอบแล้วติดอยู่ |
+
+## ป้ายมุมการ์ด
+คู่ที่ใช้บ่อยที่สุด: แม่ `relative` ลูก `absolute`
+
+```html
+<style>
+  .card { position: relative; width: 200px; padding: 24px; background: #dff0ea; }
+  .badge { position: absolute; top: 8px; right: 8px; background: crimson; color: white; padding: 2px 8px; }
+</style>
+<div class="card">กาแฟคั่ว <span class="badge">ลด 20%</span></div>
+```
+
+ถ้าแม่ไม่มี `position: relative` ป้ายจะไปเกาะมุมของทั้งหน้าแทน ลองลบบรรทัดนั้นดู
+
+## แถบที่ติดบนจอ
+```html
+<style>
+  body { margin: 0; }
+  .scroll { height: 180px; overflow: auto; border: 1px solid silver; }
+  .top { position: sticky; top: 0; background: teal; color: white; padding: 10px; }
+  .long { height: 500px; padding: 10px; background: linear-gradient(white, lightblue); }
+</style>
+<div class="scroll">
+  <div class="top">เลื่อนลงดู แถบนี้ติดอยู่ข้างบน</div>
+  <div class="long">เนื้อหายาว</div>
+</div>
+```
+
+`sticky` ต้องบอกขอบ เช่น `top: 0` ไม่อย่างนั้นไม่ทำงาน
+
+## z-index: ใครอยู่บน
+เมื่อของทับกัน ค่า `z-index` มากกว่าอยู่บน ใช้ได้กับ element ที่มี position (หรือเป็นลูกของ flex/grid)
+
+```html
+<style>
+  .a, .b { position: absolute; width: 110px; height: 70px; padding: 6px; }
+  .a { background: coral; top: 20px; left: 20px; z-index: 2; }
+  .b { background: skyblue; top: 50px; left: 70px; z-index: 1; }
+</style>
+<div style="height: 130px"><div class="a">z-index 2</div><div class="b">z-index 1</div></div>
+```
+
+## transition: เปลี่ยนแบบนุ่ม
+บอกว่าคุณสมบัติไหน ใช้เวลาเท่าไร
+
+```html
+<style>
+  .btn { background: teal; color: white; border: 0; padding: 12px 24px; border-radius: 8px; transition: background 0.2s, transform 0.2s; }
+  .btn:hover { background: darkslategray; transform: translateY(-3px); }
+</style>
+<button class="btn">ชี้ที่ปุ่มนี้</button>
+```
+
+ใส่ `transition` ที่ **สถานะปกติ** ไม่ใช่ที่ `:hover` จะได้นุ่มทั้งขาไปและขากลับ
+
+## transform
+ขยับ ย่อขยาย หมุน โดยไม่กระทบของรอบข้าง และลื่นกว่าเปลี่ยน `top` หรือ `width`
+
+```html
+<style>
+  div { display: inline-block; background: plum; padding: 14px; margin: 14px; }
+</style>
+<div style="transform: rotate(10deg)">หมุน</div>
+<div style="transform: scale(1.3)">ขยาย</div>
+<div style="transform: translateX(20px)">เลื่อน</div>
+```
+
+## animation
+เล่นเองโดยไม่ต้องรอให้ใครทำอะไร กำหนดท่าใน `@keyframes`
+
+```html
+<style>
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader { width: 40px; height: 40px; border: 4px solid #ddd; border-top-color: teal; border-radius: 50%; animation: spin 1s linear infinite; }
+</style>
+<div class="loader" role="status" aria-label="กำลังโหลด"></div>
+```
+
+## เคารพคนที่เวียนหัวกับการเคลื่อนไหว
+บางคนตั้งเครื่องให้ลดการเคลื่อนไหว ควรปิดให้ตามนั้น
+
+```
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+```
+
+นี่คือหนึ่งในไม่กี่ที่ที่ `!important` เหมาะสม เคลื่อนไหวเท่าที่ช่วยให้เข้าใจ อย่าใส่ทุกอย่างให้ขยับ
+
+## สรุป
+- ป้ายลอย: แม่ `relative` ลูก `absolute`
+- แถบติดจอ: `sticky` กับ `top: 0`
+- นุ่ม: `transition` ที่สถานะปกติ และขยับด้วย `transform`
+=== ควิซ
+? ลูกเป็น `position: absolute` จะวางเทียบกับอะไร
++ บรรพบุรุษที่ใกล้ที่สุดที่มี `position` ไม่ใช่ `static`
+- แม่เสมอ
+- จอเสมอ
+- พี่น้องตัวก่อนหน้า
+! จึงต้องใส่ `position: relative` ที่แม่ที่อยากให้เป็นหลัก
+? แถบเมนูที่เรียงปกติ แต่ติดขอบบนเมื่อเลื่อนถึง ใช้อะไร
++ `position: sticky; top: 0;`
+- `position: absolute; top: 0;`
+- `position: relative; top: 0;`
+- `z-index: 1;`
+! `sticky` ต้องมีขอบกำกับ เช่น `top`
+? ควรใส่ `transition` ที่ไหน
++ ที่สถานะปกติของ element
+- ที่ `:hover` เท่านั้น
+- ที่ `body`
+- ใน `@keyframes`
+! ถ้าใส่ที่ `:hover` ขากลับจะกระตุก
+? `z-index` ใส่แล้วไม่มีผล เพราะอะไรได้มากที่สุด
++ element นั้นเป็น `position: static`
+- ค่าต้องเกิน 100
+- ต้องใช้กับรูปเท่านั้น
+- ต้องมี `id`
+! ต้องมี position หรือเป็นลูกของ flex/grid
+? อยากให้การ์ดเลื่อนขึ้นตอนชี้แบบลื่นที่สุด ควรเปลี่ยนอะไร
++ `transform: translateY(...)`
+- `margin-top`
+- `height`
+- `top` โดยไม่มี position
+! transform ไม่ทำให้เบราว์เซอร์ต้องคำนวณตำแหน่งของรอบข้างใหม่
+? `prefers-reduced-motion: reduce` ใช้ทำอะไร
++ ปิดหรือลดการเคลื่อนไหวให้คนที่ตั้งเครื่องไว้
+- ทำให้แอนิเมชันเร็วขึ้น
+- ใช้กับมือถือเท่านั้น
+- ประหยัดอินเทอร์เน็ต
+! การเคลื่อนไหวเยอะทำให้บางคนเวียนหัวจริง ๆ
+=== โจทย์: ป้ายลดราคา
+วาง `.badge` ไว้มุม **ขวาบน** ของ `.card` ห่างขอบบนและขวา `10px`
+--- start
+<style>
+  .card { width: 240px; height: 140px; background: #fdf3d8; margin: 40px; }
+  .badge { background: crimson; color: white; padding: 4px 10px; }
+</style>
+<div class="card">
+  <span class="badge">ลด 30%</span>
+</div>
+--- hint
+`.card` ใช้ `position: relative` ส่วน `.badge` ใช้ `position: absolute` กับ `top` และ `right`
+--- solution
+<style>
+  .card { position: relative; width: 240px; height: 140px; background: #fdf3d8; margin: 40px; }
+  .badge { position: absolute; top: 10px; right: 10px; background: crimson; color: white; padding: 4px 10px; }
+</style>
+<div class="card">
+  <span class="badge">ลด 30%</span>
+</div>
+--- check
+const c = box(".card"), b = box(".badge");
+need(Math.round(b.top - c.top) === 10, `ป้ายห่างขอบบน ${Math.round(b.top - c.top)}px ต้องเป็น 10px`);
+need(Math.round(c.right - b.right) === 10, `ป้ายห่างขอบขวา ${Math.round(c.right - b.right)}px ต้องเป็น 10px`);
+=== โจทย์: ปุ่มที่มีชีวิต
+แต่ง `.btn` ให้
+
+- พื้น `teal` ตัวอักษร `white`
+- `:hover` พื้นเป็น `navy`
+- สีพื้นเปลี่ยนแบบนุ่มใช้เวลา `0.3s`
+- `:focus-visible` มีเส้นรอบ (`outline`) `3px solid orange`
+--- start
+<style>
+  .btn { padding: 12px 24px; }
+</style>
+<button class="btn">สั่งซื้อ</button>
+--- hint
+`transition: background 0.3s` อยู่ที่ `.btn` ไม่ใช่ `.btn:hover`
+--- solution
+<style>
+  .btn { padding: 12px 24px; background: teal; color: white; transition: background 0.3s; }
+  .btn:hover { background: navy; }
+  .btn:focus-visible { outline: 3px solid orange; }
+</style>
+<button class="btn">สั่งซื้อ</button>
+--- check
+need(css(".btn", "background-color") === color("teal") && css(".btn", "color") === color("white"), "ปกติต้องพื้น teal ตัวอักษร white");
+const at = css(".btn", "transition-property").split(", ").findIndex(p => /^(all|background(-color)?)$/.test(p));
+need(at >= 0 && css(".btn", "transition-duration").split(", ").at(at) === "0.3s", "transition ของสีพื้นต้องเป็น 0.3s ที่ .btn");
+const rules = [...document.styleSheets].flatMap(s => [...s.cssRules]).flatMap(r => [r, ...(r.cssRules ?? [])]);
+const find = state => rules.filter(r => r.selectorText?.includes(state));
+const hover = find(":hover"), focus = find(":focus-visible");
+need(hover.some(r => [r.style.background, r.style.backgroundColor].some(v => v === "navy")), "เพิ่มกฎ .btn:hover ให้พื้นเป็น navy");
+need(focus.some(r => /3px/.test(r.style.outline) && /solid/.test(r.style.outline) && /orange/.test(r.style.outline)), "เพิ่มกฎ .btn:focus-visible ที่มี outline: 3px solid orange");
+=== โจทย์: แถบหัวติดจอ
+ทำให้ `header` ติดอยู่ขอบบนของจอเมื่อเลื่อนหน้า และอยู่เหนือการ์ด `.card` (ซึ่งมี position อยู่แล้ว) ใช้ `sticky`
+--- start
+<style>
+  body { margin: 0; }
+  header { background: teal; color: white; padding: 12px; }
+  .card { position: relative; background: #fdf3d8; height: 1500px; }
+</style>
+<header>ร้านของเรา</header>
+<div class="card">เนื้อหายาว</div>
+--- hint
+`position: sticky; top: 0; z-index: 1;`
+--- solution
+<style>
+  body { margin: 0; }
+  header { background: teal; color: white; padding: 12px; position: sticky; top: 0; z-index: 1; }
+  .card { position: relative; background: #fdf3d8; height: 1500px; }
+</style>
+<header>ร้านของเรา</header>
+<div class="card">เนื้อหายาว</div>
+--- check
+need(css("header", "position") === "sticky", "ใช้ position: sticky");
+scrollTo(0, 400);
+await wait(50);
+need(Math.round(box("header").top) === 0, "เลื่อนหน้าแล้ว header ไม่ติดขอบบน");
+const h = box("header"), topmost = document.elementFromPoint(h.left + 20, h.top + 10);
+need(topmost && topmost.closest("header"), "การ์ดทับ header อยู่ ใส่ z-index ให้ header");
+=== บท: ทำเว็บให้เสร็จและเผยแพร่
+บทสุดท้ายรวมทุกอย่างเป็นหน้าเว็บจริงหนึ่งหน้า ตรวจคุณภาพ แล้วเอาขึ้นอินเทอร์เน็ตฟรี
+
+## ลำดับการทำที่ไม่หลงทาง
+1. **เขียน HTML ให้จบก่อน** ไม่ต้องสนหน้าตา อ่านแล้วเข้าใจเรื่องก็พอ
+2. **ตั้งค่ากลาง** box-sizing, ฟอนต์, สี เป็นตัวแปร
+3. **แต่งทีละส่วน จากบนลงล่าง** สำหรับจอมือถือ
+4. **เพิ่ม `@media`** ให้จอกว้าง
+5. **ตรวจ** คีย์บอร์ด สี และความเร็ว
+
+## ชุดเริ่มต้นที่ใช้ได้ทุกโปรเจกต์
+```
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: "Noto Sans Thai", sans-serif; line-height: 1.7; }
+img { max-width: 100%; height: auto; display: block; }
+button, input, select, textarea { font: inherit; }
+```
+
+## ตัวอย่างหน้าร้านฉบับเต็ม
+อ่านทีละส่วน แล้วลองเปลี่ยนสีที่ `--main` หรือเพิ่มการ์ด
+
+```html
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>มะลิคาเฟ่</title>
+<style>
+  :root { --main: #0a6b4b; --soft: #eef6f2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans Thai", Tahoma, sans-serif; line-height: 1.7; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 12px 20px; }
+  nav { display: flex; gap: 16px; }
+  a { color: var(--main); }
+  .hero { background: var(--soft); padding: 48px 20px; text-align: center; }
+  .hero h1 { font-size: clamp(1.8rem, 6vw, 3rem); line-height: 1.3; margin: 0; }
+  .button { display: inline-block; background: var(--main); color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; }
+  .menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; padding: 20px; max-width: 900px; margin: 0 auto; }
+  .menu article { border: 1px solid #d9e0da; border-radius: 10px; padding: 16px; }
+  .menu h3 { margin: 0; }
+  footer { padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <strong>มะลิคาเฟ่</strong>
+    <nav aria-label="เมนูหลัก"><a href="#menu">เมนู</a><a href="#contact">ติดต่อ</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>กาแฟดี ๆ ใกล้บ้าน</h1>
+      <p>เปิดทุกวัน 8:00 ถึง 17:00</p>
+      <a class="button" href="#menu">ดูเมนู</a>
+    </section>
+    <section id="menu" class="menu">
+      <article><h3>ลาเต้</h3><p>65 บาท</p></article>
+      <article><h3>ชาไทย</h3><p>55 บาท</p></article>
+      <article><h3>คุกกี้</h3><p>40 บาท</p></article>
+    </section>
+  </main>
+  <footer id="contact">โทร <a href="tel:+6653000000">053-000-000</a></footer>
+</body>
+</html>
+```
+
+## ตรวจให้ทุกคนใช้ได้ (accessibility)
+- กด Tab ไล่ทั้งหน้า ต้องไปถึงทุกปุ่มและลิงก์ และเห็นว่าอยู่ตรงไหน
+- ปุ่มคือ `<button>` ลิงก์คือ `<a href>` อย่าใช้ `<div>` แทน เพราะคีย์บอร์ดกดไม่ได้
+- ปุ่มที่มีแต่ไอคอนต้องมี `aria-label` บอกหน้าที่
+- ตัวอักษรตัดกับพื้นอย่างน้อย 4.5 ต่อ 1
+- อย่าบอกความหมายด้วยสีอย่างเดียว เช่น "ช่องสีแดงคือผิด" ต้องมีข้อความด้วย
+
+```html
+<button aria-label="ปิด">✕</button>
+```
+
+ใน Chrome กด F12 เลือกแท็บ **Lighthouse** แล้วกดวิเคราะห์ จะได้คะแนนพร้อมวิธีแก้
+
+## เอาขึ้นอินเทอร์เน็ต
+วิธีฟรีที่ง่าย
+
+- **GitHub Pages** อัปโหลดไฟล์ขึ้น GitHub แล้วเปิด Pages ในหน้าตั้งค่า (คอร์สนี้ก็อยู่บน GitHub Pages)
+- **Netlify** หรือ **Cloudflare Pages** ลากโฟลเดอร์ไปวางได้เลย
+
+ไฟล์หน้าแรกต้องชื่อ `index.html` และชื่อไฟล์ควรเป็นอังกฤษตัวเล็ก ไม่มีเว้นวรรค เพราะเซิร์ฟเวอร์ส่วนใหญ่แยกตัวเล็กตัวใหญ่ `Cat.jpg` กับ `cat.jpg` เป็นคนละไฟล์
+
+## ไปต่อทางไหน
+- **JavaScript** ให้หน้าโต้ตอบได้ (คอร์สถัดไปในหน้านี้)
+- **Tailwind CSS** เขียน CSS ด้วย class สำเร็จรูป นิยมมากในงาน React พอเข้าใจ CSS แล้วเรียนได้ในวันเดียว เช่น `class="flex gap-4 p-6"` คือ `display: flex; gap: 1rem; padding: 1.5rem`
+- เอกสารอ้างอิงที่ดีที่สุดคือ MDN (developer.mozilla.org)
+
+## สรุป
+- HTML ก่อน แล้วค่อย CSS จากจอเล็กไปจอใหญ่
+- ใช้แท็กให้ตรงหน้าที่ แล้ว accessibility จะได้มาเกือบฟรี
+- โจทย์ท้ายบทนี้คือโปรเจกต์จบ ทำผ่านแปลว่าคุณสร้างหน้าเว็บจริงได้แล้ว
+=== ควิซ
+? ควรเริ่มทำหน้าเว็บจากอะไร
++ HTML ที่มีเนื้อหาครบ
+- เลือกแอนิเมชัน
+- CSS ของจอคอม
+- ซื้อโดเมน
+! โครงเนื้อหาชัดก่อน การแต่งจะง่ายและแท็กจะตรงความหมาย
+? ทำไมไม่ควรใช้ `<div>` ทำปุ่ม
++ คีย์บอร์ดเลือกและกดไม่ได้
+- ใส่สีไม่ได้
+- ใช้บนมือถือไม่ได้
+- ช้ากว่า
+! `<button>` ได้ความสามารถเรื่องคีย์บอร์ดและการอ่านหน้าจอมาฟรี
+? ปุ่มที่มีแค่ไอคอนรูปถังขยะ ต้องเพิ่มอะไร
++ `aria-label="ลบ"`
+- `alt="ลบ"` ที่ปุ่ม
+- `title` ของหน้า
+- ไม่ต้องเพิ่ม
+! `alt` ใช้กับรูปเท่านั้น ปุ่มใช้ `aria-label`
+? หน้าแรกของเว็บควรตั้งชื่อไฟล์อะไร
++ `index.html`
+- `Home Page.html`
+- `หน้าแรก.html`
+- `main.css`
+! เซิร์ฟเวอร์จะหา `index.html` ให้เองเมื่อเปิดโฟลเดอร์
+? ใส่กรอบสีแดงที่ช่องที่กรอกผิด ยังขาดอะไร
++ ข้อความบอกว่าผิดอะไร
+- กรอบหนากว่านี้
+- แอนิเมชันสั่น
+- เสียงเตือน
+! บางคนแยกสีแดงไม่ออก และทุกคนอยากรู้ว่าต้องแก้อะไร
+? ในเครื่องรูปขึ้นปกติ แต่พออัปโหลดแล้วไม่ขึ้น โค้ดเขียน `cat.jpg` ไฟล์ชื่อ `Cat.jpg` เพราะอะไร
++ เซิร์ฟเวอร์แยกตัวพิมพ์เล็กใหญ่
+- รูปใหญ่เกินไป
+- ต้องใช้ PNG
+- ลืม `alt`
+! Windows ไม่แยก แต่เซิร์ฟเวอร์ส่วนใหญ่เป็น Linux ซึ่งแยก
+=== โจทย์: ซ่อมหน้าที่คนใช้คีย์บอร์ดใช้ไม่ได้
+แก้หน้านี้ให้ผ่านทุกข้อ
+
+- ปุ่มปิดต้องเป็น `<button>` ที่มี `aria-label` ว่า `ปิด`
+- รูปต้องมี `alt`
+- ช่องค้นหาต้องมี `label`
+- หน้าต้องมี `h1` หนึ่งอัน (เปลี่ยนจากข้อความตัวใหญ่ที่มีอยู่)
+--- start
+<div class="big">ค้นหาแมว</div>
+<div class="close">✕</div>
+<img src="cat.svg" width="100" height="100">
+<input name="q" placeholder="ชื่อแมว">
+--- hint
+เปลี่ยน `div` ตัวแรกเป็น `h1` ตัวที่สองเป็น `button` แล้วเพิ่ม `label for` คู่กับ `id`
+--- solution
+<h1>ค้นหาแมว</h1>
+<button class="close" aria-label="ปิด">✕</button>
+<img src="cat.svg" alt="แมวส้มนั่งยิ้ม" width="100" height="100">
+<label for="q">ชื่อแมว</label>
+<input id="q" name="q">
+--- check
+need(all("h1").length === 1 && text("h1") === "ค้นหาแมว", "ต้องมี h1 หนึ่งอัน เขียนว่า ค้นหาแมว");
+need($("button[aria-label]").getAttribute("aria-label").trim() === "ปิด", "ปุ่มปิดต้องมี aria-label=\"ปิด\"");
+need(($("img").getAttribute("alt") || "").trim().length > 2, "รูปต้องมี alt ที่บรรยายรูป");
+need($("input[name=q]").labels.length === 1 && text($("input[name=q]").labels[0]), "ช่องค้นหาต้องมี label ที่มีข้อความ");
+=== โจทย์: การ์ดโปรไฟล์
+ทำการ์ดโปรไฟล์ `.profile`
+
+- กว้างไม่เกิน `320px` อยู่กลางหน้า มุมมนอย่างน้อย `8px` ข้อความอยู่กลาง
+- รูป `cat.svg` เป็น **วงกลม** ขนาด 120x120 มี `alt`
+- ชื่อใน `h1` และคำแนะนำตัวใน `p`
+- ลิงก์ `.button` พื้นสีเข้ม ตัวอักษร `white` ใช้สีพื้นจากตัวแปร `--main`
+--- start
+<style>
+  :root { --main: #0a6b4b; }
+</style>
+<div class="profile">
+</div>
+--- hint
+รูปใน block ใช้ `display: block; margin: 0 auto` เพื่ออยู่กลาง ส่วน `.button` ใช้ `background: var(--main)`
+--- solution
+<style>
+  :root { --main: #0a6b4b; }
+  .profile { max-width: 320px; margin: 24px auto; padding: 24px; border-radius: 12px; background: #eef6f2; text-align: center; box-sizing: border-box; }
+  .profile img { border-radius: 50%; }
+  .button { display: inline-block; background: var(--main); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; }
+</style>
+<div class="profile">
+  <img src="cat.svg" alt="มะลิ แมวส้มยิ้ม" width="120" height="120">
+  <h1>มะลิ</h1>
+  <p>ชอบนอนและกำลังเรียนทำเว็บ</p>
+  <a class="button" href="mailto:mali@example.com">ส่งข้อความ</a>
+</div>
+--- check
+const p = box(".profile"), i = box(".profile img");
+need(p.width <= 385 && p.width >= 250, ".profile กว้าง " + Math.round(p.width) + "px ควรไม่เกิน 320px");
+need(Math.abs(p.left - (document.documentElement.clientWidth - p.right)) < 3, ".profile ยังไม่อยู่กลางหน้า");
+need(parseFloat(css(".profile", "border-top-left-radius")) >= 8, "มุมการ์ดต้องมนอย่างน้อย 8px");
+need(Math.round(i.width) === 120 && Math.round(i.height) === 120, "รูปต้องขนาด 120x120");
+need(css(".profile img", "border-top-left-radius") === "50%" || parseFloat(css(".profile img", "border-top-left-radius")) >= 60, "รูปต้องเป็นวงกลม");
+need($(".profile img").alt.trim(), "รูปต้องมี alt");
+need(Math.abs((i.left + i.right) - (p.left + p.right)) < 3 && css(".profile p", "text-align") === "center", "รูปและข้อความต้องอยู่กลางการ์ด");
+need(text(".profile h1") && text(".profile p"), "ต้องมีชื่อใน h1 และข้อความใน p");
+need(css(".profile a.button", "color") === color("white"), "ตัวอักษรของ .button ต้องเป็น white");
+document.documentElement.style.setProperty("--main", "rgb(9, 8, 7)");
+need(css(".profile a.button", "background-color") === "rgb(9, 8, 7)", "พื้นของ .button ต้องใช้ var(--main)");
+=== โจทย์: โปรเจกต์จบ หน้าร้านหนึ่งหน้า
+ทำหน้าร้านอะไรก็ได้ให้ครบตามนี้
+
+- มี `header`, `main`, `footer` และ `h1` หนึ่งอัน
+- ใน `header` มี `nav` ที่มีลิงก์อย่างน้อย 2 อันไปยัง `id` ที่มีอยู่จริงในหน้า
+- รายการสินค้า `.products` มี `article` อย่างน้อย 3 อัน แต่ละอันมีรูปที่มี `alt` หัวข้อ และราคา
+- จอ 375px แสดงสินค้าไม่เกิน 2 คอลัมน์ จอ 1000px อย่างน้อย 3 คอลัมน์
+- จอ 320px ต้องไม่ล้นด้านข้าง
+--- start
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+</style>
+<header>
+</header>
+<main>
+</main>
+<footer>
+</footer>
+--- hint
+เริ่มจากตัวอย่างร้านในบทเรียน เพิ่ม `<img>` ในแต่ละ `article` แล้วใช้ grid แบบ `auto-fill` กับ `img { max-width: 100%; }`
+--- solution
+<style>
+  :root { --main: #0a6b4b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Tahoma, sans-serif; line-height: 1.7; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 16px; }
+  nav { display: flex; gap: 16px; }
+  a { color: var(--main); }
+  main { padding: 16px; }
+  img { max-width: 100%; height: auto; }
+  .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .products article { border: 1px solid #d9e0da; border-radius: 10px; padding: 12px; }
+  footer { padding: 16px; background: #eef6f2; }
+</style>
+<header>
+  <h1>ร้านต้นไม้ของเก่ง</h1>
+  <nav aria-label="เมนูหลัก"><a href="#products">สินค้า</a><a href="#contact">ติดต่อ</a></nav>
+</header>
+<main>
+  <section id="products" class="products">
+    <article><img src="tree.svg" alt="ต้นจามจุรี" width="200" height="160"><h2>จามจุรี</h2><p>350 บาท</p></article>
+    <article><img src="tree.svg" alt="ต้นมะม่วง" width="200" height="160"><h2>มะม่วง</h2><p>220 บาท</p></article>
+    <article><img src="tree.svg" alt="ต้นลำไย" width="200" height="160"><h2>ลำไย</h2><p>180 บาท</p></article>
+  </section>
+</main>
+<footer id="contact"><p>โทร 043-000-000</p></footer>
+--- check
+for (const e of ["header", "main", "footer"]) $("body > " + e);
+need(all("h1").length === 1 && text("h1"), "ต้องมี h1 หนึ่งอันที่มีข้อความ");
+const links = all("header nav a[href^='#']");
+need(links.length >= 2, "ใน header nav ต้องมีลิงก์ไปจุดในหน้าอย่างน้อย 2 อัน");
+links.forEach(a => need(a.hash.length > 1 && document.getElementById(a.getAttribute("href").slice(1)), "ลิงก์ " + a.getAttribute("href") + " ไม่มี id นี้ในหน้า"));
+const items = all(".products article");
+need(items.length >= 3, "ต้องมี article ใน .products อย่างน้อย 3 อัน ตอนนี้มี " + items.length);
+items.forEach((a, n) => {
+  need(a.querySelector("img")?.alt.trim(), `สินค้าที่ ${n + 1} ต้องมีรูปที่มี alt`);
+  need(a.querySelector("h2, h3"), `สินค้าที่ ${n + 1} ต้องมีหัวข้อ h2 หรือ h3`);
+  need(/\d/.test(a.textContent), `สินค้าที่ ${n + 1} ต้องมีราคา`);
+});
+const columns = () => { const b = all(".products article").map(e => box(e)); return b.filter(x => x.top === b[0].top).length; };
+await width(375);
+need(columns() <= 2, "จอ 375px มี " + columns() + " คอลัมน์ ต้องไม่เกิน 2");
+await width(1000);
+need(columns() >= 3, "จอ 1000px มี " + columns() + " คอลัมน์ ต้องมีอย่างน้อย 3");
+await width(320);
+need(document.documentElement.scrollWidth <= 320, "จอ 320px หน้าล้นออกด้านข้าง " + (document.documentElement.scrollWidth - 320) + "px");

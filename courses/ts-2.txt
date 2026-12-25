@@ -1,0 +1,1201 @@
+=== บท: ออกแบบชนิดให้สถานะผิดเกิดไม่ได้
+นี่คือเทคนิคที่มีประโยชน์ที่สุดของ TypeScript: ใช้ข้อมูลตัวหนึ่งเป็น **ป้าย** บอกว่าเป็นแบบไหน
+
+## ปัญหาของกล่องที่ทุกอย่างอาจไม่มี
+```ts
+type Request = {
+  loading: boolean;
+  data?: string[];
+  error?: string;
+};
+const weird: Request = { loading: true, data: ["ก"], error: "พัง" };
+console.log(weird);
+```
+
+กำลังโหลด สำเร็จ และพังพร้อมกัน เป็นไปไม่ได้จริงแต่ชนิดยอม
+
+## ใส่ป้ายให้แต่ละแบบ
+```ts
+type Request =
+  | { status: "loading" }
+  | { status: "success"; data: string[] }
+  | { status: "error"; message: string };
+
+function view(r: Request): string {
+  switch (r.status) {
+    case "loading": return "กำลังโหลด...";
+    case "success": return `ได้ ${r.data.length} รายการ`;
+    case "error": return `พัง: ${r.message}`;
+  }
+}
+console.log(view({ status: "loading" }));
+console.log(view({ status: "success", data: ["ก", "ข"] }));
+console.log(view({ status: "error", message: "เน็ตหลุด" }));
+```
+
+- `status` มีทุกแบบ และค่าไม่ซ้ำกัน จึงใช้แยกได้ เรียกว่า **discriminated union**
+- ใน `case "success"` ตัวตรวจรู้ว่ามี `data` แน่นอน
+- สร้างแบบผสมมั่ว ๆ ไม่ได้อีกแล้ว
+
+```ts error
+type Request =
+  | { status: "loading" }
+  | { status: "success"; data: string[] };
+function count(r: Request) {
+  return r.data.length;
+}
+```
+
+ต้องเช็กป้ายก่อนถึงจะอ่าน `data` ได้
+
+## never: ให้ตัวตรวจเตือนเมื่อลืมกรณีใหม่
+`never` คือ "ไม่มีทางมีค่า" ถ้าจัดการครบทุกแบบ ที่เหลือจะเป็น `never`
+
+```ts
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "rect"; width: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.radius ** 2;
+    case "rect": return s.width * s.height;
+    default: {
+      const impossible: never = s;
+      return impossible;
+    }
+  }
+}
+console.log(area({ kind: "rect", width: 3, height: 4 }));
+```
+
+วันหนึ่งเพิ่ม `triangle` แล้วลืมแก้ฟังก์ชันนี้ ตัวตรวจจะชี้ทันที
+
+```ts error
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "rect"; width: number; height: number }
+  | { kind: "triangle"; base: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.radius ** 2;
+    case "rect": return s.width * s.height;
+    default: {
+      const impossible: never = s;
+      return impossible;
+    }
+  }
+}
+```
+
+## ผลลัพธ์ที่อาจล้มเหลว
+แทนการ `throw` คืนผลที่บังคับให้คนเรียกเช็ก
+
+```ts
+type Result =
+  | { ok: true; value: number }
+  | { ok: false; error: string };
+
+function parsePrice(text: string): Result {
+  const n = Number(text);
+  if (Number.isNaN(n)) return { ok: false, error: `"${text}" ไม่ใช่ตัวเลข` };
+  return { ok: true, value: n };
+}
+for (const t of ["65", "ฟรี"]) {
+  const r = parsePrice(t);
+  console.log(r.ok ? r.value * 2 : r.error);
+}
+```
+
+## สรุป
+- ใส่ป้ายที่มีค่าตายตัวให้ทุกแบบใน union
+- `switch` ที่ป้าย ตัวตรวจจะรู้ข้อมูลของแต่ละแบบ
+- `const x: never = s` ใน `default` ช่วยเตือนเมื่อลืมกรณีใหม่
+=== ควิซ
+? ป้ายของ discriminated union ต้องเป็นอย่างไร
++ มีในทุกแบบ และมีค่าตายตัวไม่ซ้ำกัน
+- มีเฉพาะบางแบบ
+- เป็นตัวเลขเท่านั้น
+- ชื่อต้องเป็น `type`
+! ตัวตรวจใช้ค่านั้นแยกว่าเป็นแบบไหน
+? ข้อดีของการแยกแบบ เทียบกับการใส่ `?` ทุกข้อมูล คืออะไร
++ สร้างสถานะที่เป็นไปไม่ได้ไม่ได้
+- โค้ดรันเร็วขึ้น
+- ไม่ต้องใช้ `switch`
+- ใช้กับ JavaScript ได้
+! เช่น โหลดเสร็จและพังพร้อมกัน
+? `never` หมายถึงอะไร
++ ไม่มีค่าใดเป็นไปได้
+- ค่า `null`
+- ค่าที่ไม่เคยเปลี่ยน
+- ค่าอะไรก็ได้
+! จัดการครบทุกกรณีแล้ว ที่เหลือคือ `never`
+? เพิ่มแบบใหม่ใน union แล้วฟังก์ชันที่มี `const x: never = s` จะเป็นอย่างไร
++ ตัวตรวจเตือนให้ไปเพิ่มกรณี
+- ทำงานได้เหมือนเดิม
+- พังตอนรัน
+- ข้ามแบบใหม่ไปเงียบ ๆ
+! แบบใหม่ใส่ใน `never` ไม่ได้
+? ฟังก์ชันคืน `{ ok: true; value: T } | { ok: false; error: string }` บังคับอะไรกับคนเรียก
++ ต้องเช็ก `ok` ก่อนใช้ `value`
+- ต้องใช้ `try / catch`
+- ต้องใช้ `await`
+- ไม่บังคับอะไร
+! ความล้มเหลวอยู่ในชนิด ลืมคิดถึงไม่ได้
+=== โจทย์: พื้นที่รูปทรง
+เพิ่มแบบที่สามให้ `Shape` คือ `{ kind: "triangle"; base: number; height: number }` และทำให้ `area` คำนวณได้ (ฐาน × สูง ÷ 2)
+--- start
+type Shape =
+  | { kind: "square"; size: number }
+  | { kind: "rect"; width: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "square": return s.size ** 2;
+    case "rect": return s.width * s.height;
+  }
+}
+--- hint
+เพิ่มอีกบรรทัดใน `type Shape` ตัวตรวจจะเตือนว่า `area` ยังไม่คืนค่าในบางกรณี แล้วเพิ่ม `case "triangle"`
+--- solution
+type Shape =
+  | { kind: "square"; size: number }
+  | { kind: "rect"; width: number; height: number }
+  | { kind: "triangle"; base: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case "square": return s.size ** 2;
+    case "rect": return s.width * s.height;
+    case "triangle": return (s.base * s.height) / 2;
+  }
+}
+console.log(area({ kind: "triangle", base: 6, height: 4 }));
+--- types
+area({ kind: "triangle", base: 6, height: 4 });
+// @ts-expect-error
+area({ kind: "triangle", size: 6 });
+// @ts-expect-error
+area({ kind: "circle", radius: 6 });
+--- check
+await run();
+await eq('area({ kind: "triangle", base: 6, height: 4 })', 12);
+await eq('area({ kind: "square", size: 5 })', 25);
+await eq('area({ kind: "rect", width: 2, height: 3 })', 6);
+=== โจทย์: วิธีจ่ายเงิน
+สร้าง `type Payment` ใช้ป้าย `method`
+
+- `"cash"` มี `received: number`
+- `"card"` มี `last4: string`
+- `"qr"` ไม่มีข้อมูลอื่น
+
+แล้วเขียน `receipt(p)` คืน `เงินสด รับ 100`, `บัตร ****1234`, `สแกน QR` ตามลำดับ
+--- start
+type Payment = {
+  method: string;
+  received?: number;
+  last4?: string;
+};
+
+function receipt(p: Payment): string {
+  return "";
+}
+--- hint
+เขียน union 3 แบบ แล้ว `switch (p.method)`
+--- solution
+type Payment =
+  | { method: "cash"; received: number }
+  | { method: "card"; last4: string }
+  | { method: "qr" };
+
+function receipt(p: Payment): string {
+  switch (p.method) {
+    case "cash": return `เงินสด รับ ${p.received}`;
+    case "card": return `บัตร ****${p.last4}`;
+    case "qr": return "สแกน QR";
+  }
+}
+console.log(receipt({ method: "card", last4: "1234" }));
+--- types
+const _q: Payment = { method: "qr" };
+// @ts-expect-error
+const _a: Payment = { method: "cash" };
+// @ts-expect-error
+const _b: Payment = { method: "card", received: 5 };
+// @ts-expect-error
+const _c: Payment = { method: "coin" };
+--- check
+await run();
+await eq('receipt({ method: "cash", received: 100 })', "เงินสด รับ 100");
+await eq('receipt({ method: "card", last4: "1234" })', "บัตร ****1234");
+await eq('receipt({ method: "qr" })', "สแกน QR");
+=== โจทย์: หารโดยไม่ throw
+เขียน `divide(a, b)` คืน `Result` ตามที่ให้ไว้ ถ้า `b` เป็น 0 คืน `{ ok: false, error: "หารด้วยศูนย์ไม่ได้" }` แล้วเขียน `show(r: Result)` คืน `ผล 5` หรือ `ผิดพลาด: ...`
+--- start
+type Result =
+  | { ok: true; value: number }
+  | { ok: false; error: string };
+
+function divide(a: number, b: number): Result {
+  return a / b;
+}
+
+function show(r: Result): string {
+  return `ผล ${r.value}`;
+}
+--- hint
+ใน `show` เช็ก `if (r.ok)` ก่อน ตัวตรวจจึงให้อ่าน `r.value`
+--- solution
+type Result =
+  | { ok: true; value: number }
+  | { ok: false; error: string };
+
+function divide(a: number, b: number): Result {
+  if (b === 0) return { ok: false, error: "หารด้วยศูนย์ไม่ได้" };
+  return { ok: true, value: a / b };
+}
+
+function show(r: Result): string {
+  return r.ok ? `ผล ${r.value}` : `ผิดพลาด: ${r.error}`;
+}
+console.log(show(divide(10, 2)), show(divide(1, 0)));
+--- check
+await run();
+await eq("divide(10, 2)", { ok: true, value: 5 });
+await eq("divide(1, 0)", { ok: false, error: "หารด้วยศูนย์ไม่ได้" });
+await eq("show(divide(10, 2))", "ผล 5");
+await eq("show(divide(1, 0))", "ผิดพลาด: หารด้วยศูนย์ไม่ได้");
+need(!/\bas\b|\bany\b/.test(code), "ห้ามใช้ as หรือ any");
+=== บท: generics ชนิดที่ใส่ทีหลัง
+บางฟังก์ชันทำงานกับข้อมูลชนิดไหนก็ได้ แต่เราอยากให้ชนิดที่ออกมา **ตรงกับที่ใส่เข้าไป**
+
+## ปัญหา
+```ts
+function first(list: any[]): any {
+  return list[0];
+}
+const x = first([1, 2, 3]);
+console.log(x.toUpperCase === undefined);
+```
+
+`any` ทำให้ลืมไปแล้วว่าเป็นตัวเลข เขียน `x.toUpperCase()` ก็ไม่เตือน
+
+## ใส่ชนิดเป็นตัวแปร
+```ts
+function first<T>(list: T[]): T | undefined {
+  return list[0];
+}
+const n = first([1, 2, 3]);
+const s = first(["ก", "ข"]);
+console.log(n?.toFixed(1), s?.length);
+```
+
+- `<T>` ประกาศตัวแปรชนิด ชื่ออะไรก็ได้ นิยม `T`
+- เรียกด้วย `number[]` แล้ว `T` กลายเป็น `number` เอง
+
+อ่านว่า "รับรายการของอะไรสักอย่าง คืนอะไรสักอย่างนั้นหนึ่งตัว"
+
+## หลายตัว
+```ts
+function pair<A, B>(a: A, b: B): [A, B] {
+  return [a, b];
+}
+function mapAll<T, R>(list: T[], fn: (item: T) => R): R[] {
+  const out: R[] = [];
+  for (const item of list) out.push(fn(item));
+  return out;
+}
+console.log(pair("อายุ", 24));
+console.log(mapAll([1, 2], (n) => `เลข ${n}`));
+```
+
+`mapAll` นี่คือหน้าตาจริงของ `Array.map`
+
+## กำหนดเงื่อนไขขั้นต่ำด้วย extends
+```ts
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+console.log(longest("ชา", "กาแฟ"), longest([1], [2, 3]));
+```
+
+`T` เป็นอะไรก็ได้ **ที่มี `length`** ถ้าไม่ใส่ `extends` จะอ่าน `.length` ไม่ได้
+
+```ts error
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+longest(5, 10);
+```
+
+## ชนิดที่เป็น generic
+```ts
+type Result<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string };
+
+type Page<T> = { items: T[]; total: number };
+
+const users: Page<{ name: string }> = { items: [{ name: "มะลิ" }], total: 1 };
+const age: Result<number> = { ok: true, value: 24 };
+console.log(users.items[0].name, age.ok);
+```
+
+เขียนรูปร่างครั้งเดียว ใช้กับข้อมูลทุกชนิด ที่เคยใช้แล้วก็คือ `Array<T>`, `Promise<T>`, `Record<K, V>`
+
+## บอกชนิดเองเมื่อเดาไม่ได้
+```ts
+const seen = new Set<string>();
+seen.add("ก");
+const prices = new Map<string, number>([["ชา", 55]]);
+console.log(seen.size, prices.get("ชา"));
+```
+
+## ใช้เมื่อไร
+ถ้าตัวแปรชนิดปรากฏ **แค่ครั้งเดียว** มักไม่จำเป็นต้องใช้ generic ใช้เมื่ออยากเชื่อมชนิดของสองจุดเข้าด้วยกัน เช่น ขาเข้ากับขาออก
+
+## สรุป
+- `<T>` คือชนิดที่รู้ตอนเรียกใช้
+- `T extends เงื่อนไข` กำหนดขั้นต่ำ
+- ใช้เชื่อมชนิดขาเข้ากับขาออก
+=== ควิซ
+? `function f<T>(x: T): T` เรียก `f("ชา")` ได้ชนิดอะไร
++ ชนิดข้อความ
+- `any`
+- `T`
+- `unknown`
+! `T` ถูกแทนด้วยชนิดของค่าที่ส่ง
+? ทำไม generic ดีกว่า `any`
++ ชนิดที่ออกยังตรงกับที่เข้า ตัวตรวจจึงทำงานต่อได้
+- เขียนสั้นกว่า
+- รันเร็วกว่า
+- รับได้หลายชนิดกว่า
+! `any` ลืมชนิดไปเลย
+? `<T extends { id: number }>` หมายถึงอะไร
++ `T` เป็นชนิดใดก็ได้ที่มี `id` เป็นตัวเลข
+- `T` คือ `{ id: number }` เท่านั้น
+- `T` ต้องเป็น class ลูก
+- `T` ห้ามมี `id`
+! มีข้อมูลอื่นเพิ่มได้
+? `Promise<string[]>` คืออะไร
++ งานที่รอแล้วจะได้รายการข้อความ
+- รายการของ Promise
+- ข้อความที่เป็น Promise
+- ฟังก์ชันที่คืนข้อความ
+! รายการของ Promise เขียน `Promise<string>[]`
+? `new Map<string, number>()` ตัวเลขหมายถึงอะไร
++ ชนิดของค่า
+- ชนิดของ key
+- จำนวนรายการ
+- ขนาดสูงสุด
+! ตัวแรกคือ key ตัวที่สองคือค่า
+=== โจทย์: ตัวสุดท้าย
+เขียน `last(list)` แบบ generic คืนตัวสุดท้าย หรือ `undefined` ถ้าว่าง ชนิดที่คืนต้องตรงกับของในรายการ
+--- start
+function last(list: any[]): any {
+  return list[list.length - 1];
+}
+--- hint
+`function last<T>(list: T[]): T | undefined`
+--- solution
+function last<T>(list: T[]): T | undefined {
+  return list[list.length - 1];
+}
+console.log(last([1, 2, 3]), last(["ก"]));
+--- types
+const _n: number | undefined = last([1, 2]);
+// @ts-expect-error
+const _s: string | undefined = last([1, 2]);
+// @ts-expect-error
+const _d: number = last([1, 2]);
+--- check
+await run();
+await eq("last([1, 2, 3])", 3);
+await eq('last(["ก"])', "ก");
+await eq("last([])", undefined);
+=== โจทย์: หาตาม id
+เขียน `findById(list, id)` ใช้ได้กับรายการของ object ใดก็ได้ที่มี `id: number` คืนตัวที่พบหรือ `undefined` โดยไม่ทิ้งข้อมูลอื่นในชนิด
+--- start
+function findById(list: { id: number }[], id: number) {
+  return list.find((x) => x.id === id);
+}
+--- hint
+`function findById<T extends { id: number }>(list: T[], id: number): T | undefined`
+--- solution
+function findById<T extends { id: number }>(list: T[], id: number): T | undefined {
+  return list.find((x) => x.id === id);
+}
+console.log(findById([{ id: 1, name: "มะลิ" }], 1)?.name);
+--- types
+const _name: string | undefined = findById([{ id: 1, name: "ก" }], 1)?.name;
+// @ts-expect-error
+findById([{ name: "ก" }], 1);
+// @ts-expect-error
+findById([{ id: 1, name: "ก" }], 1)?.price;
+--- check
+await run();
+await eq('findById([{ id: 1, name: "มะลิ" }, { id: 2, name: "ต้น" }], 2)', { id: 2, name: "ต้น" });
+await eq("findById([{ id: 1 }], 9)", undefined);
+=== โจทย์: จัดกลุ่มแบบใช้ได้ทุกชนิด
+เขียน `groupBy(list, keyOf)` คืน `Record<string, T[]>` โดย `keyOf` เป็นฟังก์ชันที่บอกว่าแต่ละตัวอยู่กลุ่มไหน (คืนข้อความ)
+--- start
+function groupBy(list: any[], keyOf: any): any {
+  return {};
+}
+--- hint
+`function groupBy<T>(list: T[], keyOf: (item: T) => string): Record<string, T[]>` แล้ว `(groups[key] ??= []).push(item)`
+--- solution
+function groupBy<T>(list: T[], keyOf: (item: T) => string): Record<string, T[]> {
+  const groups: Record<string, T[]> = {};
+  for (const item of list) {
+    (groups[keyOf(item)] ??= []).push(item);
+  }
+  return groups;
+}
+console.log(groupBy([1, 2, 3], (n) => (n % 2 ? "คี่" : "คู่")));
+--- types
+const _g: Record<string, number[]> = groupBy([1], (n) => n.toFixed());
+// @ts-expect-error
+groupBy([1], (n) => n);
+// @ts-expect-error
+groupBy([1], (n) => n.toUpperCase());
+// @ts-expect-error
+const _w: Record<string, string[]> = groupBy([1], () => "x");
+--- check
+await run();
+await eq('groupBy([1, 2, 3], n => n % 2 ? "คี่" : "คู่")', { "คี่": [1, 3], "คู่": [2] });
+await eq('groupBy([{ c: "a", v: 1 }, { c: "b", v: 2 }, { c: "a", v: 3 }], x => x.c)', { a: [{ c: "a", v: 1 }, { c: "a", v: 3 }], b: [{ c: "b", v: 2 }] });
+=== บท: สร้างชนิดจากชนิด
+เขียนรูปร่างข้อมูลที่เดียว แล้วสร้างชนิดอื่นจากมัน แก้ต้นทางครั้งเดียวทุกที่เปลี่ยนตาม
+
+## เครื่องมือสำเร็จรูป
+```ts
+type User = { id: number; name: string; email: string; password: string };
+
+type PublicUser = Omit<User, "password">;
+type Login = Pick<User, "email" | "password">;
+type UserPatch = Partial<User>;
+
+const shown: PublicUser = { id: 1, name: "มะลิ", email: "m@example.com" };
+const patch: UserPatch = { name: "มะลิวัลย์" };
+console.log(shown, patch);
+```
+
+| ชนิด | ได้อะไร |
+| --- | --- |
+| `Partial<T>` | ทุกข้อมูลอาจไม่มี |
+| `Required<T>` | ทุกข้อมูลต้องมี |
+| `Readonly<T>` | ห้ามแก้ทุกข้อมูล |
+| `Pick<T, K>` | เลือกเฉพาะบางข้อมูล |
+| `Omit<T, K>` | ตัดบางข้อมูลออก |
+| `Record<K, V>` | พจนานุกรม key แบบ K ค่าแบบ V |
+| `NonNullable<T>` | ตัด null และ undefined |
+| `Awaited<T>` | ชนิดที่ได้หลัง await |
+
+## แก้ข้อมูลบางส่วน
+```ts
+type Product = { name: string; price: number; stock: number };
+function update(p: Product, changes: Partial<Product>): Product {
+  return { ...p, ...changes };
+}
+console.log(update({ name: "ชา", price: 55, stock: 3 }, { price: 60 }));
+```
+
+## Record กับรายการที่แน่นอน
+บังคับให้ใส่ครบทุกตัว
+
+```ts error
+type Status = "wait" | "sent" | "cancel";
+const label: Record<Status, string> = {
+  wait: "รอส่ง",
+  sent: "ส่งแล้ว",
+};
+```
+
+เพิ่มสถานะใหม่เมื่อไร ทุกตารางแบบนี้จะเตือนให้เติม
+
+## keyof: ชื่อข้อมูลทั้งหมด
+```ts
+type Product = { name: string; price: number };
+type Key = keyof Product;
+const k: Key = "price";
+console.log(k);
+```
+
+`Key` คือ `"name" | "price"` ใช้คู่กับ generic ได้ฟังก์ชันที่ปลอดภัยมาก
+
+```ts
+function pluck<T, K extends keyof T>(list: T[], key: K): T[K][] {
+  return list.map((item) => item[key]);
+}
+const menu = [{ name: "ลาเต้", price: 65 }, { name: "ชา", price: 55 }];
+console.log(pluck(menu, "name"), pluck(menu, "price"));
+```
+
+- `K extends keyof T` ต้องเป็นชื่อที่มีจริง
+- `T[K]` ชนิดของข้อมูลชื่อนั้น `pluck(menu, "price")` จึงได้ `number[]`
+
+```ts error
+function pluck<T, K extends keyof T>(list: T[], key: K): T[K][] {
+  return list.map((item) => item[key]);
+}
+pluck([{ name: "ลาเต้" }], "prize");
+```
+
+## typeof: ชนิดจากค่าจริง
+```ts
+const defaults = { theme: "light", size: 16 };
+type Settings = typeof defaults;
+const mine: Settings = { theme: "dark", size: 20 };
+console.log(mine);
+```
+
+`ReturnType<typeof fn>` ได้ชนิดที่ฟังก์ชันคืน
+
+## satisfies: ตรวจแต่ไม่ลืมค่าจริง
+```ts
+type Color = string | number[];
+const palette = {
+  red: "#ff0000",
+  green: [0, 255, 0],
+} satisfies Record<string, Color>;
+console.log(palette.red.toUpperCase(), palette.green.length);
+```
+
+ถ้าเขียน `const palette: Record<string, Color>` จะลืมว่า `red` เป็นข้อความ เรียก `toUpperCase` ไม่ได้
+
+## mapped type: วนสร้างข้อมูล
+เครื่องมือข้างบนสร้างจากไวยากรณ์นี้ อ่านให้ออกก็พอ
+
+```ts
+type Flags<T> = { [K in keyof T]: boolean };
+type Product = { name: string; price: number };
+const changed: Flags<Product> = { name: true, price: false };
+console.log(changed);
+```
+
+อ่านว่า "สำหรับทุกชื่อ K ใน T ให้มีข้อมูลชื่อ K เป็น boolean"
+
+## สรุป
+- `Partial`, `Pick`, `Omit`, `Record` ใช้บ่อยที่สุด
+- `keyof T` ชื่อทั้งหมด `T[K]` ชนิดของข้อมูลนั้น
+- `typeof ค่า` ดึงชนิด และ `satisfies` ตรวจโดยไม่ลืมรายละเอียด
+=== ควิซ
+? อยากได้ `User` ที่ไม่มี `password` ใช้อะไร
++ `Omit<User, "password">`
+- `Pick<User, "password">`
+- `Partial<User>`
+- `User - password`
+! `Pick` เลือกเอา `Omit` ตัดออก
+? `keyof { a: number; b: string }` คืออะไร
++ `"a" | "b"`
+- `number | string`
+- `["a", "b"]`
+- `string`
+! ได้ชื่อข้อมูล ถ้าอยากได้ชนิดของค่าใช้ `T[keyof T]`
+? พารามิเตอร์สำหรับแก้ข้อมูลบางส่วน ควรใช้ชนิดใด
++ `Partial<Product>`
+- `Required<Product>`
+- `Product`
+- `any`
+! ส่งมาเฉพาะข้อมูลที่อยากแก้ได้
+? ข้อดีของ `Record<Status, string>` เทียบกับ `Record<string, string>` คืออะไร
++ เตือนเมื่อใส่ไม่ครบหรือสะกดผิด
+- เก็บได้มากกว่า
+- แก้ค่าไม่ได้
+- ไม่ต้องใส่ค่า
+! ต้องมีครบทุกสถานะ
+? `type S = typeof config` ทำอะไร
++ สร้างชนิดจากค่า `config`
+- คืนข้อความ `"object"`
+- คัดลอกค่า `config`
+- ล็อก `config`
+! ในตำแหน่งของชนิด `typeof` ดึงชนิด ต่างจาก `typeof` ตอนรัน
+=== โจทย์: ข้อมูลที่เปิดเผยได้
+จาก `User` สร้าง `PublicUser` ที่ไม่มี `password` และเขียน `toPublic(u: User): PublicUser` ที่ **ตัด** `password` ออกจริงตอนรัน ห้ามพิมพ์รายชื่อข้อมูลซ้ำใน `PublicUser`
+--- start
+type User = { id: number; name: string; password: string };
+type PublicUser = User;
+
+function toPublic(u: User): PublicUser {
+  return u;
+}
+--- hint
+`type PublicUser = Omit<User, "password">` และ `const { password, ...rest } = u;`
+--- solution
+type User = { id: number; name: string; password: string };
+type PublicUser = Omit<User, "password">;
+
+function toPublic(u: User): PublicUser {
+  const { password, ...rest } = u;
+  return rest;
+}
+console.log(toPublic({ id: 1, name: "มะลิ", password: "x" }));
+--- types
+const _p: PublicUser = { id: 1, name: "ก" };
+// @ts-expect-error
+toPublic({ id: 1, name: "ก", password: "x" }).password;
+--- check
+await run();
+await eq('toPublic({ id: 1, name: "มะลิ", password: "x" })', { id: 1, name: "มะลิ" });
+need(/Omit|Pick|Exclude/.test(code), "สร้าง PublicUser จาก User ด้วย Omit");
+=== โจทย์: เรียงตามข้อมูลที่เลือก
+เขียน `sortBy(list, key)` แบบ generic คืนรายการ **ใหม่** เรียงจากน้อยไปมากตามข้อมูลชื่อ `key` และ `key` ต้องเป็นชื่อที่มีจริงเท่านั้น
+--- start
+function sortBy(list: any[], key: string): any[] {
+  return list;
+}
+--- hint
+`function sortBy<T>(list: T[], key: keyof T): T[]` แล้วเทียบ `a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0`
+--- solution
+function sortBy<T>(list: T[], key: keyof T): T[] {
+  return [...list].sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0));
+}
+console.log(sortBy([{ n: 3 }, { n: 1 }], "n"));
+--- types
+const _r: { n: number }[] = sortBy([{ n: 1 }], "n");
+// @ts-expect-error
+sortBy([{ n: 1 }], "m");
+--- check
+await run();
+await eq('sortBy([{ n: 30 }, { n: 4 }, { n: 100 }], "n")', [{ n: 4 }, { n: 30 }, { n: 100 }]);
+await eq('sortBy([{ s: "b" }, { s: "a" }], "s")', [{ s: "a" }, { s: "b" }]);
+await eq('(() => { const l = [{ n: 2 }, { n: 1 }]; sortBy(l, "n"); return l; })()', [{ n: 2 }, { n: 1 }]);
+=== โจทย์: ป้ายภาษาไทยครบทุกสถานะ
+มี `Status` ให้แล้ว สร้าง `LABEL` ชนิด `Record<Status, string>` เป็น `รอชำระ`, `กำลังจัดส่ง`, `สำเร็จ` ตามลำดับของ `pending`, `shipping`, `done` แล้วเขียน `labelOf(s: Status)` คืนป้าย
+--- start
+type Status = "pending" | "shipping" | "done";
+const LABEL: Record<string, string> = {
+  pending: "รอชำระ",
+};
+
+function labelOf(s: Status): string {
+  return LABEL[s];
+}
+--- hint
+เปลี่ยนชนิดเป็น `Record<Status, string>` แล้วเติมจนตัวตรวจเลิกเตือน
+--- solution
+type Status = "pending" | "shipping" | "done";
+const LABEL: Record<Status, string> = {
+  pending: "รอชำระ",
+  shipping: "กำลังจัดส่ง",
+  done: "สำเร็จ",
+};
+
+function labelOf(s: Status): string {
+  return LABEL[s];
+}
+console.log(labelOf("done"));
+--- types
+// @ts-expect-error
+LABEL.cancelled;
+// @ts-expect-error
+labelOf("cancelled");
+--- check
+await run();
+await eq('["pending", "shipping", "done"].map(labelOf)', ["รอชำระ", "กำลังจัดส่ง", "สำเร็จ"]);
+=== บท: ข้อมูลจากภายนอกและ unknown
+ชนิดหายไปตอนรัน ข้อมูลจาก API ไฟล์ หรือผู้ใช้จึงอาจไม่ตรงกับที่เขียนไว้ บทนี้คือการยืนเฝ้าที่ประตู
+
+## สัญญาที่ไม่มีใครตรวจ
+```ts error
+type User = { name: string };
+const user: User = JSON.parse('{"nama": "มะลิ"}');
+console.log(user.name.length);
+```
+
+`JSON.parse` คืน `any` ตัวตรวจจึงเชื่อตามที่เราเขียน แล้วพังตอนรัน
+
+## unknown: ไม่รู้ จึงต้องเช็ก
+```ts error
+const data: unknown = JSON.parse('{"name": "มะลิ"}');
+console.log(data.name);
+```
+
+`unknown` รับทุกอย่างเหมือน `any` แต่ **ห้ามใช้จนกว่าจะเช็ก** จึงปลอดภัย
+
+```ts
+function describe(x: unknown): string {
+  if (typeof x === "string") return `ข้อความยาว ${x.length}`;
+  if (typeof x === "number") return `ตัวเลข ${x.toFixed(1)}`;
+  if (Array.isArray(x)) return `รายการ ${x.length} ตัว`;
+  if (x === null) return "ว่าง";
+  return "อย่างอื่น";
+}
+console.log(describe("ชา"), describe(5), describe([1, 2]), describe(null));
+```
+
+## type guard: ฟังก์ชันตรวจที่บอกตัวตรวจได้
+คืน `x is ชนิด` แทน `boolean`
+
+```ts
+type User = { name: string; age: number };
+
+function isUser(x: unknown): x is User {
+  return (
+    typeof x === "object" && x !== null &&
+    "name" in x && typeof x.name === "string" &&
+    "age" in x && typeof x.age === "number"
+  );
+}
+
+for (const text of ['{"name": "มะลิ", "age": 24}', '{"name": "ต้น"}']) {
+  const data: unknown = JSON.parse(text);
+  if (isUser(data)) {
+    console.log("ใช้ได้", data.name.toUpperCase(), data.age + 1);
+  } else {
+    console.log("ข้อมูลไม่ครบ");
+  }
+}
+```
+
+- `typeof null` ได้ `"object"` จึงต้องเช็ก `x !== null` ด้วย
+- ตัวตรวจ **เชื่อ** ฟังก์ชันนี้ ถ้าเขียนตรวจไม่ครบ ก็พังได้เหมือนเดิม
+
+## ใช้กับ filter
+```ts
+const mixed: (string | null)[] = ["ก", null, "ข"];
+const words = mixed.filter((x): x is string => x !== null);
+console.log(words.map((w) => w.length));
+```
+
+TypeScript รุ่นใหม่เดากรณีง่าย ๆ แบบนี้ให้เองแล้ว แต่ยังพบการเขียนเต็มในโค้ดทั่วไป
+
+## error ใน catch เป็น unknown
+เพราะใคร `throw` อะไรมาก็ได้
+
+```ts
+try {
+  JSON.parse("พัง");
+} catch (e) {
+  console.log(e instanceof Error ? `อ่านไม่ได้: ${e.name}` : "ไม่ทราบสาเหตุ");
+}
+```
+
+## ตรวจที่ประตู แล้วข้างในสบายใจ
+```ts
+type Product = { name: string; price: number };
+
+function parseProduct(x: unknown): Product {
+  if (typeof x !== "object" || x === null) throw new Error("ต้องเป็น object");
+  const { name, price } = x as Record<string, unknown>;
+  if (typeof name !== "string" || name === "") throw new Error("name ต้องเป็นข้อความ");
+  if (typeof price !== "number" || price < 0) throw new Error("price ต้องเป็นตัวเลขไม่ติดลบ");
+  return { name, price };
+}
+console.log(parseProduct({ name: "ชา", price: 55, junk: 1 }));
+try {
+  parseProduct({ name: "ชา", price: "55" });
+} catch (e) {
+  if (e instanceof Error) console.log(e.message);
+}
+```
+
+ตรวจครั้งเดียวตรงที่ข้อมูลเข้ามา โค้ดข้างในไม่ต้องเช็กซ้ำ `as Record<string, unknown>` ตรงนี้ปลอดภัย เพราะแค่บอกว่า "มีข้อมูลที่ยังไม่รู้ชนิด"
+
+> โปรเจกต์จริงที่มีข้อมูลหลายแบบ นิยมใช้ไลบรารี **Zod** เขียนกฎครั้งเดียวได้ทั้งตัวตรวจและชนิด
+
+## สรุป
+- ข้อมูลภายนอกให้เริ่มที่ `unknown` ไม่ใช่ `any`
+- type guard คืน `x is T`
+- ตรวจที่ประตูครั้งเดียว ข้างในใช้ชนิดได้เต็มที่
+=== ควิซ
+? `unknown` ต่างจาก `any` อย่างไร
++ ต้องเช็กชนิดก่อนใช้
+- รับค่าได้น้อยกว่า
+- ใช้ได้เฉพาะกับ object
+- ไม่ต่างกัน
+! ทั้งคู่รับทุกค่า แต่ `any` ปล่อยให้ใช้โดยไม่ตรวจ
+? `const u: User = JSON.parse(text)` ปลอดภัยไหม
++ ไม่ ถ้าข้อมูลจริงไม่ตรงจะไปพังทีหลัง
+- ปลอดภัย เพราะบอกชนิดแล้ว
+- ปลอดภัยถ้าเปิด strict
+- ตัวตรวจจะเตือน
+! `JSON.parse` คืน `any` ไม่มีใครตรวจตอนรัน
+? `function isCat(x: unknown): x is Cat` ช่วยอะไร
++ ในบล็อก `if (isCat(x))` ตัวตรวจรู้ว่า `x` เป็น `Cat`
+- แปลง `x` เป็น `Cat`
+- สร้าง `Cat` ใหม่
+- ทำให้ `x` ห้ามแก้
+! เป็นการบอกตัวตรวจ ไม่ได้เปลี่ยนข้อมูล
+? `typeof null` ได้อะไร
++ `"object"`
+- `"null"`
+- `"undefined"`
+- เกิด error
+! เป็นความผิดเก่าของ JavaScript ที่แก้ไม่ได้แล้ว จึงต้องเช็ก `!== null` คู่กัน
+? ควรตรวจข้อมูลจากภายนอกที่ไหน
++ จุดที่ข้อมูลเข้ามา ครั้งเดียว
+- ทุกฟังก์ชันที่ใช้
+- ตอนแสดงผลเท่านั้น
+- ไม่ต้องตรวจถ้ามีชนิด
+! ผ่านประตูแล้วชนิดเชื่อถือได้ทั้งโปรแกรม
+=== โจทย์: รวมเฉพาะตัวเลข
+เขียน `sumNumbers(list: unknown[]): number` รวมเฉพาะสมาชิกที่เป็นตัวเลขจริง (ข้าม `NaN` ด้วย) ห้ามใช้ `any` และ `as`
+--- start
+function sumNumbers(list: unknown[]): number {
+  let sum = 0;
+  for (const x of list) {
+    sum += x;
+  }
+  return sum;
+}
+--- hint
+`if (typeof x === "number" && !Number.isNaN(x))`
+--- solution
+function sumNumbers(list: unknown[]): number {
+  let sum = 0;
+  for (const x of list) {
+    if (typeof x === "number" && !Number.isNaN(x)) sum += x;
+  }
+  return sum;
+}
+console.log(sumNumbers([1, "2", 3, null]));
+--- check
+await run();
+await eq('sumNumbers([1, "2", 3, null, NaN, [5], {}])', 4);
+await eq("sumNumbers([])", 0);
+need(!/\bany\b|\bas\b/.test(code), "ห้ามใช้ any และ as");
+=== โจทย์: ตรวจสินค้า
+เขียน type guard `isProduct(x: unknown): x is Product` เป็นจริงเมื่อเป็น object ที่ `name` เป็นข้อความ และ `price` เป็นตัวเลข ต้องไม่พังกับ `null`
+--- start
+type Product = { name: string; price: number };
+
+function isProduct(x: unknown): boolean {
+  return true;
+}
+--- hint
+เริ่มที่ `typeof x === "object" && x !== null && "name" in x && ...`
+--- solution
+type Product = { name: string; price: number };
+
+function isProduct(x: unknown): x is Product {
+  return (
+    typeof x === "object" && x !== null &&
+    "name" in x && typeof x.name === "string" &&
+    "price" in x && typeof x.price === "number"
+  );
+}
+console.log(isProduct({ name: "ชา", price: 55 }), isProduct(null));
+--- types
+const _u: unknown = {};
+if (isProduct(_u)) { const _n: number = _u.price; }
+--- check
+await run();
+await eq('isProduct({ name: "ชา", price: 55 })', true);
+await eq('[null, 5, "x", {}, { name: "ชา" }, { name: 1, price: 2 }, { name: "ชา", price: "55" }].map(isProduct)', [false, false, false, false, false, false, false]);
+=== โจทย์: อ่านรายการจาก JSON
+เขียน `readNames(text: string): string[]` อ่าน JSON ที่ควรเป็นรายการข้อความ
+
+- JSON เสีย หรือไม่ใช่รายการ คืน `[]`
+- เป็นรายการ คืนเฉพาะสมาชิกที่เป็นข้อความ
+--- start
+function readNames(text: string): string[] {
+  return JSON.parse(text);
+}
+--- hint
+เก็บผลเป็น `const data: unknown = JSON.parse(text)` ใน `try` แล้วเช็ก `Array.isArray(data)` ก่อน `filter`
+--- solution
+function readNames(text: string): string[] {
+  try {
+    const data: unknown = JSON.parse(text);
+    if (!Array.isArray(data)) return [];
+    return data.filter((x): x is string => typeof x === "string");
+  } catch {
+    return [];
+  }
+}
+console.log(readNames('["มะลิ", 5, "ต้น"]'));
+--- check
+await run();
+await eq(`readNames('["มะลิ", 5, "ต้น", null]')`, ["มะลิ", "ต้น"]);
+await eq('readNames("เสีย")', []);
+await eq(`readNames('{"a": 1}')`, []);
+await eq('readNames("null")', []);
+=== บท: class, ตั้งค่าโปรเจกต์ และโปรเจกต์ปิดท้าย
+## class ใน TypeScript
+```ts
+class Account {
+  private balance = 0;
+  constructor(readonly owner: string) {}
+
+  deposit(amount: number): void {
+    if (amount <= 0) throw new Error("จำนวนต้องมากกว่า 0");
+    this.balance += amount;
+  }
+  get total(): number {
+    return this.balance;
+  }
+}
+const a = new Account("มะลิ");
+a.deposit(100);
+console.log(a.owner, a.total);
+```
+
+- `private` ใช้ได้เฉพาะใน class นั้น `readonly` แก้ไม่ได้
+- ใส่ `readonly` หรือ `private` ที่พารามิเตอร์ของ `constructor` คือประกาศและเก็บค่าให้ในตัว
+- `private` ตรวจก่อนรันเท่านั้น ถ้าอยากซ่อนจริงใช้ `#balance` ของ JavaScript
+
+```ts error
+class Account {
+  private balance = 0;
+}
+console.log(new Account().balance);
+```
+
+## implements: สัญญาว่าทำได้
+```ts
+interface Store {
+  save(key: string, value: string): void;
+  load(key: string): string | undefined;
+}
+class MemoryStore implements Store {
+  private data = new Map<string, string>();
+  save(key: string, value: string) { this.data.set(key, value); }
+  load(key: string) { return this.data.get(key); }
+}
+function remember(store: Store) {
+  store.save("ร้าน", "มะลิคาเฟ่");
+  return store.load("ร้าน");
+}
+console.log(remember(new MemoryStore()));
+```
+
+`remember` ไม่สนว่าเก็บที่ไหน เปลี่ยนเป็นฐานข้อมูลจริงทีหลังได้โดยไม่แก้ฟังก์ชันนี้
+
+## import ชนิด
+```
+// types.ts
+export type Product = { name: string; price: number };
+
+// main.ts
+import type { Product } from "./types.js";
+```
+
+`import type` บอกชัดว่านำเข้าแค่ชนิด จะถูกลบออกตอนรัน
+
+## เริ่มโปรเจกต์จริง
+```
+npm install --save-dev typescript
+npx tsc --init
+npx tsc --noEmit
+```
+
+บรรทัดสุดท้ายคือ "ตรวจอย่างเดียว ไม่สร้างไฟล์" ไฟล์ `tsconfig.json` ที่แนะนำ
+
+```
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "module": "NodeNext"
+  },
+  "include": ["src"]
+}
+```
+
+- `strict` ต้องเปิดเสมอ ทุกอย่างในคอร์สนี้ถือว่าเปิด
+- `noUncheckedIndexedAccess` ทำให้ `list[0]` มีชนิดรวม `undefined` ด้วย
+- เครื่องมือสร้างเว็บอย่าง Vite และ Next.js ตั้งค่าให้แล้ว
+- Node.js รุ่นใหม่รันไฟล์ `.ts` ได้ตรง ๆ โดยลบชนิดทิ้ง แต่ **ไม่ตรวจให้** ยังต้องใช้ `tsc --noEmit`
+
+## ชนิดของไลบรารี
+ไลบรารีส่วนใหญ่มีชนิดมาให้ ถ้าไม่มีลองติดตั้งเพิ่ม เช่น `npm install --save-dev @types/node`
+
+## ย้ายจาก JavaScript
+1. เปลี่ยนนามสกุลทีละไฟล์จาก `.js` เป็น `.ts` เริ่มจากไฟล์ที่ไม่พึ่งไฟล์อื่น
+2. ใส่ชนิดให้พารามิเตอร์และข้อมูลหลัก
+3. ค่อย ๆ ไล่ลบ `any`
+
+## สรุป
+- `private`, `readonly`, `implements`
+- เปิด `strict` เสมอ ตรวจด้วย `npx tsc --noEmit`
+- ชนิดคือเครื่องมือช่วยคิด ถ้าชนิดซับซ้อนจนอ่านไม่ออก ให้ทำให้ง่ายลง
+=== ควิซ
+? `constructor(private name: string) {}` ทำอะไร
++ รับค่าและเก็บเป็นข้อมูลส่วนตัวชื่อ `name` ให้เอง
+- รับค่าแต่ไม่เก็บ
+- ซ่อน constructor
+- เกิด error
+! เป็นแบบย่อของการประกาศและให้ค่า
+? `class A implements B` หมายถึงอะไร
++ ให้ตัวตรวจเช็กว่า A มีทุกอย่างตาม B
+- A รับโค้ดทั้งหมดจาก B
+- A กับ B เป็น class เดียวกัน
+- B สร้าง A
+! รับโค้ดมาด้วยใช้ `extends`
+? คำสั่งใดตรวจชนิดโดยไม่สร้างไฟล์
++ `npx tsc --noEmit`
+- `npx tsc --init`
+- `node app.ts`
+- `npm start`
+! เหมาะใส่ในขั้นตอนตรวจก่อนส่งงาน
+? รัน `node app.ts` ในรุ่นใหม่ได้ แปลว่าอะไร
++ Node ลบชนิดทิ้งแล้วรัน โดยไม่ตรวจชนิด
+- Node ตรวจชนิดให้ก่อนรัน
+- ไม่ต้องใช้ TypeScript อีกแล้ว
+- โค้ดรันเร็วขึ้น
+! ยังต้องตรวจด้วย `tsc`
+? ตัวเลือกใดสำคัญที่สุดใน `tsconfig.json`
++ `strict`
+- `target`
+- `include`
+- `module`
+! ปิดแล้วจะเสียการเตือนเรื่อง null และ any ไปเกือบหมด
+=== โจทย์: รถเข็นที่มีชนิด
+เขียน `class Cart`
+
+- `add(name: string, price: number, qty?: number)` ไม่ส่ง `qty` ถือว่า 1
+- `total` เป็น getter คืนยอดรวม
+- รายการข้างในเป็น `private`
+--- start
+class Cart {
+  items = [];
+}
+--- hint
+`private items: { name: string; price: number; qty: number }[] = [];` และ `add(name: string, price: number, qty = 1): void`
+--- solution
+class Cart {
+  private items: { name: string; price: number; qty: number }[] = [];
+
+  add(name: string, price: number, qty = 1): void {
+    this.items.push({ name, price, qty });
+  }
+  get total(): number {
+    return this.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  }
+}
+const cart = new Cart();
+cart.add("ลาเต้", 65, 2);
+cart.add("คุกกี้", 40);
+console.log(cart.total);
+--- types
+const _c = new Cart();
+_c.add("ก", 1);
+_c.add("ก", 1, 2);
+const _t: number = _c.total;
+// @ts-expect-error
+_c.items;
+// @ts-expect-error
+_c.add("ก", "1");
+--- check
+await run();
+await eq('(() => { const c = new Cart(); c.add("ก", 65, 2); c.add("ข", 40); return c.total; })()', 170);
+await eq("new Cart().total", 0);
+=== โจทย์: ที่เก็บของแบบ generic
+เขียน `class Box<T>` เก็บของหลายชิ้นที่มี `id: number`
+
+- `put(item: T)` ใส่ ถ้า `id` ซ้ำให้แทนที่ของเดิม
+- `get(id: number)` คืนของ หรือ `undefined`
+- `size` getter จำนวนของ
+--- start
+class Box {
+
+}
+--- hint
+`class Box<T extends { id: number }>` แล้วเก็บใน `Map<number, T>` ซึ่งแทนที่ของซ้ำให้เอง
+--- solution
+class Box<T extends { id: number }> {
+  private data = new Map<number, T>();
+
+  put(item: T): void {
+    this.data.set(item.id, item);
+  }
+  get(id: number): T | undefined {
+    return this.data.get(id);
+  }
+  get size(): number {
+    return this.data.size;
+  }
+}
+const box = new Box<{ id: number; name: string }>();
+box.put({ id: 1, name: "ชา" });
+console.log(box.get(1)?.name, box.size);
+--- types
+const _b = new Box<{ id: number; name: string }>();
+_b.put({ id: 1, name: "ก" });
+const _n: string | undefined = _b.get(1)?.name;
+// @ts-expect-error
+_b.put({ id: 1 });
+// @ts-expect-error
+new Box<{ name: string }>();
+--- check
+await run();
+await eq('(() => { const b = new Box(); b.put({ id: 1, n: "ก" }); b.put({ id: 1, n: "ข" }); b.put({ id: 2, n: "ค" }); return [b.size, b.get(1), b.get(9)]; })()', [2, { id: 1, n: "ข" }, undefined]);
+=== โจทย์: โปรเจกต์ ระบบคำสั่งซื้อ
+รวมทุกบท สร้างระบบคำสั่งซื้อที่สถานะผิดเกิดไม่ได้
+
+`type Order` ใช้ป้าย `status`
+
+- `"draft"` มี `items: Item[]`
+- `"paid"` มี `items: Item[]` และ `paidAt: string`
+- `"cancelled"` มี `reason: string`
+
+ฟังก์ชัน (คืน order **ใหม่** เสมอ)
+
+- `pay(order, when)` จ่ายได้เฉพาะ `draft` ที่มีของ ไม่อย่างนั้น `throw`
+- `cancel(order, reason)` ยกเลิกได้เฉพาะ `draft` ไม่อย่างนั้น `throw`
+- `describe(order)` คืน `ร่าง 2 รายการ`, `จ่ายแล้ว 170 บาท`, `ยกเลิก: เปลี่ยนใจ`
+--- start
+type Item = { name: string; price: number; qty: number };
+type Order = { status: string };
+
+function pay(order: Order, when: string): Order {
+  return order;
+}
+function cancel(order: Order, reason: string): Order {
+  return order;
+}
+function describe(order: Order): string {
+  return "";
+}
+--- hint
+เขียน union 3 แบบก่อน แล้วในแต่ละฟังก์ชันเช็ก `order.status` ตัวตรวจจะบอกเองว่าอ่านอะไรได้บ้าง
+--- solution
+type Item = { name: string; price: number; qty: number };
+type Order =
+  | { status: "draft"; items: Item[] }
+  | { status: "paid"; items: Item[]; paidAt: string }
+  | { status: "cancelled"; reason: string };
+
+function pay(order: Order, when: string): Order {
+  if (order.status !== "draft") throw new Error("จ่ายได้เฉพาะคำสั่งซื้อที่เป็นร่าง");
+  if (order.items.length === 0) throw new Error("ยังไม่มีสินค้า");
+  return { status: "paid", items: order.items, paidAt: when };
+}
+function cancel(order: Order, reason: string): Order {
+  if (order.status !== "draft") throw new Error("ยกเลิกได้เฉพาะคำสั่งซื้อที่เป็นร่าง");
+  return { status: "cancelled", reason };
+}
+function describe(order: Order): string {
+  switch (order.status) {
+    case "draft": return `ร่าง ${order.items.length} รายการ`;
+    case "paid": return `จ่ายแล้ว ${order.items.reduce((s, i) => s + i.price * i.qty, 0)} บาท`;
+    case "cancelled": return `ยกเลิก: ${order.reason}`;
+  }
+}
+const draft: Order = { status: "draft", items: [{ name: "ลาเต้", price: 65, qty: 2 }] };
+console.log(describe(draft), "/", describe(pay(draft, "2026-12-25")));
+--- types
+const _d: Order = { status: "draft", items: [] };
+const _p: Order = { status: "paid", items: [], paidAt: "2026-01-01" };
+// @ts-expect-error
+const _e: Order = { status: "paid", items: [] };
+// @ts-expect-error
+const _f: Order = { status: "cancelled" };
+// @ts-expect-error
+const _g: Order = { status: "lost" };
+--- check
+await run();
+const draft = '{ status: "draft", items: [{ name: "a", price: 65, qty: 2 }, { name: "b", price: 40, qty: 1 }] }';
+await eq(`describe(${draft})`, "ร่าง 2 รายการ");
+await eq(`describe(pay(${draft}, "2026-12-25"))`, "จ่ายแล้ว 170 บาท");
+await eq(`pay(${draft}, "2026-12-25").paidAt`, "2026-12-25");
+await eq(`describe(cancel(${draft}, "เปลี่ยนใจ"))`, "ยกเลิก: เปลี่ยนใจ");
+await eq(`(() => { const d = ${draft}; pay(d, "x"); return d.status; })()`, "draft");
+await throws('pay({ status: "draft", items: [] }, "x")', "จ่ายตอนไม่มีสินค้าต้อง throw");
+await throws('pay({ status: "cancelled", reason: "x" }, "x")', "จ่ายของที่ยกเลิกแล้วต้อง throw");
+await throws(`cancel(pay(${draft}, "x"), "y")`, "ยกเลิกหลังจ่ายแล้วต้อง throw");
+need(!/\bany\b|\bas\b/.test(code), "ห้ามใช้ any และ as");

@@ -1,0 +1,838 @@
+=== บท: งานที่ต้องรอ (async)
+โหลดข้อมูลจากอินเทอร์เน็ตใช้เวลา ถ้า JavaScript หยุดรอเฉย ๆ หน้าเว็บจะค้าง มันจึงสั่งงานไว้แล้วไปทำอย่างอื่นก่อน
+
+## สั่งให้ทำทีหลัง
+```js
+console.log("1 สั่งกาแฟ");
+setTimeout(() => console.log("3 กาแฟได้แล้ว"), 500);
+console.log("2 นั่งเล่นรอ");
+```
+
+`setTimeout(ฟังก์ชัน, มิลลิวินาที)` ไม่หยุดรอ โค้ดบรรทัดถัดไปทำทันที
+
+แม้ใส่ 0 ก็ยังทำทีหลัง เพราะงานที่รอคิวจะเริ่มเมื่อโค้ดปัจจุบันจบก่อน
+
+```js
+setTimeout(() => console.log("ทีหลัง"), 0);
+console.log("ก่อน");
+```
+
+`setInterval` ทำซ้ำ หยุดด้วย `clearInterval`
+
+```js
+let n = 3;
+const timer = setInterval(() => {
+  console.log(n);
+  n--;
+  if (n === 0) {
+    clearInterval(timer);
+    console.log("ปล่อยตัว");
+  }
+}, 200);
+```
+
+## Promise: ใบรับรองว่าจะได้ของ
+งานที่ต้องรอจะคืน **Promise** เหมือนใบเสร็จรอรับของ มี 3 สถานะ
+
+- **pending** ยังไม่เสร็จ
+- **fulfilled** สำเร็จ ได้ค่า
+- **rejected** ล้มเหลว ได้ error
+
+สร้างตัวช่วยรอไว้ใช้ทดลอง
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+wait(300).then(() => console.log("ครบ 300 มิลลิวินาที"));
+console.log("ไม่ได้หยุดรอ");
+```
+
+## async และ await
+เขียนโค้ดที่ต้องรอให้อ่านจากบนลงล่างเหมือนปกติ
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function makeCoffee(name) {
+  await wait(200);
+  return `${name} พร้อมเสิร์ฟ`;
+}
+
+async function main() {
+  console.log("เริ่ม");
+  const cup = await makeCoffee("ลาเต้");
+  console.log(cup);
+}
+main();
+```
+
+- `await` รอจน Promise เสร็จแล้วหยิบค่าออกมา
+- ใช้ได้ในฟังก์ชันที่มี `async` หรือชั้นนอกสุดของไฟล์ module
+- ฟังก์ชัน `async` **คืน Promise เสมอ**
+
+## ลืม await
+บั๊กที่พบบ่อยที่สุดของบทนี้
+
+```js
+async function getPrice() {
+  return 65;
+}
+const wrong = getPrice();
+const right = await getPrice();
+console.log(wrong, right);
+```
+
+เห็น `Promise` ในผลลัพธ์เมื่อไร ให้หาว่าลืม `await` ตรงไหน
+
+## จัดการเมื่อพัง
+ใช้ `try / catch` ได้เหมือนเดิม
+
+```js
+async function load(ok) {
+  if (!ok) throw new Error("เซิร์ฟเวอร์ไม่ตอบ");
+  return "ข้อมูล";
+}
+try {
+  console.log(await load(true));
+  console.log(await load(false));
+} catch (e) {
+  console.log("จัดการแล้ว:", e.message);
+}
+```
+
+ถ้าไม่ `await` ใน `try` จะจับ error ไม่ได้
+
+## รอทีละอย่าง หรือพร้อมกัน
+งานที่ไม่ขึ้นต่อกันให้เริ่มพร้อมกันด้วย `Promise.all`
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const job = async (name) => {
+  await wait(300);
+  return name;
+};
+
+let start = Date.now();
+await job("ก");
+await job("ข");
+console.log("ทีละงาน ราว", Math.round((Date.now() - start) / 100) * 100, "ms");
+
+start = Date.now();
+const results = await Promise.all([job("ก"), job("ข")]);
+console.log(results, "พร้อมกัน ราว", Math.round((Date.now() - start) / 100) * 100, "ms");
+```
+
+- `Promise.all` ผลเรียงตามลำดับที่ใส่ ถ้าตัวใดพังจะพังทั้งชุด
+- `Promise.allSettled` รอครบทุกตัวแล้วบอกผลแยก ใช้เมื่ออยากได้ตัวที่สำเร็จแม้บางตัวพัง
+
+```js
+const results = await Promise.allSettled([Promise.resolve(1), Promise.reject(new Error("พัง"))]);
+console.log(results.map((r) => r.status));
+```
+
+## await ในลูป
+`for...of` รอทีละรอบตามที่คิด แต่ `forEach` ไม่รอ
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+for (const n of [1, 2, 3]) {
+  await wait(100);
+  console.log("รอบ", n);
+}
+console.log("จบ");
+```
+
+## สรุป
+- งานที่รอคืน Promise ใช้ `await` หยิบค่า
+- `try / catch` ครอบ `await`
+- งานอิสระต่อกันใช้ `Promise.all`
+=== ควิซ
+? โค้ดนี้พิมพ์ลำดับใด
+```
+console.log("A");
+setTimeout(() => console.log("B"), 0);
+console.log("C");
+```
++ A C B
+- A B C
+- B A C
+- C A B
+! งานใน `setTimeout` รอให้โค้ดปัจจุบันจบก่อน แม้จะใส่ 0
+? ฟังก์ชัน `async` คืนอะไรเสมอ
++ Promise
+- ค่าที่ `return` ตรง ๆ
+- `undefined`
+- callback
+! ต้อง `await` เพื่อหยิบค่าจริง
+? โหลดข้อมูล 3 ชุดที่ไม่เกี่ยวกัน วิธีใดเร็วที่สุด
++ `await Promise.all([a(), b(), c()])`
+- `await a(); await b(); await c();`
+- `a(); b(); c();` โดยไม่รอ
+- ใช้ `setTimeout` คั่น
+! เริ่มพร้อมกัน เวลารวมเท่ากับตัวที่ช้าที่สุด
+? พิมพ์ผลแล้วเห็น `Promise { ... }` แทนข้อมูล เพราะอะไร
++ ลืม `await`
+- ข้อมูลเสีย
+- ลืม `return`
+- ใช้ `const`
+! กำลังดูใบรับของ ไม่ใช่ของ
+? ใน `Promise.all` ถ้าหนึ่งตัวพัง จะเกิดอะไร
++ ทั้งชุดถือว่าพัง ไป `catch`
+- ได้ผลเฉพาะตัวที่สำเร็จ
+- รอตัวที่พังทำใหม่
+- ไม่มีอะไรเกิดขึ้น
+! อยากได้ผลแยกแต่ละตัวใช้ `Promise.allSettled`
+? คำสั่งใดหยุด `setInterval`
++ `clearInterval(timer)`
+- `stop(timer)`
+- `break`
+- `timer = 0`
+! ต้องเก็บค่าที่ `setInterval` คืนมาไว้ใช้หยุด
+=== โจทย์: รอแล้วค่อยทักทาย
+เขียนฟังก์ชัน `async` ชื่อ `greetLater(name, ms)` รอ `ms` มิลลิวินาที แล้วคืน `สวัสดี ` ตามด้วยชื่อ
+--- start
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function greetLater(name, ms) {
+
+}
+--- hint
+ใส่ `async` หน้า `function` แล้ว `await wait(ms)` ก่อน `return`
+--- solution
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function greetLater(name, ms) {
+  await wait(ms);
+  return `สวัสดี ${name}`;
+}
+console.log(await greetLater("มะลิ", 200));
+--- check
+await run();
+await eq('await greetLater("ต้น", 10)', "สวัสดี ต้น");
+const spent = await val('(async () => { const t = Date.now(); await greetLater("ก", 150); return Date.now() - t; })()');
+need(spent >= 140, `ต้องรอครบ 150 ms ก่อนคืนค่า แต่ใช้แค่ ${spent} ms`);
+=== โจทย์: โหลดพร้อมกัน
+`loadAll(ids)` ตอนนี้โหลดทีละตัว แก้ให้โหลด **พร้อมกัน** และคืนผลตามลำดับเดิม ห้ามแก้ `loadUser`
+--- start
+async function loadUser(id) {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  return `ผู้ใช้ ${id}`;
+}
+
+async function loadAll(ids) {
+  const users = [];
+  for (const id of ids) {
+    users.push(await loadUser(id));
+  }
+  return users;
+}
+--- hint
+`Promise.all(ids.map((id) => loadUser(id)))`
+--- solution
+async function loadUser(id) {
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  return `ผู้ใช้ ${id}`;
+}
+
+async function loadAll(ids) {
+  return Promise.all(ids.map((id) => loadUser(id)));
+}
+console.log(await loadAll([1, 2, 3]));
+--- check
+await run();
+await eq("await loadAll([3, 1, 2])", ["ผู้ใช้ 3", "ผู้ใช้ 1", "ผู้ใช้ 2"]);
+const spent = await val("(async () => { const t = Date.now(); await loadAll([1, 2, 3, 4, 5, 6, 7, 8]); return Date.now() - t; })()");
+need(spent < 500, `โหลด 8 ตัวใช้ ${spent} ms ยังโหลดทีละตัวอยู่`);
+=== โจทย์: ลองใหม่เมื่อพัง
+เขียน `retry(fn, times)` เรียก `await fn()` ถ้าพังให้ลองใหม่ รวมไม่เกิน `times` ครั้ง สำเร็จเมื่อไรคืนค่าทันที ถ้าพังครบทุกครั้งให้ `throw` error สุดท้าย
+--- start
+async function retry(fn, times) {
+  return fn();
+}
+--- hint
+วน `times` รอบ ใน `try` ให้ `return await fn()` ใน `catch` เก็บ error ไว้ จบลูปแล้ว `throw` ตัวนั้น
+--- solution
+async function retry(fn, times) {
+  let last;
+  for (let i = 0; i < times; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      last = error;
+    }
+  }
+  throw last;
+}
+let count = 0;
+console.log(await retry(async () => {
+  count++;
+  if (count < 3) throw new Error("ยังไม่ได้");
+  return `สำเร็จครั้งที่ ${count}`;
+}, 5));
+--- check
+await run();
+await eq('(async () => { let n = 0; const r = await retry(async () => { n++; if (n < 3) throw new Error("x"); return "ok"; }, 5); return [r, n]; })()', ["ok", 3]);
+await eq('(async () => { let n = 0; await retry(async () => { n++; return 1; }, 5); return n; })()', 1);
+await eq('(async () => { let n = 0; try { await retry(async () => { n++; throw new Error("ครั้ง " + n); }, 3); return "ไม่พัง"; } catch (e) { return [n, e.message]; } })()', [3, "ครั้ง 3"]);
+=== บท: คุยกับเซิร์ฟเวอร์ด้วย fetch
+แอปส่วนใหญ่ขอข้อมูลจากเซิร์ฟเวอร์ผ่าน **API** ซึ่งก็คือที่อยู่เว็บที่ตอบเป็นข้อมูล (มักเป็น JSON) แทนหน้าเว็บ
+
+## ขอข้อมูล
+```js
+const url = 'data:application/json,{"name":"latte","price":65}';
+const response = await fetch(url);
+const product = await response.json();
+console.log(product.name, product.price);
+```
+
+> ตัวอย่างใช้ที่อยู่แบบ `data:` ซึ่งฝังข้อมูลไว้ในตัว จึงรันได้แม้ไม่มีเน็ต งานจริงเปลี่ยนเป็น `https://...` ที่เหลือเขียนเหมือนกันทุกตัว
+
+รอ **สองครั้ง**: ครั้งแรกรอการตอบ ครั้งที่สองรออ่านเนื้อหา
+
+## ข้อมูลการตอบ
+| | ความหมาย |
+| --- | --- |
+| `response.ok` | `true` เมื่อ status อยู่ในช่วง 200 ถึง 299 |
+| `response.status` | ตัวเลขผลลัพธ์ |
+| `response.json()` | อ่านเนื้อหาเป็น object |
+| `response.text()` | อ่านเป็นข้อความ |
+
+status ที่ควรจำ
+
+- `200` สำเร็จ `201` สร้างแล้ว `204` สำเร็จแต่ไม่มีเนื้อหา
+- `400` ข้อมูลที่ส่งผิด `401` ยังไม่ล็อกอิน `403` ไม่มีสิทธิ์ `404` ไม่พบ
+- `500` เซิร์ฟเวอร์พังเอง
+
+## fetch ไม่ throw เมื่อได้ 404
+`fetch` จะพังเฉพาะเมื่อติดต่อไม่ได้เลย ได้ 404 หรือ 500 ถือว่า "ติดต่อสำเร็จ" ต้องเช็ก `ok` เอง
+
+```js
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`โหลดไม่สำเร็จ (${response.status})`);
+  return response.json();
+}
+const data = await getJson("data:application/json,[1,2,3]");
+console.log(data.length);
+```
+
+ฟังก์ชันสั้น ๆ นี้ใช้ซ้ำได้ทั้งโปรเจกต์
+
+## ส่งข้อมูล
+วิธีการ (method) บอกว่าต้องการทำอะไร
+
+| method | ใช้ทำ |
+| --- | --- |
+| `GET` | ขอข้อมูล (ค่าเริ่มต้น) |
+| `POST` | สร้างใหม่ |
+| `PUT` / `PATCH` | แก้ทั้งก้อน / แก้บางส่วน |
+| `DELETE` | ลบ |
+
+```
+const response = await fetch("https://example.com/api/orders", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ item: "ลาเต้", qty: 2 }),
+});
+```
+
+ลืม `JSON.stringify` หรือ `Content-Type` เป็นสาเหตุอันดับต้น ๆ ที่เซิร์ฟเวอร์อ่านข้อมูลไม่ได้
+
+## ใส่ค่าในที่อยู่
+ภาษาไทยและช่องว่างต้องแปลงก่อน ให้ `URLSearchParams` ทำให้
+
+```js
+const params = new URLSearchParams({ q: "ชา เขียว", page: 2 });
+console.log(`https://example.com/search?${params}`);
+```
+
+## แสดง 3 สถานะบนหน้าเว็บ
+หน้าจอที่โหลดข้อมูลต้องคิดเสมอว่า **กำลังโหลด**, **สำเร็จ** และ **พัง** จะเห็นอะไร
+
+```html
+<button id="load">โหลดเมนู</button>
+<p id="status" role="status"></p>
+<ul></ul>
+<script>
+  const url = 'data:application/json,["latte","mocha","cocoa"]';
+  const button = document.querySelector("#load");
+  const status1 = document.querySelector("#status");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    status1.textContent = "กำลังโหลด...";
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(response.status);
+      const menu = await response.json();
+      document.querySelector("ul").replaceChildren(...menu.map((name) => {
+        const li = document.createElement("li");
+        li.textContent = name;
+        return li;
+      }));
+      status1.textContent = "";
+    } catch {
+      status1.textContent = "โหลดไม่สำเร็จ ลองใหม่อีกครั้ง";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+ปิดปุ่มระหว่างรอ กันการกดซ้ำ และ `finally` เปิดกลับเสมอ
+
+## CORS
+ถ้าเจอข้อความ `blocked by CORS policy` แปลว่าเซิร์ฟเวอร์นั้นไม่อนุญาตให้หน้าเว็บของคนอื่นอ่านข้อมูล แก้ที่เซิร์ฟเวอร์ ไม่ใช่ที่โค้ดหน้าเว็บ ถ้าไม่ใช่เซิร์ฟเวอร์ของเรา ให้เรียกผ่านหลังบ้านของตัวเองแทน
+
+## กุญแจ API ต้องอยู่หลังบ้าน
+ทุกอย่างในโค้ดหน้าเว็บใครก็เปิดดูได้ กุญแจลับจึงห้ามอยู่ในนี้ (คอร์ส Node.js บทที่ 9 สอนวิธีเก็บ)
+
+## สรุป
+- `await fetch(url)` แล้ว `await response.json()`
+- เช็ก `response.ok` เองเสมอ
+- คิดให้ครบทั้งกำลังโหลด สำเร็จ และพัง
+=== ควิซ
+? เซิร์ฟเวอร์ตอบ 404 แล้ว `await fetch(url)` จะเป็นอย่างไร
++ ไม่พัง ได้ response ที่ `ok` เป็น `false`
+- throw error ทันที
+- ได้ `null`
+- ลองใหม่ให้เอง
+! `fetch` พังเฉพาะเมื่อติดต่อไม่ได้
+? `response.json()` คืนอะไร
++ Promise ต้อง `await`
+- object ทันที
+- ข้อความ JSON
+- `undefined`
+! เนื้อหาอาจยังเดินทางมาไม่ครบ
+? สร้างข้อมูลใหม่บนเซิร์ฟเวอร์ ปกติใช้ method ใด
++ `POST`
+- `GET`
+- `DELETE`
+- `NEW`
+! `GET` ใช้ขอข้อมูลอย่างเดียว ไม่ควรเปลี่ยนอะไร
+? status 401 หมายถึงอะไร
++ ยังไม่ได้ยืนยันตัวตน
+- ไม่พบหน้า
+- เซิร์ฟเวอร์พัง
+- สำเร็จ
+! ส่วน 403 คือรู้ว่าเป็นใครแต่ไม่มีสิทธิ์
+? ส่ง object ด้วย `POST` ค่าใน `body` ควรเป็นอะไร
++ `JSON.stringify(object)`
+- object ตรง ๆ
+- `JSON.parse(object)`
+- `String(object)`
+! ส่งผ่านเครือข่ายได้เฉพาะข้อความหรือไบต์
+? ทำไมไม่ควรใส่กุญแจลับของ API ในโค้ดหน้าเว็บ
++ ผู้ใช้ทุกคนเปิดดูโค้ดได้
+- ทำให้โหลดช้า
+- `fetch` ไม่รองรับ
+- เบราว์เซอร์จะลบทิ้ง
+! ต้องเก็บไว้ในเซิร์ฟเวอร์
+=== โจทย์: อ่านข้อมูลและคำนวณ
+เขียน `totalFrom(url)` โหลดรายการ `[{ "price": 65, "qty": 2 }, ...]` จาก `url` แล้วคืนยอดรวม
+--- start
+async function totalFrom(url) {
+
+}
+--- hint
+`const items = await (await fetch(url)).json()` แล้วใช้ `reduce`
+--- solution
+async function totalFrom(url) {
+  const response = await fetch(url);
+  const items = await response.json();
+  return items.reduce((sum, i) => sum + i.price * i.qty, 0);
+}
+console.log(await totalFrom('data:application/json,[{"price":65,"qty":2},{"price":40,"qty":1}]'));
+--- check
+await run();
+await eq(`await totalFrom('data:application/json,[{"price":65,"qty":2},{"price":40,"qty":1}]')`, 170);
+await eq(`await totalFrom('data:application/json,[]')`, 0);
+=== โจทย์: ตรวจผลก่อนใช้
+เขียน `readResponse(response)` ที่รับ response แล้ว
+
+- ถ้า `ok` เป็นจริง คืนข้อมูลจาก `response.json()`
+- status 404 ให้ `throw` error ข้อความ `ไม่พบข้อมูล`
+- อื่น ๆ ให้ `throw` ข้อความ `เซิร์ฟเวอร์มีปัญหา (รหัส)` เช่น `เซิร์ฟเวอร์มีปัญหา (500)`
+--- start
+async function readResponse(response) {
+  return response.json();
+}
+--- hint
+เช็ก `if (response.ok) return response.json();` ก่อน แล้วค่อยแยก 404
+--- solution
+async function readResponse(response) {
+  if (response.ok) return response.json();
+  if (response.status === 404) throw new Error("ไม่พบข้อมูล");
+  throw new Error(`เซิร์ฟเวอร์มีปัญหา (${response.status})`);
+}
+console.log(await readResponse(new Response('{"ok": 1}')));
+--- check
+await run();
+await eq(`await readResponse(new Response('{"a": 1}', { status: 200 }))`, { a: 1 });
+const message = async status => await val(`readResponse(new Response("{}", { status: ${status} })).then(() => "ไม่พัง", e => e.message)`);
+for (const [status, want] of [[404, "ไม่พบข้อมูล"], [500, "เซิร์ฟเวอร์มีปัญหา (500)"], [403, "เซิร์ฟเวอร์มีปัญหา (403)"]]) {
+  const got = await message(status);
+  need(got === want, `status ${status} ควร throw "${want}" แต่ได้ "${got}"`);
+}
+=== โจทย์(html): โหลดแล้วแสดงผล
+เมื่อกด `#load`
+
+- ระหว่างรอ `#status` แสดง `กำลังโหลด...` และปุ่มกดไม่ได้
+- สำเร็จ สร้าง `<li>` ใน `ul` ตามชื่อที่ได้ และ `#status` ว่าง
+- พัง `#status` แสดง `โหลดไม่สำเร็จ`
+- เสร็จแล้วปุ่มกดได้อีก ทั้งสำเร็จและพัง
+
+ใช้ฟังก์ชัน `loadNames()` ที่ให้ไว้ ห้ามแก้
+--- start
+<button id="load">โหลด</button>
+<p id="status" role="status"></p>
+<ul></ul>
+<script>
+  let shouldFail = false;
+  async function loadNames() {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (shouldFail) throw new Error("พัง");
+    return ["มะลิ", "ต้น"];
+  }
+
+</script>
+--- hint
+โครงคือ `try { ... } catch { ... } finally { button.disabled = false; }` โดยตั้งข้อความกำลังโหลดไว้ก่อน `try`
+--- solution
+<button id="load">โหลด</button>
+<p id="status" role="status"></p>
+<ul></ul>
+<script>
+  let shouldFail = false;
+  async function loadNames() {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (shouldFail) throw new Error("พัง");
+    return ["มะลิ", "ต้น"];
+  }
+  const button = document.querySelector("#load");
+  const message = document.querySelector("#status");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    message.textContent = "กำลังโหลด...";
+    try {
+      const names = await loadNames();
+      document.querySelector("ul").replaceChildren(...names.map((name) => {
+        const li = document.createElement("li");
+        li.textContent = name;
+        return li;
+      }));
+      message.textContent = "";
+    } catch {
+      message.textContent = "โหลดไม่สำเร็จ";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+--- check
+click("#load");
+await wait(20);
+need(text("#status") === "กำลังโหลด...", `ระหว่างรอควรแสดง "กำลังโหลด..." แต่ได้ "${text("#status")}"`);
+need($("#load").disabled, "ระหว่างรอปุ่มต้องกดไม่ได้");
+await wait(250);
+need(all("ul li").map(li => li.textContent).join(",") === "มะลิ,ต้น", "โหลดเสร็จแล้วต้องมี li 2 ตัวคือ มะลิ และ ต้น");
+need(text("#status") === "", "สำเร็จแล้ว #status ต้องว่าง");
+need(!$("#load").disabled, "โหลดเสร็จแล้วปุ่มต้องกดได้");
+(0, eval)("shouldFail = true");
+click("#load");
+await wait(250);
+need(text("#status") === "โหลดไม่สำเร็จ", `เมื่อพังควรแสดง "โหลดไม่สำเร็จ" แต่ได้ "${text("#status")}"`);
+need(!$("#load").disabled, "พังแล้วปุ่มก็ต้องกดได้อีก");
+=== บท: class, module และโปรเจกต์ปิดท้าย
+บทสุดท้ายว่าด้วยการจัดระเบียบโค้ดเมื่อโปรแกรมใหญ่ขึ้น แล้วรวมทุกอย่างเป็นโปรเจกต์
+
+## class
+แม่แบบสำหรับสร้าง object ที่มีข้อมูลและความสามารถเหมือนกัน
+
+```js
+class Account {
+  constructor(owner, balance = 0) {
+    this.owner = owner;
+    this.balance = balance;
+  }
+  deposit(amount) {
+    if (amount <= 0) throw new Error("จำนวนต้องมากกว่า 0");
+    this.balance += amount;
+  }
+}
+const a = new Account("มะลิ");
+a.deposit(500);
+console.log(a.owner, a.balance);
+console.log(a instanceof Account);
+```
+
+- `constructor` ทำงานตอน `new`
+- `this` คือตัวที่กำลังสร้างหรือถูกเรียก
+- ลืม `new` จะเกิด error
+
+## ข้อมูลส่วนตัวและ getter
+ขึ้นต้นด้วย `#` ข้างนอกแตะไม่ได้ `get` ทำให้อ่านเหมือนข้อมูลธรรมดา
+
+```js
+class Wallet {
+  #balance = 0;
+  add(amount) { this.#balance += amount; }
+  get balance() { return this.#balance; }
+}
+const w = new Wallet();
+w.add(100);
+console.log(w.balance);
+```
+
+## สืบทอด
+```js
+class Animal {
+  constructor(name) { this.name = name; }
+  speak() { return `${this.name} ส่งเสียง`; }
+}
+class Dog extends Animal {
+  speak() { return `${super.speak()} โฮ่ง`; }
+}
+console.log(new Dog("ถุงเงิน").speak());
+```
+
+> งาน JavaScript ส่วนใหญ่ใช้ object ธรรมดากับฟังก์ชันก็พอ ใช้ class เมื่อมีข้อมูลที่ต้องเดินไปด้วยกันกับกฎของมัน อย่าสืบทอดเกินหนึ่งชั้นถ้าไม่จำเป็น
+
+## module: แยกไฟล์
+`export` ส่งออก `import` นำเข้า แต่ละไฟล์มีขอบเขตของตัวเอง ชื่อไม่ชนกัน
+
+```js
+// ไฟล์: money.js
+export const VAT = 0.07;
+export function withVat(price) {
+  return price * (1 + VAT);
+}
+
+// ไฟล์: main.js
+import { withVat, VAT } from "./money.js";
+console.log(withVat(100).toFixed(2), VAT);
+```
+
+- ในหน้านี้ บรรทัด `// ไฟล์: ชื่อ` คือตัวแบ่งไฟล์ ไฟล์สุดท้ายเป็นตัวเริ่ม
+- ในหน้าเว็บจริงใช้ `<script type="module" src="main.js"></script>` และต้องเปิดผ่านเซิร์ฟเวอร์
+- `export default` ส่งออกตัวหลักหนึ่งตัว นำเข้าโดยตั้งชื่อเองได้ `import anyName from "./x.js"`
+
+แบ่งไฟล์ตาม **หน้าที่** เช่น คำนวณเงิน, คุยกับ API, วาดหน้าจอ
+
+## วันที่
+```js
+const day = new Date("2026-12-25T09:30:00");
+console.log(day.getFullYear(), day.getMonth() + 1, day.getDate());
+console.log(day.toLocaleDateString("th-TH", { dateStyle: "long" }));
+const days = (new Date("2027-01-01") - new Date("2026-12-25")) / 86400000;
+console.log("อีก", days, "วันปีใหม่");
+```
+
+เดือนเริ่มนับที่ **0** จึงต้องบวก 1 เสมอ
+
+## เรียนต่ออะไรดี
+1. **TypeScript** ตรวจชนิดข้อมูลให้ งานจริงส่วนใหญ่ใช้ตัวนี้
+2. **React** สร้างหน้าเว็บที่ซับซ้อน
+3. **Node.js** ทำหลังบ้านด้วยภาษาเดิม
+4. **Git** เก็บประวัติโค้ดและทำงานเป็นทีม เรียนควบคู่ได้เลย
+
+คู่มือที่ดีที่สุดคือ MDN (developer.mozilla.org) ค้นชื่อคำสั่งแล้วต่อท้ายด้วยคำว่า mdn
+
+## สรุป
+- class รวมข้อมูลกับกฎ `#` ซ่อนข้อมูล
+- `export` / `import` แยกไฟล์ตามหน้าที่
+- เดือนของ `Date` เริ่มที่ 0
+=== ควิซ
+? `constructor` ทำงานเมื่อไร
++ ตอนสร้างด้วย `new`
+- ทุกครั้งที่เรียก method
+- ตอนประกาศ class
+- ตอนโปรแกรมจบ
+! ใช้ตั้งค่าเริ่มต้นให้ object
+? `#balance` ใน class หมายถึงอะไร
++ ข้อมูลส่วนตัว ข้างนอกอ่านและแก้ไม่ได้
+- คอมเมนต์
+- id ของ element
+- ค่าคงที่
+! บังคับให้แก้ผ่าน method ที่มีกฎตรวจ
+? นำเข้า `add` ที่ส่งออกด้วย `export function add` เขียนอย่างไร
++ `import { add } from "./math.js"`
+- `import add from "./math.js"`
+- `import "add" from "./math.js"`
+- `require { add }`
+! ไม่มี `{ }` คือการนำเข้าตัว default
+? `new Date("2026-03-15").getMonth()` ได้อะไร
++ `2`
+- `3`
+- `15`
+- `"มีนาคม"`
+! เดือนนับจาก 0
+? `super.speak()` ใน class ลูกคืออะไร
++ เรียก `speak` ของ class แม่
+- เรียกตัวเองซ้ำ
+- สร้าง object ใหม่
+- เรียก method ของลูกอีกตัว
+! ใช้ต่อยอดของเดิมแทนการเขียนใหม่ทั้งหมด
+? ควรแบ่งไฟล์ในโปรเจกต์อย่างไร
++ ตามหน้าที่ของโค้ด
+- ไฟล์ละ 100 บรรทัดเท่ากัน
+- ไฟล์ละหนึ่งบรรทัด
+- รวมไว้ไฟล์เดียวเสมอ
+! หาเจอง่าย และแก้เรื่องหนึ่งไม่กระทบเรื่องอื่น
+=== โจทย์: บัญชีที่มีกฎ
+เขียน class `Account` รับชื่อ `owner` ตอนสร้าง
+
+- ยอดเงินเก็บใน `#balance` เริ่มที่ 0 อ่านผ่าน `balance`
+- `deposit(amount)` ฝาก ถ้า `amount` ไม่มากกว่า 0 ให้ `throw`
+- `withdraw(amount)` ถอน ถ้าเงินไม่พอให้ `throw` ข้อความ `เงินไม่พอ` และยอดต้องไม่เปลี่ยน
+--- start
+class Account {
+  constructor(owner) {
+    this.owner = owner;
+  }
+}
+--- hint
+ประกาศ `#balance = 0;` ในตัว class แล้วใช้ `get balance() { return this.#balance; }`
+--- solution
+class Account {
+  #balance = 0;
+  constructor(owner) {
+    this.owner = owner;
+  }
+  get balance() {
+    return this.#balance;
+  }
+  deposit(amount) {
+    if (!(amount > 0)) throw new Error("จำนวนต้องมากกว่า 0");
+    this.#balance += amount;
+  }
+  withdraw(amount) {
+    if (amount > this.#balance) throw new Error("เงินไม่พอ");
+    this.#balance -= amount;
+  }
+}
+const a = new Account("มะลิ");
+a.deposit(100);
+a.withdraw(30);
+console.log(a.owner, a.balance);
+--- check
+await run();
+await eq('(() => { const a = new Account("ต้น"); a.deposit(100); a.withdraw(30); return [a.owner, a.balance]; })()', ["ต้น", 70]);
+await throws('new Account("x").deposit(0)', "ฝาก 0 ต้อง throw");
+await throws('new Account("x").deposit(-5)', "ฝากติดลบต้อง throw");
+await eq('(() => { const a = new Account("x"); a.deposit(50); try { a.withdraw(80); } catch (e) { return [e.message, a.balance]; } return "ไม่ throw"; })()', ["เงินไม่พอ", 50]);
+need(/#balance/.test(code), "เก็บยอดเงินใน #balance");
+=== โจทย์: แยกไฟล์
+แยกโค้ดเป็น 2 ไฟล์: `price.js` ส่งออกฟังก์ชัน `discount(price, percent)` ที่คืนราคาหลังลด และ `main.js` นำเข้ามาใช้แล้วพิมพ์ราคา 200 ลด 15%
+
+```
+170
+```
+--- start
+// ไฟล์: price.js
+function discount(price, percent) {
+  return price * (100 - percent) / 100;
+}
+
+// ไฟล์: main.js
+console.log(discount(200, 15));
+--- hint
+ใส่ `export` หน้า `function` และเพิ่ม `import { discount } from "./price.js";` ใน main.js
+--- solution
+// ไฟล์: price.js
+export function discount(price, percent) {
+  return price * (100 - percent) / 100;
+}
+
+// ไฟล์: main.js
+import { discount } from "./price.js";
+console.log(discount(200, 15));
+--- check
+same(await run(), "170");
+need(/export/.test(code) && /import\s*\{\s*discount\s*\}\s*from\s*["']\.\/price\.js["']/.test(code), 'ใช้ export ใน price.js และ import { discount } from "./price.js" ใน main.js');
+=== โจทย์(html): โปรเจกต์ ตะกร้าร้านกาแฟ
+รวมทุกเรื่องที่เรียน ทำหน้าสั่งของ
+
+- สร้างปุ่มใน `#menu` จาก `products` ข้อความ `ลาเต้ 65 บาท` กดแล้วเพิ่มลงตะกร้า
+- `#cart` แสดง `<li>` ต่อสินค้าหนึ่งชนิด รูปแบบ `ลาเต้ x2 = 130` กดสินค้าเดิมซ้ำให้เพิ่มจำนวน ไม่ใช่เพิ่มแถว
+- `#total` แสดง `รวม 130 บาท` (ตอนว่างคือ `รวม 0 บาท`)
+- ปุ่ม `#clear` ล้างตะกร้า
+- เก็บตะกร้าใน `localStorage` ชื่อ `cart` ทุกครั้งที่เปลี่ยน
+--- start
+<div id="menu"></div>
+<ul id="cart"></ul>
+<p id="total"></p>
+<button id="clear">ล้างตะกร้า</button>
+<script>
+  const products = [
+    { id: 1, name: "ลาเต้", price: 65 },
+    { id: 2, name: "ชาไทย", price: 55 },
+    { id: 3, name: "คุกกี้", price: 40 },
+  ];
+
+</script>
+--- hint
+เก็บตะกร้าเป็น `{ id, qty }` แล้วมีฟังก์ชัน `update(next)` ที่ตั้งค่า บันทึก และเรียก `render()` ราคากับชื่อหาจาก `products.find(...)`
+--- solution
+<div id="menu"></div>
+<ul id="cart"></ul>
+<p id="total"></p>
+<button id="clear">ล้างตะกร้า</button>
+<script>
+  const products = [
+    { id: 1, name: "ลาเต้", price: 65 },
+    { id: 2, name: "ชาไทย", price: 55 },
+    { id: 3, name: "คุกกี้", price: 40 },
+  ];
+  let cart = JSON.parse(localStorage.getItem("cart") ?? "[]");
+
+  function update(next) {
+    cart = next;
+    localStorage.setItem("cart", JSON.stringify(cart));
+    render();
+  }
+
+  function add(id) {
+    update(cart.some((c) => c.id === id)
+      ? cart.map((c) => (c.id === id ? { ...c, qty: c.qty + 1 } : c))
+      : [...cart, { id, qty: 1 }]);
+  }
+
+  function render() {
+    const lines = cart.map(({ id, qty }) => {
+      const { name, price } = products.find((p) => p.id === id);
+      return { name, qty, sum: price * qty };
+    });
+    document.querySelector("#cart").replaceChildren(...lines.map(({ name, qty, sum }) => {
+      const li = document.createElement("li");
+      li.textContent = `${name} x${qty} = ${sum}`;
+      return li;
+    }));
+    document.querySelector("#total").textContent = `รวม ${lines.reduce((t, l) => t + l.sum, 0)} บาท`;
+  }
+
+  for (const { id, name, price } of products) {
+    const button = document.createElement("button");
+    button.textContent = `${name} ${price} บาท`;
+    button.addEventListener("click", () => add(id));
+    document.querySelector("#menu").append(button);
+  }
+  document.querySelector("#clear").addEventListener("click", () => update([]));
+  render();
+</script>
+--- check
+const buttons = all("#menu button");
+const cart = () => all("#cart li").map(li => li.textContent.trim()).join(" / ");
+const expect = (list, total) => {
+  need(cart() === list, `ตะกร้าควรเป็น "${list}" แต่ได้ "${cart()}"`);
+  need(text("#total") === `รวม ${total} บาท`, `#total ควรเป็น "รวม ${total} บาท" แต่ได้ "${text("#total")}"`);
+};
+need(buttons.map(b => b.textContent.trim()).join(",") === "ลาเต้ 65 บาท,ชาไทย 55 บาท,คุกกี้ 40 บาท", "#menu ต้องมีปุ่มครบ 3 ปุ่มตามรูปแบบ");
+expect("", 0);
+click(buttons[0]); click(buttons[2]); click(buttons[0]);
+expect("ลาเต้ x2 = 130 / คุกกี้ x1 = 40", 170);
+need(JSON.parse(localStorage.getItem("cart") ?? "[]").length === 2, "ยังไม่ได้เก็บตะกร้าใน localStorage ชื่อ cart");
+click("#clear");
+expect("", 0);
+need(JSON.parse(localStorage.getItem("cart") ?? "null")?.length === 0, "ล้างแล้วต้องบันทึกตะกร้าว่างด้วย");
+click(buttons[1]);
+expect("ชาไทย x1 = 55", 55);

@@ -1,0 +1,888 @@
+=== บท: Branch และการรวม
+**Branch** คือเส้นทางแยกของประวัติ ลองทำของใหม่โดยไม่กระทบของที่ใช้งานได้ ถ้าดีก็รวมกลับ ถ้าไม่ดีก็ทิ้ง
+
+```sh
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+git branch
+git switch -c add-menu
+echo "เมนู" > menu.html
+git add .
+git commit -m "เพิ่มหน้าเมนู"
+ls
+git switch main
+ls
+```
+
+- `git branch` ดูรายชื่อ `*` คืออันที่อยู่
+- `git switch -c ชื่อ` สร้างแล้วย้ายไป
+- `git switch ชื่อ` ย้าย
+
+สังเกตว่ากลับมา `main` แล้ว `menu.html` หายไป ไฟล์ไม่ได้หาย มันอยู่ในอีก branch
+
+> โค้ดเก่าใช้ `git checkout -b ชื่อ` กับ `git checkout ชื่อ` ได้ผลเหมือนกัน
+
+## รวมกลับ
+ไปยัง branch **ปลายทาง** ก่อน แล้ว merge อีกอันเข้ามา
+
+```sh
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+git switch -c add-menu
+echo "เมนู" > menu.html
+git add .
+git commit -m "เพิ่มหน้าเมนู"
+git switch main
+git merge add-menu
+git branch -d add-menu
+git log --oneline
+```
+
+**Fast-forward** แปลว่า `main` ไม่ได้ขยับไประหว่างนั้น Git แค่เลื่อนป้ายไปข้างหน้า
+
+## สองฝั่งขยับทั้งคู่
+```sh
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+git switch -c add-menu
+echo "เมนู" > menu.html
+git add .
+git commit -m "เพิ่มหน้าเมนู"
+git switch main
+echo "ติดต่อ" > contact.html
+git add .
+git commit -m "เพิ่มหน้าติดต่อ"
+git merge add-menu
+git log --oneline --graph
+ls
+```
+
+Git สร้าง **merge commit** ที่มีสองแม่ รวมงานทั้งสองฝั่ง ในเครื่องจริงจะเปิดหน้าให้แก้ข้อความ บันทึกแล้วปิดได้เลย (ถ้าเป็น Vim พิมพ์ `:wq` แล้ว Enter)
+
+## branch คืออะไรจริง ๆ
+แค่ **ป้ายชื่อ** ที่ชี้ไป commit หนึ่ง สร้างเร็วและแทบไม่กินที่ ใช้ได้เต็มที่
+
+## ใช้อย่างไร
+- `main` ต้องใช้งานได้เสมอ
+- งานใหม่แต่ละอย่างอยู่ใน branch ของตัวเอง
+- ตั้งชื่อบอกงาน เช่น `fix-login`, `add-search`
+- branch อายุสั้น เป็นวัน ไม่ใช่เดือน ยิ่งนานยิ่งรวมยาก
+- รวมแล้วลบด้วย `git branch -d`
+
+`-d` ไม่ยอมลบถ้ายังไม่ได้รวม ส่วน `-D` บังคับลบ งานใน branch นั้นจะหาย
+
+```sh error
+git init
+touch a.txt
+git add .
+git commit -m "เริ่ม"
+git switch -c idea
+touch b.txt
+git add .
+git commit -m "ลองไอเดีย"
+git switch main
+git branch -d idea
+```
+
+## มีงานค้างตอนย้าย
+ถ้าไฟล์ที่แก้ค้างจะถูกทับ Git ไม่ยอมให้ย้าย ให้ commit ก่อน หรือใช้ stash (บทที่ 8)
+
+## สรุป
+- `git switch -c ชื่อ` แยก `git switch main` แล้ว `git merge ชื่อ` รวม
+- รวมเข้า branch ที่ **ยืนอยู่**
+- หนึ่งงานหนึ่ง branch อายุสั้น
+=== ควิซ
+? อยากรวม `feature` เข้า `main` ต้องยืนที่ใดก่อน `git merge feature`
++ `main`
+- `feature`
+- ที่ใดก็ได้
+- branch ใหม่
+! merge ดึงเข้ามาหา branch ปัจจุบัน
+? Fast-forward เกิดเมื่อไร
++ ปลายทางไม่มี commit ใหม่ตั้งแต่แยกออกไป
+- มีไฟล์ขัดกัน
+- มีหลายคนทำงาน
+- ทุกครั้ง
+! แค่เลื่อนป้าย ไม่ต้องสร้าง merge commit
+? ย้ายกลับ `main` แล้วไฟล์ที่เพิ่งสร้างใน branch หายไป เพราะอะไร
++ ไฟล์นั้นอยู่ใน commit ของอีก branch
+- ถูกลบถาวร
+- ต้อง `git add` อีกครั้ง
+- Git เสีย
+! ย้ายกลับไปก็เห็นอีก
+? `git switch -c fix-login` ทำอะไร
++ สร้าง branch แล้วย้ายไป
+- ย้ายไป branch ที่มีอยู่
+- ลบ branch
+- คัดลอกโปรเจกต์
+! `-c` ย่อจาก create
+? ลบ branch ที่ยังไม่รวมด้วย `-D` แล้วเกิดอะไร
++ งานที่อยู่ใน branch นั้นอย่างเดียวหายไป
+- งานถูกรวมเข้า main
+- ไม่มีอะไรหาย
+- main ถูกลบด้วย
+! `-d` ตัวเล็กจะเตือนก่อน
+=== โจทย์: ทำงานใน branch แล้วรวม
+repo มี commit แรกบน `main` แล้ว
+
+1. สร้าง branch `add-footer`
+2. สร้าง `footer.html` มีข้อความ `ท้ายหน้า` แล้ว commit ข้อความ `เพิ่มท้ายหน้า`
+3. รวมเข้า `main` แล้วลบ branch
+--- setup
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+--- start
+git branch
+--- hint
+`git switch -c add-footer` ทำงานแล้ว commit จากนั้น `git switch main`, `git merge add-footer`, `git branch -d add-footer`
+--- solution
+git switch -c add-footer
+echo "ท้ายหน้า" > footer.html
+git add footer.html
+git commit -m "เพิ่มท้ายหน้า"
+git switch main
+git merge add-footer
+git branch -d add-footer
+git log --oneline
+--- check
+const out = run();
+need(git("branch --show-current") === "main", "ต้องจบที่ branch main");
+need(/(switch -c|checkout -b|branch) add-footer/.test(code) && /merge/.test(code), "ทำงานใน branch add-footer แล้ว merge");
+need(git("log --format=%s").includes("เพิ่มท้ายหน้า"), "main ต้องมี commit เพิ่มท้ายหน้า");
+lines("/home/dev/footer.html", "ท้ายหน้า");
+need(git("branch") === "* main", "ต้องลบ branch add-footer แล้ว");
+=== โจทย์: รวมสองงาน
+มี branch `add-search` และ `add-login` ที่แยกจาก `main` รวม **ทั้งสอง** เข้า `main`
+--- setup
+git init
+touch index.html
+git add .
+git commit -m "เริ่ม"
+git switch -c add-search
+echo "ค้นหา" > search.js
+git add .
+git commit -m "เพิ่มค้นหา"
+git switch main
+git switch -c add-login
+echo "ล็อกอิน" > login.js
+git add .
+git commit -m "เพิ่มล็อกอิน"
+--- start
+git branch
+git merge add-search
+--- hint
+ตอนเริ่มยืนอยู่ที่ `add-login` ต้อง `git switch main` ก่อน แล้ว merge ทีละอัน
+--- solution
+git switch main
+git merge add-search
+git merge add-login
+git log --oneline --graph
+ls
+--- check
+run();
+const log = git("log main --format=%s");
+need(log.includes("เพิ่มค้นหา") && log.includes("เพิ่มล็อกอิน"), `main ต้องมีงานของทั้งสอง branch ตอนนี้มี:\n${log}`);
+need(git("branch --show-current") === "main", "ต้องจบที่ branch main");
+need(exists("/home/dev/search.js") && exists("/home/dev/login.js"), "ต้องมีทั้ง search.js และ login.js");
+=== โจทย์: เผลอ commit ลง main
+commit `ลองระบบคะแนน` ถูกทำบน `main` โดยไม่ตั้งใจ ย้ายไปอยู่ใน branch ใหม่ชื่อ `rating` และให้ `main` กลับไปเหมือนก่อนหน้านั้น จบโดยอยู่ที่ `main`
+--- setup
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+echo "คะแนน" > rating.js
+git add .
+git commit -m "ลองระบบคะแนน"
+--- start
+git log --oneline
+--- hint
+branch คือป้าย: `git branch rating` ติดป้ายไว้ที่ commit นี้ก่อน แล้วค่อย `git reset --hard HEAD~1` บน main
+--- solution
+git branch rating
+git reset --hard HEAD~1
+git log --oneline
+git log rating --oneline
+--- check
+run();
+need(git("branch --show-current") === "main", "ต้องจบที่ branch main");
+need(git("log main --format=%s") === "หน้าแรก", `main ต้องเหลือแค่ commit หน้าแรก แต่ได้:\n${git("log main --format=%s")}`);
+need(/^..rating$/m.test(git("branch")), "ยังไม่มี branch rating");
+need(git("log rating --format=%s") === "ลองระบบคะแนน\nหน้าแรก", "rating ต้องมี commit ลองระบบคะแนน");
+need(!exists("/home/dev/rating.js"), "บน main ต้องไม่มี rating.js");
+=== บท: เมื่อแก้ที่เดียวกัน: conflict
+Git รวมให้เองได้ถ้าแก้คนละไฟล์ หรือคนละส่วนของไฟล์ ถ้าแก้ **บรรทัดเดียวกันไม่เหมือนกัน** Git ไม่เดา มันหยุดถามคุณ นี่คือ **conflict** เป็นเรื่องปกติ ไม่ใช่ความผิดพลาด
+
+```sh error
+git init
+printf "ลาเต้ 65\nชาไทย 55\n" > menu.txt
+git add .
+git commit -m "เมนูแรก"
+git switch -c sale
+printf "ลาเต้ 50\nชาไทย 55\n" > menu.txt
+git commit -am "ลดราคาลาเต้"
+git switch main
+printf "ลาเต้ 70\nชาไทย 55\n" > menu.txt
+git commit -am "ขึ้นราคาลาเต้"
+git merge sale
+cat menu.txt
+git status
+```
+
+## อ่านเครื่องหมาย
+```
+<<<<<<< HEAD
+ลาเต้ 70          ของเรา (branch ที่ยืนอยู่)
+=======
+ลาเต้ 50          ของที่กำลังรวมเข้ามา
+>>>>>>> sale
+```
+
+นอกเครื่องหมายคือส่วนที่ Git รวมให้แล้ว
+
+## แก้สี่ขั้น
+1. `git status` ดูว่าไฟล์ไหนขัดกัน
+2. เปิดไฟล์ **ตัดสินใจ** ว่าสุดท้ายควรเป็นอะไร เลือกข้างใดข้างหนึ่ง รวมทั้งสอง หรือเขียนใหม่ แล้วลบเครื่องหมาย `<<<<<<<`, `=======`, `>>>>>>>` ให้หมด
+3. `git add ไฟล์` บอกว่าแก้แล้ว
+4. `git commit`
+
+ในเครื่องจริงเปิดด้วย VS Code จะมีปุ่ม Accept Current / Incoming / Both ให้กด ในหน้านี้เขียนไฟล์ใหม่ด้วย `printf`
+
+```sh error
+git init
+printf "ลาเต้ 65\nชาไทย 55\n" > menu.txt
+git add .
+git commit -m "เมนูแรก"
+git switch -c sale
+printf "ลาเต้ 50\nชาไทย 55\n" > menu.txt
+git commit -am "ลดราคาลาเต้"
+git switch main
+printf "ลาเต้ 70\nชาไทย 55\n" > menu.txt
+git commit -am "ขึ้นราคาลาเต้"
+git merge sale
+printf "ลาเต้ 60\nชาไทย 55\n" > menu.txt
+git add menu.txt
+git commit -m "รวม sale ตกลงราคาที่ 60"
+git log --oneline --graph
+```
+
+> อย่าเลือกข้างใดข้างหนึ่งแบบไม่อ่าน งานของอีกฝ่ายจะหายไปเงียบ ๆ ไม่แน่ใจให้ถามคนที่เขียน
+
+## ยังไม่พร้อม
+`git merge --abort` กลับไปก่อนเริ่มรวม ไม่มีอะไรเสียหาย
+
+## รวมผ่าน ไม่ได้แปลว่าใช้ได้
+Git ดูแค่ข้อความ ไม่เข้าใจโค้ด คนหนึ่งเปลี่ยนชื่อฟังก์ชัน อีกคนเรียกชื่อเก่าในอีกไฟล์ รวมได้แต่โปรแกรมพัง จึงต้อง **รันเทสต์หลังรวมเสมอ**
+
+## ให้เกิดน้อยลง
+- branch อายุสั้น รวมบ่อย
+- ดึง `main` ล่าสุดเข้ามาใน branch ของเราเป็นระยะ
+- แบ่งงานคนละส่วน คุยกันก่อนแก้ไฟล์ใหญ่
+- อย่าจัดหน้าโค้ดทั้งไฟล์ปนกับการแก้จริง
+
+## สรุป
+- conflict คือสองฝั่งแก้บรรทัดเดียวกัน
+- แก้ไฟล์ ลบเครื่องหมาย `git add` แล้ว `git commit`
+- เริ่มใหม่ด้วย `git merge --abort` และรันเทสต์หลังรวม
+=== ควิซ
+? conflict เกิดเมื่อไร
++ สองฝั่งแก้บรรทัดเดียวกันต่างกัน
+- แก้คนละไฟล์
+- มีหลาย branch
+- ลืม push
+! แก้คนละส่วน Git รวมให้เอง
+? ส่วนระหว่าง `<<<<<<< HEAD` กับ `=======` คือของใคร
++ branch ที่เรายืนอยู่
+- branch ที่กำลังรวมเข้ามา
+- รุ่นก่อนแยก
+- GitHub
+! ใต้ `=======` คือของที่เข้ามา
+? แก้ไฟล์เสร็จแล้วทำอะไรต่อ
++ `git add` แล้ว `git commit`
+- `git merge` อีกครั้ง
+- `git init`
+- ปิด Terminal
+! `add` คือการบอกว่าแก้แล้ว
+? อยากยกเลิกการรวมที่ค้างอยู่
++ `git merge --abort`
+- ลบโฟลเดอร์
+- `git branch -D main`
+- `git commit`
+! กลับไปสภาพก่อนรวม
+? รวมสำเร็จไม่มี conflict ควรทำอะไรต่อ
++ รันเทสต์
+- ไม่ต้องทำอะไร มั่นใจได้
+- ลบ main
+- `git init` ใหม่
+! Git เทียบแค่ข้อความ ไม่รู้ว่าโค้ดทำงานได้ไหม
+=== โจทย์: ตกลงกันให้ได้
+`git merge sale` บน `main` จะขัดกันที่ `price.txt` (ของเรา `70` ของเขา `50`) รวมให้เสร็จโดยสุดท้ายไฟล์เป็น `60` ข้อความ commit อะไรก็ได้
+--- setup
+git init
+echo "65" > price.txt
+git add .
+git commit -m "ราคาแรก"
+git switch -c sale
+echo "50" > price.txt
+git commit -am "ลดราคา"
+git switch main
+echo "70" > price.txt
+git commit -am "ขึ้นราคา"
+--- start
+git merge sale
+cat price.txt
+--- hint
+หลัง merge ให้ `echo "60" > price.txt` แล้ว `git add price.txt` และ `git commit -m "รวม sale"`
+--- solution
+git merge sale
+echo "60" > price.txt
+git add price.txt
+git commit -m "รวม sale ตกลงที่ 60"
+git log --oneline --graph
+--- check
+run();
+lines("/home/dev/price.txt", "60");
+need(git("status -s") === "" && !/merging|unmerged/.test(git("status")), "ยังรวมไม่เสร็จ ต้อง add แล้ว commit");
+need(git("show HEAD:price.txt") === "60", "commit ล่าสุดต้องมี price.txt เป็น 60");
+need(git("log --format=%s").includes("ลดราคา"), "ประวัติต้องมีงานจาก sale ต้องใช้ git merge");
+=== โจทย์: เก็บของทั้งสองฝั่ง
+สองคนต่อท้าย `menu.txt` คนละเมนู ทำให้ขัดกัน รวม `team-b` เข้า `main` ให้ไฟล์มีครบ 3 บรรทัดตามลำดับ: `ลาเต้`, `ชาไทย`, `โกโก้` และไม่มีเครื่องหมาย conflict เหลือ
+--- setup
+git init
+echo "ลาเต้" > menu.txt
+git add .
+git commit -m "เริ่ม"
+git switch -c team-b
+echo "โกโก้" >> menu.txt
+git commit -am "เพิ่มโกโก้"
+git switch main
+echo "ชาไทย" >> menu.txt
+git commit -am "เพิ่มชาไทย"
+--- start
+git merge team-b
+git add menu.txt
+git commit -m "รวม"
+--- hint
+หลัง merge เขียนไฟล์ใหม่ทั้งไฟล์: `printf "ลาเต้\nชาไทย\nโกโก้\n" > menu.txt`
+--- solution
+git merge team-b
+cat menu.txt
+printf "ลาเต้\nชาไทย\nโกโก้\n" > menu.txt
+git add menu.txt
+git commit -m "รวมเมนูของ team-b"
+--- check
+run();
+lines("/home/dev/menu.txt", "ลาเต้", "ชาไทย", "โกโก้");
+need(git("status -s") === "" && !/merging|unmerged/.test(git("status")), "ยังรวมไม่เสร็จ ต้อง add แล้ว commit");
+need(git("log --format=%s").includes("เพิ่มโกโก้"), "ประวัติต้องมีงานจาก team-b ต้องใช้ git merge");
+need(git("show HEAD:menu.txt") === "ลาเต้\nชาไทย\nโกโก้", "commit ล่าสุดต้องมีครบสามบรรทัด");
+=== โจทย์: ถอยก่อน แล้วค่อยเริ่มใหม่
+เริ่มรวม `big-change` แล้วพบว่าขัดกัน ยังไม่พร้อมแก้ ให้ลอง merge แล้ว **ยกเลิก** กลับไปสภาพเดิม จากนั้น commit ไฟล์ `todo.txt` ข้อความ `จดไว้คุยกับทีม` (เนื้อหาอะไรก็ได้)
+--- setup
+git init
+echo "เดิม" > app.txt
+git add .
+git commit -m "เริ่ม"
+git switch -c big-change
+echo "ของเขา" > app.txt
+git commit -am "เปลี่ยนใหญ่"
+git switch main
+echo "ของเรา" > app.txt
+git commit -am "แก้เล็กน้อย"
+--- start
+git merge big-change
+--- hint
+`git merge --abort` แล้วสร้างไฟล์ `todo.txt` `add` และ `commit`
+--- solution
+git merge big-change
+git merge --abort
+echo "คุยเรื่อง big-change" > todo.txt
+git add todo.txt
+git commit -m "จดไว้คุยกับทีม"
+git status
+--- check
+run();
+need(/merge big-change/.test(code) && /--abort/.test(code), "ลอง merge แล้วยกเลิกด้วย --abort");
+lines("/home/dev/app.txt", "ของเรา");
+need(git("log --format=%s") === "จดไว้คุยกับทีม\nแก้เล็กน้อย\nเริ่ม", `ประวัติควรเป็น จดไว้คุยกับทีม, แก้เล็กน้อย, เริ่ม แต่ได้:\n${git("log --format=%s")}`);
+need(git("status -s") === "", "ต้องไม่มีอะไรค้าง");
+=== บท: GitHub และ remote
+**Remote** คือสำเนาของ repo ที่อยู่ที่อื่น ปกติคือบน GitHub ใช้สำรองงาน แชร์ และทำงานร่วมกัน
+
+## เอาโปรเจกต์ขึ้นครั้งแรก
+1. สมัคร github.com
+2. กด **New repository** ตั้งชื่อ อย่าติ๊กเพิ่ม README (เรามีของแล้ว)
+3. คัดลอกที่อยู่ แล้วรันในโปรเจกต์
+
+```sh
+git init
+echo "# ร้านกาแฟ" > README.md
+git add .
+git commit -m "เริ่มโปรเจกต์"
+git remote add origin https://github.com/mali/shop.git
+git remote -v
+git push -u origin main
+git status
+```
+
+- `origin` คือชื่อเล่นของที่อยู่นั้น
+- `-u` จำคู่ไว้ ครั้งต่อไปพิมพ์แค่ `git push`
+
+> ในหน้านี้ที่อยู่ `https://...` ใดก็ได้ใช้เป็นที่ฝากจำลอง ไม่มีอะไรถูกส่งออกอินเทอร์เน็ต ในเครื่องจริงครั้งแรกจะเปิดเบราว์เซอร์ให้ล็อกอิน GitHub
+
+**ก่อนตั้งเป็น Public** เช็กว่าไม่มีรหัสผ่าน กุญแจ API หรือข้อมูลส่วนตัว ทั้งในไฟล์และในประวัติ
+
+## เอาของคนอื่นหรือเครื่องอื่นลงมา
+```sh
+git init first
+cd first
+echo "# ร้านกาแฟ" > README.md
+git add .
+git commit -m "เริ่มโปรเจกต์"
+git remote add origin https://github.com/mali/shop.git
+git push -u origin main
+cd ..
+git clone https://github.com/mali/shop.git
+cd shop
+ls
+git log --oneline
+```
+
+`git clone` ได้ไฟล์ ประวัติทั้งหมด และตั้ง `origin` ให้เลย ทำครั้งเดียว ต่อไปใช้ `pull`
+
+## รับของใหม่
+```sh
+git init laptop
+cd laptop
+echo "v1" > app.txt
+git add .
+git commit -m "รุ่น 1"
+git remote add origin https://github.com/mali/app.git
+git push -u origin main
+cd ..
+git clone https://github.com/mali/app.git desktop
+cd desktop
+echo "v2" > app.txt
+git commit -am "รุ่น 2 จากอีกเครื่อง"
+git push
+cd ../laptop
+cat app.txt
+git pull
+cat app.txt
+```
+
+- `git fetch` รับข่าวมาดูก่อน ยังไม่แก้ไฟล์เรา
+- `git pull` คือ `fetch` แล้วรวมให้เลย
+
+## push ถูกปฏิเสธ
+มีคนส่งไปก่อน เรายังไม่มีของเขา
+
+```sh error
+git init a
+cd a
+echo "v1" > app.txt
+git add .
+git commit -m "รุ่น 1"
+git remote add origin https://github.com/mali/app.git
+git push -u origin main
+cd ..
+git clone https://github.com/mali/app.git b
+cd b
+echo "b" > b.txt
+git add .
+git commit -m "งานของ b"
+git push
+cd ../a
+echo "a" > a.txt
+git add .
+git commit -m "งานของ a"
+git push
+git pull --no-rebase
+git push
+git log --oneline --graph
+```
+
+`git pull` ก่อน แล้ว push ใหม่ ถ้าขัดกันก็แก้แบบบทที่ 6
+
+ครั้งแรก Git จริงอาจถามว่าจะรวมแบบไหน ตั้งครั้งเดียวด้วย `git config --global pull.rebase false`
+
+> อย่าแก้ด้วย `git push --force` บน branch ที่ใช้ร่วมกัน มันลบงานของคนอื่นบน GitHub
+
+## กิจวัตรประจำวัน
+```
+git pull                    เริ่มวันด้วยของล่าสุด
+(ทำงาน)
+git add ... && git commit
+git push                    ส่งก่อนเลิก
+```
+
+## เว็บฟรีจาก GitHub
+**GitHub Pages** เปิดเว็บจาก HTML, CSS, JavaScript ใน repo ให้ฟรี ที่ Settings > Pages เลือก branch `main` หน้าเว็บที่คุณอ่านอยู่นี้ก็ทำแบบนั้น
+
+## สรุป
+- `git remote add origin ที่อยู่` แล้ว `git push -u origin main`
+- `git clone` ครั้งแรก `git pull` ครั้งต่อไป
+- ถูกปฏิเสธให้ `pull` ก่อน อย่า `--force`
+=== ควิซ
+? `origin` คืออะไร
++ ชื่อเล่นของที่อยู่ remote
+- branch หลัก
+- ชื่อผู้ใช้ GitHub
+- commit แรก
+! ตั้งชื่ออื่นก็ได้ แต่ทุกคนใช้ชื่อนี้
+? `git fetch` ต่างจาก `git pull` อย่างไร
++ `fetch` รับมาดูแต่ยังไม่รวมเข้าไฟล์เรา
+- `pull` ไม่ต้องใช้อินเทอร์เน็ต
+- `fetch` ส่งงานขึ้น
+- เหมือนกัน
+! `pull` คือ `fetch` ตามด้วย `merge`
+? push ถูกปฏิเสธด้วย `fetch first` ควรทำอย่างไร
++ `git pull` แล้ว push ใหม่
+- `git push --force`
+- ลบ repo
+- `git init` ใหม่
+! คนอื่นส่งงานไปก่อน ต้องรวมของเขาก่อน
+? ได้โปรเจกต์จาก GitHub ลงเครื่องครั้งแรก ใช้อะไร
++ `git clone`
+- `git pull`
+- `git push`
+- `git add`
+! ได้ประวัติครบและตั้ง `origin` ให้
+? ก่อนเปลี่ยน repo เป็น Public ควรเช็กอะไร
++ ไม่มีรหัสลับในไฟล์และในประวัติ
+- มีไฟล์เกิน 10 ไฟล์
+- มีเพื่อนมาช่วย
+- ใช้ภาษาอังกฤษทั้งหมด
+! ลบไฟล์ใน commit ล่าสุดไม่ได้ลบออกจากประวัติ
+=== โจทย์: ฝากงานขึ้นครั้งแรก
+มี repo ที่ commit แล้ว ผูก remote ชื่อ `origin` ไปที่ `https://github.com/dev/cafe.git` แล้วส่ง `main` ขึ้นไปพร้อมจำคู่ไว้ (`-u`)
+--- setup
+git init
+echo "# Cafe" > README.md
+git add .
+git commit -m "เริ่มร้าน"
+--- start
+git push
+--- hint
+`git remote add origin ที่อยู่` แล้ว `git push -u origin main`
+--- solution
+git remote add origin https://github.com/dev/cafe.git
+git push -u origin main
+git status
+--- check
+run();
+const on = hosted("https://github.com/dev/cafe.git", "main");
+need(on, "ยังไม่มี main บน https://github.com/dev/cafe.git");
+need(on.message === "เริ่มร้าน", "commit ที่ส่งขึ้นไปต้องเป็น เริ่มร้าน");
+need(git("status").includes("up to date with 'origin/main'"), "ใช้ -u เพื่อจำคู่ไว้ด้วย");
+=== โจทย์: ทำงานจากอีกเครื่อง
+repo อยู่ที่ `https://github.com/dev/blog.git` clone ลงมา เพิ่มไฟล์ `post.md` มีข้อความ `สวัสดี` commit ข้อความ `เพิ่มโพสต์แรก` แล้วส่งกลับขึ้นไป
+--- setup
+git init origin-pc
+cd origin-pc
+echo "# Blog" > README.md
+git add .
+git commit -m "เริ่มบล็อก"
+git remote add origin https://github.com/dev/blog.git
+git push -u origin main
+cd ..
+--- start
+git clone https://github.com/dev/blog.git
+--- hint
+clone แล้วอย่าลืม `cd blog` ก่อนทำอย่างอื่น
+--- solution
+git clone https://github.com/dev/blog.git
+cd blog
+echo "สวัสดี" > post.md
+git add post.md
+git commit -m "เพิ่มโพสต์แรก"
+git push
+--- check
+run();
+const on = hosted("https://github.com/dev/blog.git");
+need(on.message === "เพิ่มโพสต์แรก", `commit ล่าสุดบน remote ควรเป็น "เพิ่มโพสต์แรก" แต่เป็น "${on.message}"`);
+need(on.count === 2, "ต้องต่อจากประวัติเดิม รวมเป็น 2 commit");
+need(on.tree.get("post.md") === "สวัสดี\n" && on.files.includes("README.md"), "บน remote ต้องมี post.md (สวัสดี) และ README.md");
+=== โจทย์: มีคนส่งไปก่อน
+อยู่ใน `mine` และ commit งานไว้แล้ว แต่เพื่อนส่ง `friend.txt` ขึ้นไปก่อน ส่งงานของเราขึ้นไปโดย **ไม่ลบงานเพื่อน**
+--- setup
+git init mine
+cd mine
+echo "v1" > app.txt
+git add .
+git commit -m "รุ่น 1"
+git remote add origin https://github.com/dev/team.git
+git push -u origin main
+cd ..
+git clone https://github.com/dev/team.git friend
+cd friend
+echo "งานเพื่อน" > friend.txt
+git add .
+git commit -m "งานของเพื่อน"
+git push
+cd ../mine
+echo "งานเรา" > mine.txt
+git add .
+git commit -m "งานของเรา"
+--- start
+git push
+--- hint
+`git pull` รวมงานเพื่อนก่อน แล้ว `git push`
+--- solution
+git pull
+git push
+git log --oneline --graph
+--- check
+run();
+need(!/--force|-f\b/.test(code), "ห้ามใช้ --force เพราะงานเพื่อนจะหาย");
+const on = hosted("https://github.com/dev/team.git");
+need(on.files.includes("mine.txt"), "งานของเรายังไม่ขึ้นไปบน remote");
+need(on.files.includes("friend.txt"), "งานของเพื่อนหายไปจาก remote");
+need(on.count === 4, `ประวัติบน remote ควรมี 4 commit รวม merge แต่ได้ ${on.count}`);
+=== บท: ทำงานเป็นทีม
+## Pull Request
+**Pull Request (PR)** คือการขอรวม branch ของเราเข้า `main` บน GitHub ให้คนอื่นอ่าน แนะนำ และให้เทสต์รันอัตโนมัติก่อน
+
+1. เริ่มจาก `main` ล่าสุดแล้วแยก branch
+2. commit งาน แล้วส่ง branch ขึ้นไป
+3. เปิด GitHub จะมีปุ่ม **Compare & pull request**
+4. เขียนว่าทำอะไร ทำไม และทดสอบอย่างไร
+5. แก้ตามคำแนะนำ push เพิ่มใน branch เดิม PR จะอัปเดตเอง
+6. กด Merge แล้วกลับมา pull `main`
+
+```sh
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+git remote add origin https://github.com/mali/shop.git
+git push -u origin main
+git switch -c add-search
+echo "ค้นหา" > search.js
+git add .
+git commit -m "เพิ่มช่องค้นหา"
+git push -u origin add-search
+git log --oneline main..add-search
+```
+
+`main..add-search` คือ commit ที่มีใน `add-search` แต่ไม่มีใน `main` ซึ่งก็คือสิ่งที่จะอยู่ใน PR
+
+PR เล็กได้คำแนะนำดีกว่า PR ใหญ่ ไม่มีใครอ่าน 3,000 บรรทัดละเอียด
+
+## Fork
+อยากช่วยโปรเจกต์ที่ไม่มีสิทธิ์เขียน กด **Fork** ได้สำเนาในบัญชีเรา clone มาแก้ push แล้วเปิด PR กลับไป โอเพนซอร์สทำงานแบบนี้
+
+## Stash: พักงานไว้ก่อน
+กำลังทำค้าง แล้วมีเรื่องด่วน
+
+```sh
+git init
+echo "หน้าแรก" > index.html
+git add .
+git commit -m "หน้าแรก"
+echo "ทำค้างอยู่" >> index.html
+git stash
+cat index.html
+git stash list
+git stash pop
+cat index.html
+```
+
+`stash` เก็บงานค้างแล้วคืนไฟล์ให้สะอาด `stash pop` เอากลับ ไฟล์ใหม่ที่ยังไม่เคย `add` ต้องใช้ `git stash -u`
+
+อย่าเก็บไว้นาน ลืมง่าย งานที่ใช้เวลาเกินวันควร commit ใน branch
+
+## Revert: ยกเลิก commit ที่ส่งไปแล้ว
+```sh
+git init
+echo "ราคา 65" > price.txt
+git add .
+git commit -m "ตั้งราคา"
+echo "ราคา 6500" > price.txt
+git commit -am "แก้ราคา (ผิด)"
+git revert HEAD --no-edit
+cat price.txt
+git log --oneline
+```
+
+`revert` สร้าง commit ใหม่ที่ทำตรงข้าม ประวัติเดิมยังอยู่ จึงปลอดภัยกับงานที่แชร์แล้ว
+
+| | `git revert` | `git reset` |
+| --- | --- | --- |
+| ประวัติ | เพิ่ม commit ใหม่ | ลบ commit ออก |
+| ใช้กับ | งานที่ push แล้ว | งานที่ยังอยู่ในเครื่อง |
+
+## Tag: ปักหมุดรุ่น
+```sh
+git init
+touch app.js
+git add .
+git commit -m "พร้อมเปิดตัว"
+git tag v1.0.0
+git tag
+git log --oneline
+```
+
+ส่ง tag ขึ้น GitHub ด้วย `git push origin v1.0.0`
+
+## Rebase
+`git rebase main` ย้าย commit ของ branch เราไปต่อท้าย `main` ล่าสุด ประวัติเป็นเส้นตรง แต่ **เปลี่ยนรหัส commit** ใช้กับ branch ของตัวเองที่ยังไม่มีใครใช้เท่านั้น มือใหม่ใช้ `merge` ไปก่อนได้ทั้งหมด (หน้านี้ไม่มี rebase ให้ลอง)
+
+## ช่วยด้วย
+| เกิดอะไร | ทำอย่างไร |
+| --- | --- |
+| เผลอ `reset --hard` | `git reflog` หารหัสเดิม แล้ว `git reset --hard รหัส` |
+| commit ผิด branch | `git branch ชื่อใหม่` แล้ว `git reset --hard HEAD~1` |
+| เอา commit เดียวจาก branch อื่น | `git cherry-pick รหัส` |
+| ใครเขียนบรรทัดนี้ | `git blame ไฟล์` |
+| ติดอยู่ใน Vim | กด Esc พิมพ์ `:q!` แล้ว Enter |
+
+สิ่งที่ commit แล้วแทบไม่มีวันหาย สิ่งที่ยังไม่ commit หายได้
+
+## สรุป
+- branch, push, PR, อ่าน, รวม
+- `stash` พักงาน `revert` ยกเลิกของที่แชร์แล้ว `tag` ปักรุ่น
+- ห้ามเปลี่ยนประวัติที่คนอื่นใช้อยู่
+=== ควิซ
+? commit ที่ผิดถูก push ขึ้น `main` และเพื่อน pull ไปแล้ว ควรใช้อะไร
++ `git revert`
+- `git reset --hard` แล้ว `push --force`
+- `git commit --amend`
+- ลบ repo
+! ไม่เปลี่ยนประวัติที่คนอื่นมีแล้ว
+? Pull Request คืออะไร
++ คำขอให้รวม branch ของเรา พร้อมให้คนอื่นตรวจ
+- คำสั่งดึงงานลงเครื่อง
+- การคัดลอก repo
+- การลบ branch
+! ชื่อคล้าย `git pull` แต่คนละเรื่อง
+? แก้งานตามคำแนะนำใน PR แล้วทำอย่างไร
++ push เพิ่มใน branch เดิม
+- เปิด PR ใหม่
+- แก้บน `main` ตรง ๆ
+- ลบ branch
+! PR ผูกกับ branch จึงอัปเดตเอง
+? `git stash` ปกติไม่เก็บอะไร
++ ไฟล์ใหม่ที่ยังไม่เคย `add`
+- ไฟล์ที่แก้
+- ไฟล์ที่ `add` แล้ว
+- เก็บทุกอย่างเสมอ
+! ใส่ `-u` เพื่อรวมไฟล์ใหม่
+? เผลอ `git reset --hard` ทิ้ง commit ไป กู้อย่างไร
++ หารหัสจาก `git reflog`
+- กู้ไม่ได้เลย
+- `git init`
+- `git stash pop`
+! Git เก็บ commit ที่ไม่มีใครชี้ไว้อีกหลายสัปดาห์
+=== โจทย์: งานด่วนแทรก
+กำลังแก้ `feature.txt` ค้างบน `main` แต่ต้องแก้คำผิดใน `title.txt` จาก `ร้านกาแฟฟ` เป็น `ร้านกาแฟ` ก่อน
+
+1. พักงานค้าง
+2. แก้ `title.txt` แล้ว commit ข้อความ `แก้คำผิดชื่อร้าน`
+3. เอางานค้างกลับมา โดย **ยังไม่ commit**
+--- setup
+git init
+echo "ร้านกาแฟฟ" > title.txt
+echo "เดิม" > feature.txt
+git add .
+git commit -m "เริ่ม"
+echo "ทำไปครึ่งทาง" > feature.txt
+--- start
+echo "ร้านกาแฟ" > title.txt
+git commit -am "แก้คำผิดชื่อร้าน"
+--- hint
+`git stash` ก่อน แล้วแก้และ commit จากนั้น `git stash pop`
+--- solution
+git stash
+echo "ร้านกาแฟ" > title.txt
+git commit -am "แก้คำผิดชื่อร้าน"
+git stash pop
+git status
+--- check
+run();
+need(git("log --format=%s") === "แก้คำผิดชื่อร้าน\nเริ่ม", `ต้องมี commit แก้คำผิดชื่อร้าน ต่อจาก เริ่ม แต่ได้:\n${git("log --format=%s")}`);
+need(git("diff --name-only HEAD~1 HEAD") === "title.txt", "commit ต้องมีเฉพาะ title.txt งานค้างต้องไม่ติดไปด้วย");
+lines("/home/dev/title.txt", "ร้านกาแฟ");
+lines("/home/dev/feature.txt", "ทำไปครึ่งทาง");
+need(git("stash list") === "", "ต้องเอางานออกจาก stash แล้ว");
+=== โจทย์: ยกเลิกของที่ส่งไปแล้ว
+commit `เปลี่ยนธีมเป็นชมพู` บน `main` ถูกส่งขึ้น remote ไปแล้ว และมี commit อื่นต่อจากนั้น ยกเลิกเฉพาะ commit นั้นโดย **ไม่เปลี่ยนประวัติเดิม** แล้ว push
+--- setup
+git init
+echo "blue" > theme.txt
+git add .
+git commit -m "เริ่ม"
+echo "pink" > theme.txt
+git commit -am "เปลี่ยนธีมเป็นชมพู"
+echo "เมนู" > menu.txt
+git add .
+git commit -m "เพิ่มเมนู"
+git remote add origin https://github.com/dev/theme.git
+git push -u origin main
+--- start
+git log --oneline
+--- hint
+commit นั้นคือ `HEAD~1`: `git revert HEAD~1 --no-edit` แล้ว `git push`
+--- solution
+git log --oneline
+git revert HEAD~1 --no-edit
+git push
+git log --oneline
+--- check
+run();
+lines("/home/dev/theme.txt", "blue");
+need(exists("/home/dev/menu.txt"), "menu.txt ต้องยังอยู่ ยกเลิกเฉพาะ commit ธีม");
+const log = git("log --format=%s").split("\n");
+need(log.slice(-3).join() === "เพิ่มเมนู,เปลี่ยนธีมเป็นชมพู,เริ่ม", "ประวัติเดิมต้องอยู่ครบ ใช้ revert ไม่ใช่ reset");
+need(log.length === 4, `ควรมี commit เพิ่ม 1 อัน แต่ตอนนี้มีทั้งหมด ${log.length}`);
+const on = hosted("https://github.com/dev/theme.git");
+need(on.tree.get("theme.txt") === "blue\n" && on.count === 4, "ยังไม่ได้ push การยกเลิกขึ้น remote");
+=== โจทย์: หนึ่งรอบเต็มของทีม
+อยู่ใน repo ที่ผูก `origin` แล้ว
+
+1. แยก branch `add-hours` สร้าง `hours.txt` มีข้อความ `8:00-18:00` commit `เพิ่มเวลาเปิดร้าน` แล้ว push branch นี้ (ตรงนี้คือจุดที่เปิด PR บน GitHub)
+2. สมมติทีมอนุมัติแล้ว รวมเข้า `main` ด้วย `git merge --no-ff add-hours`
+3. ปักรุ่น `v1.1.0` บน `main` แล้ว push `main`
+4. ลบ branch ในเครื่อง
+--- setup
+git init
+echo "ร้านกาแฟ" > index.txt
+git add .
+git commit -m "เปิดร้าน"
+git tag v1.0.0
+git remote add origin https://github.com/dev/cafe-team.git
+git push -u origin main
+--- start
+git switch -c add-hours
+--- hint
+ลำดับ: `git push -u origin add-hours`, `git switch main`, `git merge --no-ff add-hours`, `git tag v1.1.0`, `git push`, `git branch -d add-hours`
+--- solution
+git switch -c add-hours
+echo "8:00-18:00" > hours.txt
+git add hours.txt
+git commit -m "เพิ่มเวลาเปิดร้าน"
+git push -u origin add-hours
+git switch main
+git merge --no-ff add-hours
+git tag v1.1.0
+git push
+git branch -d add-hours
+git log --oneline --graph
+--- check
+run();
+const url = "https://github.com/dev/cafe-team.git", side = hosted(url, "add-hours"), on = hosted(url, "main");
+need(side && side.message === "เพิ่มเวลาเปิดร้าน", "ต้อง push branch add-hours ที่มี commit เพิ่มเวลาเปิดร้าน");
+need(git("branch --show-current") === "main", "ต้องจบที่ main");
+need(on.tree.get("hours.txt") === "8:00-18:00\n", "main บน remote ต้องมี hours.txt เป็น 8:00-18:00");
+need(on.count === 3, `main บน remote ควรมี 3 commit (รวม merge commit จาก --no-ff) แต่ได้ ${on.count}`);
+need(git("tag") === "v1.0.0\nv1.1.0", "ต้องมี tag v1.1.0");
+need(git("log v1.1.0 -1 --format=%h") === git("log main -1 --format=%h"), "v1.1.0 ต้องปักที่ commit ล่าสุดของ main");
+need(!/add-hours$/m.test(git("branch")), "ต้องลบ branch add-hours ในเครื่อง");

@@ -1,0 +1,893 @@
+=== บท: ฐานข้อมูลและ SELECT แรก
+**ฐานข้อมูล** เก็บข้อมูลเป็นตาราง ค้นเร็ว และให้หลายคนใช้พร้อมกันได้โดยข้อมูลไม่ปนกัน **SQL** คือภาษาที่ใช้ถามและแก้ข้อมูลเหล่านั้น แทบทุกแอปที่คุณใช้มีฐานข้อมูลอยู่ข้างหลัง
+
+## ร้านค้าของคอร์สนี้
+ทุกบทใช้ฐานข้อมูลร้านเดียวกัน มี 5 ตาราง
+
+| ตาราง | เก็บอะไร | คอลัมน์ |
+| --- | --- | --- |
+| `customers` | ลูกค้า | id, name, city, email, joined |
+| `products` | สินค้า | id, name, category, price, stock |
+| `orders` | คำสั่งซื้อ | id, customer_id, ordered_on, status |
+| `order_items` | ของในแต่ละคำสั่งซื้อ | order_id, product_id, quantity, price |
+| `employees` | พนักงาน | id, name, department, salary, manager_id |
+
+แต่ละ **แถว** คือหนึ่งรายการ แต่ละ **คอลัมน์** คือข้อมูลหนึ่งอย่าง
+
+> หน้านี้รันฐานข้อมูล **SQLite** จริงในเบราว์เซอร์ ทุกครั้งที่กดรันข้อมูลกลับเป็นชุดเดิม ลองผิดได้เต็มที่ สิ่งที่สอนใช้กับ PostgreSQL และ MySQL ได้ด้วย ตรงไหนต่างจะบอกไว้
+
+## ดูทั้งตาราง
+```sql
+SELECT * FROM products;
+```
+
+`*` คือทุกคอลัมน์ จบคำสั่งด้วย `;`
+
+## เลือกคอลัมน์
+```sql
+SELECT name, price FROM products;
+```
+
+ได้เรียงตามที่เขียน ในโค้ดจริงให้ **ระบุชื่อคอลัมน์** แทน `*` เพราะดึงเท่าที่ใช้ และไม่พังเมื่อมีคนเพิ่มคอลัมน์
+
+## คำนวณและตั้งชื่อ
+```sql
+SELECT name, price, price * 1.07 AS price_with_vat
+FROM products;
+```
+
+`AS` ตั้งชื่อคอลัมน์ในผลลัพธ์ ไม่กระทบตารางจริง เศษท้ายอย่าง `192.60000000000002` เป็นเรื่องปกติของเลขทศนิยมในคอมพิวเตอร์ บทที่ 4 จะสอนปัด
+
+## ต่อข้อความ
+```sql
+SELECT name || ' (' || city || ')' AS label
+FROM customers;
+```
+
+`||` คือต่อข้อความ (MySQL ใช้ `CONCAT(...)`)
+
+## กฎการเขียน
+- ข้อความใช้เครื่องหมาย **'เดี่ยว'** เช่น `'กรุงเทพ'` ถ้ามี `'` ข้างในให้เขียนสองตัว `'it''s'`
+- คำสั่งพิมพ์เล็กใหญ่ก็ได้ นิยมพิมพ์ใหญ่ให้แยกจากชื่อตาราง
+- ขึ้นบรรทัดใหม่ตรงไหนก็ได้
+- หมายเหตุใช้ `--`
+
+```sql
+-- ถามได้หลายคำสั่ง คั่นด้วย ;
+SELECT 'สวัสดี' AS message;
+SELECT 7 * 6 AS answer;
+```
+
+พิมพ์ชื่อผิดจะบอกทันที
+
+```sql error
+SELECT nmae FROM products;
+```
+
+## สรุป
+- `SELECT คอลัมน์ FROM ตาราง;`
+- `AS` ตั้งชื่อผลลัพธ์
+- ข้อความอยู่ใน `'...'` หมายเหตุใช้ `--`
+=== ควิซ
+? แถวในตาราง `customers` หนึ่งแถวคืออะไร
++ ลูกค้าหนึ่งคน
+- ข้อมูลอย่างหนึ่งของทุกคน
+- ลูกค้าทั้งหมด
+- ตารางหนึ่งตาราง
+! คอลัมน์คือข้อมูลอย่างหนึ่ง เช่น เมือง
+? `SELECT price * 2 AS double FROM products;` เปลี่ยนราคาในตารางไหม
++ ไม่ แค่คำนวณในผลลัพธ์
+- เปลี่ยนเป็นสองเท่า
+- เพิ่มคอลัมน์ `double` ในตาราง
+- เกิด error
+! `SELECT` อ่านอย่างเดียวเสมอ
+? ข้อความใน SQL ใช้เครื่องหมายใด
++ `'กรุงเทพ'`
+- `"กรุงเทพ"`
+- `[กรุงเทพ]`
+- `กรุงเทพ`
+! เครื่องหมายคู่มีไว้ครอบชื่อตารางหรือคอลัมน์
+? ทำไมโค้ดจริงควรเลี่ยง `SELECT *`
++ ดึงเกินที่ใช้ และผลเปลี่ยนเมื่อตารางเปลี่ยน
+- ใช้ได้แค่ครั้งเดียว
+- ผิดไวยากรณ์
+- ไม่แสดงชื่อคอลัมน์
+! ใช้ตอนสำรวจข้อมูลเองได้
+? `--` ใช้ทำอะไร
++ เขียนหมายเหตุ
+- ลบแถว
+- จบคำสั่ง
+- ลบเลข
+! ทุกอย่างหลัง `--` ในบรรทัดนั้นไม่ถูกรัน
+=== โจทย์: รายชื่อลูกค้า
+แสดง `name` และ `city` ของลูกค้าทุกคน ตามลำดับคอลัมน์นี้
+--- start
+SELECT * FROM customers;
+--- hint
+เขียนชื่อคอลัมน์สองตัวคั่นด้วยจุลภาคแทน `*`
+--- solution
+SELECT name, city FROM customers;
+--- check
+match("SELECT name, city FROM customers", { names: true });
+=== โจทย์: มูลค่าสต็อก
+แสดงชื่อสินค้า และมูลค่าของที่มีในสต็อก (`price` คูณ `stock`) ตั้งชื่อคอลัมน์ว่า `value`
+--- start
+SELECT name, price, stock FROM products;
+--- hint
+`price * stock AS value`
+--- solution
+SELECT name, price * stock AS value FROM products;
+--- check
+match("SELECT name, price * stock AS value FROM products", { names: true });
+=== โจทย์: ป้ายพนักงาน
+แสดงคอลัมน์เดียวชื่อ `badge` ของพนักงานทุกคน รูปแบบ `ฝ่ายขาย: วิภา`
+--- start
+SELECT name FROM employees;
+--- hint
+`'ฝ่าย' || department || ': ' || name AS badge`
+--- solution
+SELECT 'ฝ่าย' || department || ': ' || name AS badge FROM employees;
+--- check
+match("SELECT 'ฝ่าย' || department || ': ' || name AS badge FROM employees", { names: true });
+=== บท: กรองข้อมูลด้วย WHERE
+## เงื่อนไข
+```sql
+SELECT name, price FROM products
+WHERE price > 200;
+```
+
+ได้เฉพาะแถวที่เงื่อนไขเป็นจริง ใช้ `=` (ตัวเดียว), `<>` ไม่เท่ากับ, `<`, `>`, `<=`, `>=`
+
+```sql
+SELECT name, city FROM customers
+WHERE city = 'กรุงเทพ';
+```
+
+## หลายเงื่อนไข
+```sql
+SELECT name, category, price, stock FROM products
+WHERE category = 'เครื่องดื่ม' AND stock > 0;
+```
+
+- `AND` ต้องจริงทั้งคู่
+- `OR` จริงอย่างใดอย่างหนึ่ง
+- `NOT` กลับด้าน
+
+`AND` ทำก่อน `OR` เสมอ จึงควรใส่วงเล็บ
+
+```sql
+SELECT name, category, price FROM products
+WHERE (category = 'ขนม' OR category = 'เครื่องดื่ม') AND price > 100;
+```
+
+ลองเอาวงเล็บออก จะมีขนมราคาต่ำกว่า 100 หลุดมาด้วย
+
+## ทางลัด
+```sql
+SELECT name, category FROM products
+WHERE category IN ('ขนม', 'ของใช้');
+
+SELECT name, price FROM products
+WHERE price BETWEEN 100 AND 250;
+```
+
+`BETWEEN` **รวม** ทั้งสองปลาย
+
+## ค้นหาข้อความ
+```sql
+SELECT name FROM products WHERE name LIKE '%กาแฟ%';
+SELECT name FROM products WHERE name LIKE 'ก%';
+```
+
+- `%` แทนอะไรก็ได้กี่ตัวก็ได้
+- `_` แทนหนึ่งตัว
+- PostgreSQL แยกตัวเล็กใหญ่ใน `LIKE` ใช้ `ILIKE` ถ้าไม่ต้องการแยก
+
+## ช่องว่างคือ NULL
+`NULL` แปลว่า **ไม่รู้ค่า** ไม่ใช่ 0 และไม่ใช่ข้อความว่าง เทียบด้วย `=` ไม่ได้
+
+```sql
+SELECT name FROM customers WHERE email = NULL;
+SELECT name FROM customers WHERE email IS NULL;
+SELECT name FROM customers WHERE email IS NOT NULL;
+```
+
+คำสั่งแรกได้ 0 แถว เพราะ "ไม่รู้ค่า เท่ากับ ไม่รู้ค่า ไหม" คำตอบคือไม่รู้
+
+> `WHERE city <> 'กรุงเทพ'` จะไม่รวมแถวที่ `city` เป็น NULL ด้วยเหตุผลเดียวกัน
+
+## วันที่
+วันที่แบบ `ปี-เดือน-วัน` เทียบได้ตรง ๆ
+
+```sql
+SELECT id, ordered_on, status FROM orders
+WHERE ordered_on >= '2026-02-01' AND ordered_on < '2026-03-01';
+```
+
+ใช้ `<` วันแรกของเดือนถัดไป ปลอดภัยกว่าไล่ว่าเดือนนั้นมีกี่วัน
+
+## สรุป
+- `WHERE` กับ `AND`, `OR`, `NOT` ใส่วงเล็บเมื่อปน
+- `IN`, `BETWEEN`, `LIKE '%คำ%'`
+- ค่าว่างใช้ `IS NULL`
+=== ควิซ
+? `WHERE email = NULL` ได้กี่แถว
++ 0 เสมอ
+- ทุกแถวที่ไม่มีอีเมล
+- ทุกแถว
+- เกิด error
+! ใช้ `IS NULL`
+? `BETWEEN 10 AND 20` รวม 20 ไหม
++ รวม
+- ไม่รวม
+- รวมเฉพาะ 10
+- แล้วแต่ตาราง
+! เท่ากับ `>= 10 AND <= 20`
+? `LIKE 'ก%'` ตรงกับคำใด
++ คำที่ขึ้นต้นด้วย ก
+- คำที่มี ก ตรงไหนก็ได้
+- คำที่ลงท้ายด้วย ก
+- คำว่า ก เท่านั้น
+! มีตรงไหนก็ได้คือ `'%ก%'`
+? `a OR b AND c` ถูกอ่านอย่างไร
++ `a OR (b AND c)`
+- `(a OR b) AND c`
+- จากซ้ายไปขวา
+- เกิด error
+! `AND` มาก่อน `OR` เหมือนคูณมาก่อนบวก
+? ไม่เท่ากับใน SQL เขียนอย่างไร
++ `<>`
+- `=/=`
+- `!==`
+- `NOT=`
+! ฐานข้อมูลส่วนใหญ่รับ `!=` ด้วย แต่ `<>` คือมาตรฐาน
+=== โจทย์: ของใกล้หมด
+แสดง `name`, `stock` ของสินค้าที่ยังมีของแต่เหลือ **น้อยกว่า 20** ชิ้น
+--- start
+SELECT name, stock FROM products;
+--- hint
+`WHERE stock > 0 AND stock < 20`
+--- solution
+SELECT name, stock FROM products
+WHERE stock > 0 AND stock < 20;
+--- check
+match("SELECT name, stock FROM products WHERE stock > 0 AND stock < 20");
+=== โจทย์: ลูกค้าต่างจังหวัดที่ติดต่อได้
+แสดง `name`, `city`, `email` ของลูกค้าที่ **ไม่ได้** อยู่กรุงเทพ และ **มี** อีเมล
+--- start
+SELECT name, city, email FROM customers;
+--- hint
+`city <> 'กรุงเทพ' AND email IS NOT NULL`
+--- solution
+SELECT name, city, email FROM customers
+WHERE city <> 'กรุงเทพ' AND email IS NOT NULL;
+--- check
+match("SELECT name, city, email FROM customers WHERE city <> 'กรุงเทพ' AND email IS NOT NULL");
+=== โจทย์: สินค้าโปรโมชัน
+แสดง `name`, `category`, `price` ของสินค้าที่เป็น `ขนม` หรือ `เครื่องดื่ม` และราคาตั้งแต่ 60 ถึง 200 (รวมทั้งสองปลาย)
+--- start
+SELECT name, category, price FROM products
+WHERE category = 'ขนม' OR category = 'เครื่องดื่ม' AND price > 60;
+--- hint
+`category IN ('ขนม', 'เครื่องดื่ม') AND price BETWEEN 60 AND 200`
+--- solution
+SELECT name, category, price FROM products
+WHERE category IN ('ขนม', 'เครื่องดื่ม') AND price BETWEEN 60 AND 200;
+--- check
+match("SELECT name, category, price FROM products WHERE category IN ('ขนม','เครื่องดื่ม') AND price BETWEEN 60 AND 200");
+=== บท: เรียง จำกัดจำนวน และตัดตัวซ้ำ
+## ORDER BY
+```sql
+SELECT name, price FROM products
+ORDER BY price;
+
+SELECT name, price FROM products
+ORDER BY price DESC;
+```
+
+ปกติน้อยไปมาก (`ASC`) ใส่ `DESC` กลับเป็นมากไปน้อย
+
+> ถ้าไม่เขียน `ORDER BY` ฐานข้อมูลคืนลำดับ **ใดก็ได้** แม้วันนี้จะดูเรียงตาม id พรุ่งนี้อาจไม่ใช่
+
+## เรียงหลายชั้น
+```sql
+SELECT category, name, price FROM products
+ORDER BY category, price DESC;
+```
+
+เรียงหมวดก่อน ในหมวดเดียวกันค่อยเรียงราคา ทิศทางใส่แยกแต่ละตัว
+
+## เอาแค่บางส่วน
+```sql
+SELECT name, price FROM products
+ORDER BY price DESC
+LIMIT 3;
+```
+
+สามอันดับแพงสุด `LIMIT` ต้องคู่กับ `ORDER BY` ไม่อย่างนั้นได้สามแถวไหนก็ไม่รู้
+
+## แบ่งหน้า
+```sql
+SELECT id, name FROM products
+ORDER BY id
+LIMIT 3 OFFSET 3;
+```
+
+`OFFSET` ข้ามกี่แถว หน้าที่ n คือข้าม `(n - 1) * จำนวนต่อหน้า` ตัวอย่างนี้คือหน้าที่ 2
+
+ข้อมูลหลายแสนแถว หน้าลึก ๆ จะช้า ให้ใช้ `WHERE id > ตัวสุดท้ายของหน้าก่อน` แทน
+
+## ค่าเท่ากัน
+ถ้าราคาเท่ากันลำดับจะไม่แน่นอน เพิ่มตัวตัดสินที่ไม่ซ้ำไว้ท้ายเสมอเมื่อแบ่งหน้า
+
+```sql
+SELECT name, salary FROM employees
+ORDER BY salary DESC, id;
+```
+
+## ตัดตัวซ้ำ
+```sql
+SELECT DISTINCT city FROM customers ORDER BY city;
+SELECT DISTINCT category FROM products;
+```
+
+`DISTINCT` ดู **ทั้งแถว** ของผลลัพธ์ ใส่หลายคอลัมน์จะตัดเฉพาะชุดที่ซ้ำกันทุกคอลัมน์
+
+```sql
+SELECT DISTINCT city, email IS NULL AS no_email FROM customers;
+```
+
+## ลำดับการเขียน
+```
+SELECT ... FROM ... WHERE ... ORDER BY ... LIMIT ...
+```
+
+สลับไม่ได้
+
+```sql error
+SELECT name FROM products ORDER BY price WHERE price > 100;
+```
+
+## สรุป
+- `ORDER BY a, b DESC` ไม่เขียนคือไม่รับประกันลำดับ
+- `LIMIT n OFFSET m` ใช้คู่กับ `ORDER BY`
+- `DISTINCT` ตัดแถวซ้ำ
+=== ควิซ
+? ไม่เขียน `ORDER BY` จะได้ลำดับแบบใด
++ ไม่รับประกัน
+- เรียงตาม id เสมอ
+- เรียงตามที่เพิ่ม
+- สุ่มทุกครั้ง
+! อาจดูเรียงอยู่ แต่อย่าพึ่งพา
+? หน้าละ 10 แถว หน้าที่ 4 ต้องใช้ `OFFSET` เท่าไร
++ 30
+- 40
+- 4
+- 10
+! ข้ามสามหน้าแรก
+? `ORDER BY city, joined DESC` หมายถึงอะไร
++ เมืองน้อยไปมาก ในเมืองเดียวกันวันล่าสุดก่อน
+- ทั้งคู่มากไปน้อย
+- เมืองมากไปน้อย
+- เรียงวันก่อนแล้วเมือง
+! `DESC` มีผลกับตัวที่อยู่ติดกันเท่านั้น
+? `SELECT DISTINCT city, name` ตัดแถวใด
++ แถวที่ทั้ง `city` และ `name` ซ้ำกัน
+- แถวที่ `city` ซ้ำ
+- แถวที่ `name` ซ้ำ
+- แถวที่มี NULL
+! ดูทั้งแถวของผลลัพธ์
+? ลำดับใดถูกต้อง
++ `WHERE` แล้ว `ORDER BY` แล้ว `LIMIT`
+- `ORDER BY` แล้ว `WHERE` แล้ว `LIMIT`
+- `LIMIT` แล้ว `ORDER BY`
+- สลับได้หมด
+! กรอง เรียง แล้วค่อยตัด
+=== โจทย์: สามอันดับถูกที่สุดที่มีของ
+แสดง `name`, `price` ของสินค้าที่ **มีของ** 3 อันดับที่ถูกที่สุด จากถูกไปแพง
+--- start
+SELECT name, price FROM products
+LIMIT 3;
+--- hint
+`WHERE stock > 0 ORDER BY price LIMIT 3`
+--- solution
+SELECT name, price FROM products
+WHERE stock > 0
+ORDER BY price
+LIMIT 3;
+--- check
+match("SELECT name, price FROM products WHERE stock > 0 ORDER BY price LIMIT 3", { ordered: true });
+=== โจทย์: คำสั่งซื้อหน้าที่ 2
+แสดง `id`, `ordered_on` ของคำสั่งซื้อ เรียงจาก **ล่าสุด** หน้าละ 3 แถว เอาหน้าที่ 2
+--- start
+SELECT id, ordered_on FROM orders;
+--- hint
+`ORDER BY ordered_on DESC, id DESC LIMIT 3 OFFSET 3`
+--- solution
+SELECT id, ordered_on FROM orders
+ORDER BY ordered_on DESC, id DESC
+LIMIT 3 OFFSET 3;
+--- check
+match("SELECT id, ordered_on FROM orders ORDER BY ordered_on DESC, id DESC LIMIT 3 OFFSET 3", { ordered: true });
+=== โจทย์: เมืองที่มีลูกค้าสมัครปี 2025
+แสดงชื่อเมืองไม่ซ้ำ ของลูกค้าที่สมัคร (`joined`) ใน **ปี 2025** เรียงตามชื่อเมือง
+--- start
+SELECT city FROM customers;
+--- hint
+`WHERE joined >= '2025-01-01' AND joined < '2026-01-01'`
+--- solution
+SELECT DISTINCT city FROM customers
+WHERE joined >= '2025-01-01' AND joined < '2026-01-01'
+ORDER BY city;
+--- check
+match("SELECT DISTINCT city FROM customers WHERE joined >= '2025-01-01' AND joined < '2026-01-01' ORDER BY city", { ordered: true });
+need(!/2024-12-31|LIMIT/i.test(code), "กรองด้วยช่วงวันที่ของปี 2025");
+=== บท: ฟังก์ชัน NULL และ CASE
+## ฟังก์ชันที่ใช้บ่อย
+```sql
+SELECT name,
+       ROUND(price * 1.07, 2) AS with_vat,
+       LENGTH(name) AS letters
+FROM products
+LIMIT 3;
+
+SELECT UPPER(email) AS big, SUBSTR(joined, 1, 7) AS month
+FROM customers
+WHERE email IS NOT NULL
+LIMIT 3;
+```
+
+| ฟังก์ชัน | ทำอะไร |
+| --- | --- |
+| `ROUND(x, 2)` | ปัด 2 ตำแหน่ง |
+| `ABS(x)` | ค่าสัมบูรณ์ |
+| `LENGTH(s)` | จำนวนตัวอักษร (ภาษาไทยนับสระบนล่างและวรรณยุกต์ด้วย) |
+| `UPPER(s)`, `LOWER(s)` | ตัวใหญ่ ตัวเล็ก |
+| `TRIM(s)` | ตัดช่องว่างหัวท้าย |
+| `SUBSTR(s, เริ่ม, ยาว)` | ตัดบางส่วน **เริ่มนับที่ 1** |
+| `REPLACE(s, เดิม, ใหม่)` | แทนที่ |
+
+## ระวังการหาร
+```sql
+SELECT 7 / 2 AS whole, 7 / 2.0 AS exact, 7 % 2 AS remainder;
+```
+
+จำนวนเต็มหารจำนวนเต็มได้จำนวนเต็ม (SQLite และ PostgreSQL) ใส่ทศนิยมให้ตัวใดตัวหนึ่ง
+
+## NULL ติดต่อกันได้
+คำนวณกับ `NULL` ได้ `NULL` เสมอ
+
+```sql
+SELECT name, 'อีเมล: ' || email AS contact FROM customers LIMIT 3;
+SELECT name, COALESCE(email, 'ไม่มีอีเมล') AS contact FROM customers LIMIT 3;
+```
+
+`COALESCE(a, b, c)` คืนตัวแรกที่ไม่ใช่ `NULL`
+
+กันหารด้วยศูนย์ด้วย `NULLIF(x, 0)` ซึ่งคืน `NULL` ถ้า `x` เป็น 0
+
+```sql
+SELECT name, price / NULLIF(stock, 0) AS ratio FROM products LIMIT 3;
+```
+
+## CASE: ถ้า แล้ว ไม่อย่างนั้น
+```sql
+SELECT name, stock,
+  CASE
+    WHEN stock = 0 THEN 'หมด'
+    WHEN stock < 20 THEN 'ใกล้หมด'
+    ELSE 'พร้อมขาย'
+  END AS status
+FROM products;
+```
+
+- ไล่จากบนลงล่าง ตรงตัวแรกแล้วหยุด
+- ไม่มี `ELSE` และไม่ตรงเลยได้ `NULL`
+- อย่าลืม `END`
+
+ใช้ `CASE` เรียงตามลำดับที่กำหนดเองได้
+
+```sql
+SELECT id, status FROM orders
+ORDER BY CASE status WHEN 'รอส่ง' THEN 1 WHEN 'ส่งแล้ว' THEN 2 ELSE 3 END, id;
+```
+
+## วันที่
+```sql
+SELECT id, ordered_on,
+       strftime('%Y-%m', ordered_on) AS month,
+       date(ordered_on, '+7 days') AS due,
+       CAST(julianday('2026-04-01') - julianday(ordered_on) AS INTEGER) AS days_ago
+FROM orders LIMIT 3;
+```
+
+ฟังก์ชันวันที่ **ต่างกันมาก** ในแต่ละฐานข้อมูล ตัวอย่างนี้ใช้กับ SQLite
+
+| งาน | SQLite | PostgreSQL |
+| --- | --- | --- |
+| ปี-เดือน | `strftime('%Y-%m', d)` | `to_char(d, 'YYYY-MM')` |
+| บวก 7 วัน | `date(d, '+7 days')` | `d + INTERVAL '7 days'` |
+| วันนี้ | `date('now')` | `CURRENT_DATE` |
+
+## สรุป
+- `ROUND`, `LENGTH`, `SUBSTR`, `REPLACE` และระวังจำนวนเต็มหารกัน
+- `COALESCE` ใส่ค่าแทน `NULL`
+- `CASE WHEN ... THEN ... ELSE ... END`
+=== ควิซ
+? `SELECT 5 / 2;` ใน SQLite ได้เท่าไร
++ 2
+- 2.5
+- 3
+- NULL
+! ใส่ `2.0` จึงได้ 2.5
+? `NULL + 10` ได้อะไร
++ `NULL`
+- 10
+- 0
+- เกิด error
+! ไม่รู้ค่าบวก 10 ก็ยังไม่รู้ค่า
+? `COALESCE(NULL, NULL, 'ก', 'ข')` ได้อะไร
++ `'ก'`
+- `'ข'`
+- `NULL`
+- `'กข'`
+! ตัวแรกที่ไม่ใช่ NULL
+? `CASE` ที่ไม่มี `ELSE` และไม่ตรงเงื่อนไขใดเลยได้อะไร
++ `NULL`
+- ข้อความว่าง
+- 0
+- เกิด error
+! ใส่ `ELSE` ไว้จะชัดเจนกว่า
+? `SUBSTR('2026-03-15', 6, 2)` ได้อะไร
++ `'03'`
+- `'3-'`
+- `'15'`
+- `'26'`
+! เริ่มนับที่ 1 ตำแหน่งที่ 6 คือ 0
+=== โจทย์: ช่องทางติดต่อ
+แสดง `name` และ `contact` ของลูกค้าทุกคน โดย `contact` คืออีเมล ถ้าไม่มีให้เป็น `โทรหา ` ตามด้วยชื่อ เช่น `โทรหา ฟ้า`
+--- start
+SELECT name, email AS contact FROM customers;
+--- hint
+`COALESCE(email, 'โทรหา ' || name) AS contact`
+--- solution
+SELECT name, COALESCE(email, 'โทรหา ' || name) AS contact FROM customers;
+--- check
+match("SELECT name, COALESCE(email, 'โทรหา ' || name) AS contact FROM customers", { names: true });
+=== โจทย์: ระดับเงินเดือน
+แสดง `name` และ `level` ของพนักงาน: ตั้งแต่ 60000 เป็น `สูง` ตั้งแต่ 40000 เป็น `กลาง` ต่ำกว่านั้น `เริ่มต้น`
+--- start
+SELECT name, salary AS level FROM employees;
+--- hint
+`CASE WHEN salary >= 60000 THEN 'สูง' WHEN salary >= 40000 THEN 'กลาง' ELSE 'เริ่มต้น' END`
+--- solution
+SELECT name,
+  CASE
+    WHEN salary >= 60000 THEN 'สูง'
+    WHEN salary >= 40000 THEN 'กลาง'
+    ELSE 'เริ่มต้น'
+  END AS level
+FROM employees;
+--- check
+match("SELECT name, CASE WHEN salary >= 60000 THEN 'สูง' WHEN salary >= 40000 THEN 'กลาง' ELSE 'เริ่มต้น' END AS level FROM employees", { names: true });
+=== โจทย์: ราคาหลังลด
+สินค้าหมวด `ขนม` ลด 10% หมวดอื่นลด 5% แสดง `name` และ `sale_price` ปัดทศนิยม 2 ตำแหน่ง เรียงจากถูกไปแพง
+--- start
+SELECT name, price AS sale_price FROM products;
+--- hint
+`ROUND(price * CASE category WHEN 'ขนม' THEN 0.9 ELSE 0.95 END, 2) AS sale_price` และ `ORDER BY sale_price` ใช้ชื่อที่ตั้งได้
+--- solution
+SELECT name,
+       ROUND(price * CASE category WHEN 'ขนม' THEN 0.9 ELSE 0.95 END, 2) AS sale_price
+FROM products
+ORDER BY sale_price;
+--- check
+match("SELECT name, ROUND(price * CASE category WHEN 'ขนม' THEN 0.9 ELSE 0.95 END, 2) AS sale_price FROM products ORDER BY sale_price", { ordered: true, names: true });
+=== บท: สรุปยอดด้วย COUNT, SUM, AVG
+ฟังก์ชันสรุปยุบหลายแถวเหลือ **ค่าเดียว**
+
+```sql
+SELECT COUNT(*) AS items,
+       SUM(stock) AS total_stock,
+       AVG(price) AS average_price,
+       MIN(price) AS cheapest,
+       MAX(price) AS priciest
+FROM products;
+```
+
+## กรองก่อนสรุป
+```sql
+SELECT COUNT(*) AS drinks, ROUND(AVG(price), 2) AS average
+FROM products
+WHERE category = 'เครื่องดื่ม';
+```
+
+`WHERE` ทำงานก่อน แล้วค่อยสรุปแถวที่เหลือ
+
+## COUNT สามแบบ
+```sql
+SELECT COUNT(*) AS customers,
+       COUNT(email) AS have_email,
+       COUNT(DISTINCT city) AS cities
+FROM customers;
+```
+
+- `COUNT(*)` นับทุกแถว
+- `COUNT(คอลัมน์)` นับเฉพาะที่ **ไม่ใช่ NULL**
+- `COUNT(DISTINCT คอลัมน์)` นับค่าไม่ซ้ำ
+
+## NULL ถูกข้าม
+`SUM`, `AVG`, `MIN`, `MAX` ข้าม `NULL` ทั้งหมด `AVG` จึงหารด้วยจำนวนที่มีค่า ไม่ใช่จำนวนแถว
+
+ถ้าไม่มีแถวเลย `COUNT` ได้ 0 แต่ `SUM` ได้ `NULL`
+
+```sql
+SELECT COUNT(*) AS n, SUM(price) AS total, COALESCE(SUM(price), 0) AS safe_total
+FROM products WHERE category = 'รถยนต์';
+```
+
+## สรุปจากการคำนวณ
+```sql
+SELECT SUM(quantity * price) AS revenue FROM order_items;
+```
+
+คำนวณทีละแถวก่อน แล้วค่อยรวม
+
+## นับแบบมีเงื่อนไข
+```sql
+SELECT COUNT(*) AS all_orders,
+       SUM(CASE WHEN status = 'ส่งแล้ว' THEN 1 ELSE 0 END) AS sent,
+       SUM(CASE WHEN status = 'รอส่ง' THEN 1 ELSE 0 END) AS waiting
+FROM orders;
+```
+
+ได้หลายยอดในคำสั่งเดียว
+
+## ข้อห้าม
+ใช้ใน `WHERE` ไม่ได้ เพราะตอนกรองยังไม่ได้สรุป
+
+```sql error
+SELECT name FROM products WHERE price > AVG(price);
+```
+
+ทางแก้อยู่ในบทที่ 9 (คำสั่งซ้อน)
+
+และอย่าผสมคอลัมน์ธรรมดากับยอดสรุปโดยไม่จัดกลุ่ม เช่น `SELECT name, AVG(price) FROM products` ฐานข้อมูลส่วนใหญ่ไม่ยอม SQLite ยอมแต่ได้ชื่อมั่ว ๆ มาหนึ่งชื่อ
+
+## สรุป
+- `COUNT`, `SUM`, `AVG`, `MIN`, `MAX` ยุบแถวเป็นค่าเดียว
+- `COUNT(คอลัมน์)` ไม่นับ `NULL`
+- `SUM` ของศูนย์แถวคือ `NULL` ใช้ `COALESCE`
+=== ควิซ
+? ลูกค้า 7 คน ไม่มีอีเมล 2 คน `COUNT(email)` ได้เท่าไร
++ 5
+- 7
+- 2
+- NULL
+! นับเฉพาะที่ไม่ใช่ NULL
+? คะแนน 10, 20, NULL ค่าเฉลี่ยจาก `AVG` คือ
++ 15
+- 10
+- NULL
+- 30
+! หารด้วย 2 เพราะข้าม NULL
+? `SUM` ของตารางที่ไม่มีแถวเลยได้อะไร
++ `NULL`
+- 0
+- 1
+- เกิด error
+! ครอบด้วย `COALESCE(..., 0)`
+? ข้อใดนับจำนวนเมืองที่ไม่ซ้ำ
++ `COUNT(DISTINCT city)`
+- `COUNT(city)`
+- `DISTINCT COUNT(city)`
+- `COUNT(*)`
+! `DISTINCT` อยู่ในวงเล็บ
+? ทำไม `WHERE price > AVG(price)` ใช้ไม่ได้
++ `WHERE` ทำงานทีละแถวก่อนจะมียอดสรุป
+- `AVG` ใช้กับราคาไม่ได้
+- ต้องใช้ `=` เท่านั้น
+- ต้องมี `ORDER BY`
+! ต้องหาค่าเฉลี่ยในคำสั่งซ้อนก่อน
+=== โจทย์: สรุปฝ่ายขาย
+แสดงแถวเดียวของพนักงานฝ่าย `ขาย`: `people` จำนวนคน `total` เงินเดือนรวม `top` เงินเดือนสูงสุด
+--- start
+SELECT * FROM employees;
+--- hint
+`COUNT(*) AS people, SUM(salary) AS total, MAX(salary) AS top` แล้ว `WHERE department = 'ขาย'`
+--- solution
+SELECT COUNT(*) AS people, SUM(salary) AS total, MAX(salary) AS top
+FROM employees
+WHERE department = 'ขาย';
+--- check
+match("SELECT COUNT(*) AS people, SUM(salary) AS total, MAX(salary) AS top FROM employees WHERE department = 'ขาย'", { names: true });
+=== โจทย์: ร้อยละที่มีอีเมล
+แสดงค่าเดียวชื่อ `percent` คือร้อยละของลูกค้าที่มีอีเมล ปัด 1 ตำแหน่ง
+--- start
+SELECT COUNT(email) / COUNT(*) * 100 AS percent FROM customers;
+--- hint
+คูณ `100.0` ก่อนหาร: `ROUND(100.0 * COUNT(email) / COUNT(*), 1)`
+--- solution
+SELECT ROUND(100.0 * COUNT(email) / COUNT(*), 1) AS percent FROM customers;
+--- check
+match("SELECT ROUND(100.0 * COUNT(email) / COUNT(*), 1) AS percent FROM customers", { names: true });
+=== โจทย์: ภาพรวมสต็อก
+แสดงแถวเดียว: `out_of_stock` จำนวนสินค้าที่หมด, `low` จำนวนที่เหลือ 1 ถึง 19, `value` มูลค่าสต็อกรวม (`price * stock`)
+--- start
+SELECT COUNT(*) AS out_of_stock FROM products WHERE stock = 0;
+--- hint
+`SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS out_of_stock` ทำแบบเดียวกันกับ `low`
+--- solution
+SELECT SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS out_of_stock,
+       SUM(CASE WHEN stock BETWEEN 1 AND 19 THEN 1 ELSE 0 END) AS low,
+       SUM(price * stock) AS value
+FROM products;
+--- check
+match("SELECT SUM(CASE WHEN stock = 0 THEN 1 ELSE 0 END) AS out_of_stock, SUM(CASE WHEN stock BETWEEN 1 AND 19 THEN 1 ELSE 0 END) AS low, SUM(price * stock) AS value FROM products", { names: true });
+=== บท: จัดกลุ่มด้วย GROUP BY
+อยากได้ยอดสรุป **แยกตามกลุ่ม** เช่น จำนวนลูกค้าต่อเมือง
+
+```sql
+SELECT city, COUNT(*) AS customers
+FROM customers
+GROUP BY city;
+```
+
+ฐานข้อมูลแบ่งแถวที่ `city` เหมือนกันเป็นกอง แล้วสรุปทีละกอง ได้หนึ่งแถวต่อกอง
+
+```sql
+SELECT category,
+       COUNT(*) AS items,
+       ROUND(AVG(price), 2) AS average,
+       MAX(price) AS top
+FROM products
+GROUP BY category
+ORDER BY average DESC;
+```
+
+## กฎสำคัญ
+ทุกคอลัมน์ใน `SELECT` ต้องเป็น **ตัวที่ใช้จัดกลุ่ม** หรืออยู่ใน **ฟังก์ชันสรุป**
+
+`SELECT category, name, COUNT(*) ... GROUP BY category` ไม่มีความหมาย ในหนึ่งหมวดมีหลายชื่อ จะแสดงชื่อไหน PostgreSQL แจ้ง error ส่วน SQLite หยิบมามั่ว ๆ โดยไม่เตือน
+
+## จัดกลุ่มหลายคอลัมน์
+```sql
+SELECT department, salary >= 50000 AS high, COUNT(*) AS people
+FROM employees
+GROUP BY department, high;
+```
+
+ได้หนึ่งแถวต่อชุดค่า (PostgreSQL ใช้ชื่อที่ตั้งใน `GROUP BY` ได้ บางฐานข้อมูลต้องเขียนสูตรซ้ำ)
+
+## จัดกลุ่มตามเดือน
+```sql
+SELECT strftime('%Y-%m', ordered_on) AS month, COUNT(*) AS orders
+FROM orders
+GROUP BY month
+ORDER BY month;
+```
+
+## HAVING: กรองกลุ่ม
+```sql
+SELECT city, COUNT(*) AS customers
+FROM customers
+GROUP BY city
+HAVING COUNT(*) >= 2;
+```
+
+- `WHERE` กรอง **แถว** ก่อนจัดกลุ่ม
+- `HAVING` กรอง **กลุ่ม** หลังสรุป
+
+ใช้ทั้งคู่ได้
+
+```sql
+SELECT order_id, SUM(quantity * price) AS total
+FROM order_items
+WHERE price >= 100
+GROUP BY order_id
+HAVING total > 500
+ORDER BY total DESC;
+```
+
+อะไรกรองได้ใน `WHERE` ให้ทำใน `WHERE` จะได้ไม่ต้องสรุปของที่ทิ้งอยู่ดี
+
+## ลำดับที่ฐานข้อมูลทำงานจริง
+1. `FROM` เลือกตาราง
+2. `WHERE` กรองแถว
+3. `GROUP BY` จัดกอง
+4. `HAVING` กรองกอง
+5. `SELECT` คำนวณคอลัมน์
+6. `ORDER BY` เรียง
+7. `LIMIT` ตัด
+
+รู้ลำดับนี้แล้วจะเข้าใจว่าทำไมบางอย่างเขียนไม่ได้
+
+## รวมข้อความในกลุ่ม
+```sql
+SELECT category, GROUP_CONCAT(name, ', ') AS names
+FROM products
+GROUP BY category;
+```
+
+PostgreSQL ใช้ `STRING_AGG(name, ', ')`
+
+## สรุป
+- `GROUP BY` ได้หนึ่งแถวต่อกลุ่ม
+- คอลัมน์ใน `SELECT` ต้องจัดกลุ่มหรือสรุป
+- `WHERE` ก่อน `HAVING` หลัง
+=== ควิซ
+? สินค้า 8 ชิ้นใน 3 หมวด `GROUP BY category` ได้กี่แถว
++ 3
+- 8
+- 1
+- 24
+! หนึ่งแถวต่อหนึ่งกลุ่ม
+? กรองเฉพาะเมืองที่มีลูกค้าเกิน 1 คน ใช้อะไร
++ `HAVING COUNT(*) > 1`
+- `WHERE COUNT(*) > 1`
+- `ORDER BY COUNT(*) > 1`
+- `LIMIT 1`
+! เป็นเงื่อนไขของกลุ่ม
+? กรองเฉพาะสินค้าที่มีของก่อนนับแต่ละหมวด ใช้อะไร
++ `WHERE stock > 0`
+- `HAVING stock > 0`
+- `GROUP BY stock > 0`
+- `COUNT(stock > 0)`
+! เป็นเงื่อนไขของแถว จึงกรองก่อนจัดกลุ่ม
+? `SELECT city, name, COUNT(*) FROM customers GROUP BY city` มีปัญหาอะไร
++ `name` มีหลายค่าในกลุ่ม ไม่รู้จะแสดงค่าไหน
+- `COUNT(*)` ใช้ไม่ได้
+- ต้องมี `HAVING`
+- ไม่มีปัญหา
+! ใส่ใน `GROUP BY` หรือครอบด้วยฟังก์ชันสรุป
+? ข้อใดทำงานหลังสุด
++ `LIMIT`
+- `WHERE`
+- `GROUP BY`
+- `HAVING`
+! ตัดจำนวนแถวเมื่อทุกอย่างเสร็จแล้ว
+=== โจทย์: คำสั่งซื้อแต่ละสถานะ
+แสดง `status` และจำนวน `orders` ของแต่ละสถานะ เรียงจากมากไปน้อย ถ้าเท่ากันเรียงตาม `status`
+--- start
+SELECT status FROM orders;
+--- hint
+`GROUP BY status ORDER BY orders DESC, status`
+--- solution
+SELECT status, COUNT(*) AS orders
+FROM orders
+GROUP BY status
+ORDER BY orders DESC, status;
+--- check
+match("SELECT status, COUNT(*) AS orders FROM orders GROUP BY status ORDER BY 2 DESC, status", { ordered: true, names: true });
+=== โจทย์: คำสั่งซื้อยอดใหญ่
+แสดง `order_id` และ `total` (รวม `quantity * price`) เฉพาะคำสั่งซื้อที่ยอดตั้งแต่ 700 ขึ้นไป เรียงจาก `order_id` น้อยไปมาก
+--- start
+SELECT order_id, quantity * price AS total
+FROM order_items;
+--- hint
+`GROUP BY order_id HAVING SUM(quantity * price) >= 700`
+--- solution
+SELECT order_id, SUM(quantity * price) AS total
+FROM order_items
+GROUP BY order_id
+HAVING SUM(quantity * price) >= 700
+ORDER BY order_id;
+--- check
+match("SELECT order_id, SUM(quantity * price) AS total FROM order_items GROUP BY order_id HAVING SUM(quantity * price) >= 700 ORDER BY order_id", { ordered: true, names: true });
+=== โจทย์: หมวดที่ขายได้จริง
+นับเฉพาะสินค้าที่ **มีของ** แสดง `category`, `items` จำนวนสินค้า และ `average` ราคาเฉลี่ยปัด 2 ตำแหน่ง เฉพาะหมวดที่มีตั้งแต่ 2 สินค้า เรียงตาม `category`
+--- start
+SELECT category, COUNT(*) AS items
+FROM products
+GROUP BY category;
+--- hint
+`WHERE stock > 0` อยู่ก่อน `GROUP BY` และ `HAVING COUNT(*) >= 2` อยู่หลัง
+--- solution
+SELECT category, COUNT(*) AS items, ROUND(AVG(price), 2) AS average
+FROM products
+WHERE stock > 0
+GROUP BY category
+HAVING COUNT(*) >= 2
+ORDER BY category;
+--- check
+match("SELECT category, COUNT(*) AS items, ROUND(AVG(price), 2) AS average FROM products WHERE stock > 0 GROUP BY category HAVING COUNT(*) >= 2 ORDER BY category", { ordered: true, names: true });
