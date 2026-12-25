@@ -1,0 +1,704 @@
+=== บท: JavaScript ได้ค่าแปลก ๆ
+JavaScript ชอบ **พยายามทำต่อ** แทนที่จะหยุดแล้วบอกว่าผิด ผลคือได้ `NaN` `undefined` หรือ `"510"` แบบเงียบ ๆ
+
+## ไล่ย้อนจากค่าที่แปลก
+| เห็นค่านี้ | มักเกิดจาก |
+| --- | --- |
+| `NaN` | เอา `undefined` หรือข้อความที่ไม่ใช่ตัวเลขไปคำนวณ |
+| `undefined` | ลืม `return` สะกดชื่อผิด หรือขอตำแหน่งที่ไม่มี |
+| `[object Object]` | เอา object ไปต่อกับข้อความ |
+| `"510"` | บวกข้อความกับตัวเลข |
+| `Promise { <pending> }` | ลืม `await` |
+
+```js
+const cart = [{ name: "ลาเต้", price: 65 }, { name: "ชาไทย", prce: 55 }];
+let total = 0;
+for (const item of cart) {
+  total += item.price;
+  console.log({ item, total });
+}
+```
+
+ครอบด้วย `{ }` ตอน `console.log` จะเห็นชื่อตัวแปรด้วย รอบที่สองได้ `NaN` เพราะชิ้นนั้นสะกด `price` ผิด
+=== โจทย์(js): 5 บวก 10 ได้ 510
+"กรอกค่าส่ง 10 บาท กับค่าของ 5 บาท **ระบบบอก 510**"
+
+`sum(values)` รับ array ของข้อความจากช่องกรอก คืนผลรวมเป็นตัวเลข ช่องที่ว่างหรือไม่ใช่ตัวเลขให้นับเป็น 0
+--- start
+function sum(values) {
+  let total = 0;
+  for (const value of values) {
+    total = total + value;
+  }
+  return total;
+}
+
+console.log(sum(["5", "10"]));
+--- hint
+ค่าจากช่องกรอกเป็นข้อความเสมอ แปลงด้วย `Number(value)` ถ้าแปลงไม่ได้จะได้ `NaN` ซึ่ง `NaN || 0` เท่ากับ 0
+--- solution
+function sum(values) {
+  let total = 0;
+  for (const value of values) {
+    total = total + (Number(value) || 0);
+  }
+  return total;
+}
+
+console.log(sum(["5", "10"]));
+--- check
+await run();
+await eq('sum(["5", "10"])', 15);
+await eq('sum(["5", "", "abc", "2.5"])', 7.5);
+await eq("sum([])", 0);
+=== โจทย์(js): ราคาเรียงมั่ว
+"เรียงราคาจากน้อยไปมาก แต่ **100 มาก่อน 20**" แถมหน้าอื่นที่ใช้รายการเดียวกัน **ลำดับเปลี่ยนตามไปด้วย**
+
+`cheapFirst(prices)` ต้องคืน array ใหม่ที่เรียงถูก และไม่แตะของเดิม
+--- start
+function cheapFirst(prices) {
+  return prices.sort();
+}
+
+const prices = [100, 20, 5];
+console.log(cheapFirst(prices));
+console.log(prices);
+--- hint
+`sort()` เฉย ๆ เทียบแบบข้อความ ต้องส่งวิธีเทียบ `(a, b) => a - b` และ `sort` แก้ array เดิม ใช้ `toSorted` หรือคัดลอกก่อนด้วย `[...prices]`
+--- solution
+function cheapFirst(prices) {
+  return prices.toSorted((a, b) => a - b);
+}
+
+const prices = [100, 20, 5];
+console.log(cheapFirst(prices));
+console.log(prices);
+--- check
+await run();
+await eq("cheapFirst([100, 20, 5, 3.5])", [3.5, 5, 20, 100]);
+await eq("(() => { const a = [3, 1, 2]; cheapFirst(a); return a; })()", [3, 1, 2]);
+await eq("cheapFirst([])", []);
+=== โจทย์(js): หาไม่เจอทั้งที่มี
+"ค้นหา `Latte` แล้ว **ไม่เจอ** ทั้งที่มี `latte` ในเมนู และถ้าหาไม่เจอ **หน้าจะค้าง** เพราะพัง"
+
+`priceOf(menu, name)` คืนราคา โดยไม่สนตัวพิมพ์เล็กใหญ่และช่องว่างหัวท้าย ถ้าไม่เจอคืน `null`
+--- start
+function priceOf(menu, name) {
+  const found = menu.find((item) => item.name === name);
+  return found.price;
+}
+
+const menu = [{ name: "latte", price: 65 }, { name: "Thai Tea", price: 55 }];
+console.log(priceOf(menu, "latte"));
+--- hint
+เทียบโดยแปลงทั้งสองฝั่งด้วย `.trim().toLowerCase()` และ `find` คืน `undefined` เมื่อไม่เจอ ใช้ `?.` กับ `??`
+--- solution
+function priceOf(menu, name) {
+  const wanted = name.trim().toLowerCase();
+  const found = menu.find((item) => item.name.toLowerCase() === wanted);
+  return found?.price ?? null;
+}
+
+const menu = [{ name: "latte", price: 65 }, { name: "Thai Tea", price: 55 }];
+console.log(priceOf(menu, "latte"));
+--- check
+await run();
+const m = '[{ name: "latte", price: 65 }, { name: "Thai Tea", price: 0 }]';
+await eq(`priceOf(${m}, " Latte ")`, 65);
+await eq(`priceOf(${m}, "THAI TEA")`, 0);
+await eq(`priceOf(${m}, "โกโก้")`, null);
+await eq('priceOf([], "x")', null);
+=== โจทย์(js): โหลดข้อมูลแล้วว่างเปล่า
+"กดโหลดรายชื่อสินค้า **ได้ [] ตลอด** แต่ในระบบมีของ"
+
+`loadNames(ids)` ต้องเรียก `loadProduct` ให้ครบทุก id แล้วคืนชื่อ **ตามลำดับเดิม**
+--- start
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function loadProduct(id) {
+  await wait(20 - id * 5);
+  return { id, name: `สินค้า ${id}` };
+}
+
+async function loadNames(ids) {
+  const names = [];
+  ids.forEach(async (id) => {
+    const product = await loadProduct(id);
+    names.push(product.name);
+  });
+  return names;
+}
+
+console.log(await loadNames([1, 2, 3]));
+--- hint
+`forEach` ไม่รอ `await` ข้างใน ใช้ `Promise.all(ids.map(...))` ซึ่งรอครบและเรียงตามลำดับเดิมให้
+--- solution
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function loadProduct(id) {
+  await wait(20 - id * 5);
+  return { id, name: `สินค้า ${id}` };
+}
+
+async function loadNames(ids) {
+  const products = await Promise.all(ids.map((id) => loadProduct(id)));
+  return products.map((product) => product.name);
+}
+
+console.log(await loadNames([1, 2, 3]));
+--- check
+await run();
+await eq("loadNames([1, 2, 3])", ["สินค้า 1", "สินค้า 2", "สินค้า 3"]);
+await eq("loadNames([3])", ["สินค้า 3"]);
+await eq("loadNames([])", []);
+=== โจทย์(html): กดเพิ่มแล้วหายวับ
+"พิมพ์งานแล้วกดเพิ่ม **หน้ากระพริบแล้วงานหาย** และบางทีมีบรรทัดว่างเพิ่มเข้ามา"
+
+- กดเพิ่มแล้วงานต้องขึ้นในรายการ และช่องกรอกถูกล้าง
+- ถ้าว่างหรือมีแต่ช่องว่าง ไม่ต้องเพิ่ม
+- ข้อความที่พิมพ์ต้องแสดงตามที่พิมพ์ แม้พิมพ์ `<b>` ก็ตาม
+--- start
+<form id="form">
+  <input id="task" aria-label="งานใหม่">
+  <button>เพิ่ม</button>
+</form>
+<ul id="list"></ul>
+<script>
+const form = document.getElementById("form");
+const task = document.getElementById("task");
+const list = document.getElementById("list");
+
+form.addEventListener("submit", () => {
+  list.innerHTML += "<li>" + task.value + "</li>";
+});
+</script>
+--- hint
+ฟอร์มที่ถูกส่งจะโหลดหน้าใหม่ ต้อง `event.preventDefault()` ส่วนข้อความจากผู้ใช้ให้ใส่ด้วย `textContent` ไม่ใช่ `innerHTML`
+--- solution
+<form id="form">
+  <input id="task" aria-label="งานใหม่">
+  <button>เพิ่ม</button>
+</form>
+<ul id="list"></ul>
+<script>
+const form = document.getElementById("form");
+const task = document.getElementById("task");
+const list = document.getElementById("list");
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = task.value.trim();
+  if (!text) return;
+  const item = document.createElement("li");
+  item.textContent = text;
+  list.append(item);
+  task.value = "";
+});
+</script>
+--- check
+let stopped = false;
+addEventListener("submit", e => { stopped = e.defaultPrevented; });
+const add = t => { type("#task", t); submit("#form"); };
+add("ซื้อนม");
+need(stopped, "ฟอร์มยังโหลดหน้าใหม่อยู่ ต้องสั่ง preventDefault");
+need(all("#list li").length === 1 && text("#list li") === "ซื้อนม", "เพิ่มแล้วต้องเห็น ซื้อนม หนึ่งบรรทัด");
+need($("#task").value === "", "เพิ่มแล้วต้องล้างช่อง");
+add("   "); add("");
+need(all("#list li").length === 1, "ช่องว่างต้องไม่ถูกเพิ่ม");
+add("<b>หนา</b>");
+need(all("#list li").length === 2 && all("#list li")[1].textContent === "<b>หนา</b>", "พิมพ์ <b> ต้องเห็นตามที่พิมพ์ ใช้ textContent");
+=== บท: TypeScript อ่านคำเตือนให้เป็น
+คำเตือนของ TypeScript ยาว แต่มีวิธีอ่าน **เริ่มจากบรรทัดสุดท้าย** ซึ่งบอกต้นเหตุจริง และหาคำว่า `is not assignable to` ซึ่งแปลว่า "ของที่ได้ ใส่ในช่องที่ต้องการไม่ได้"
+
+```ts error
+type Item = { name: string; price: number };
+const item: Item = { name: "ลาเต้", price: "65" };
+console.log(item);
+```
+
+อ่านว่า: ได้ `string` แต่ช่อง `price` ต้องการ `number`
+
+## อย่าปิดปากมัน
+`as any` `as Item` หรือ `!` ทำให้ตัวแดงหาย แต่ **บั๊กยังอยู่** แค่ย้ายไปพังตอนลูกค้าใช้ ทุกข้อในชุดนี้ต้องแก้ที่ต้นเหตุ ห้ามใช้สามอย่างนั้น
+=== โจทย์(ts): ค่าที่อาจไม่มี
+"หน้าโปรไฟล์ของคนที่ไม่ได้ใส่เบอร์ **พังทั้งหน้า**" TypeScript เตือนไว้แล้ว แต่ยังไม่มีใครแก้
+
+`phoneText(user)` คืนเบอร์ที่ตัดขีดออก ถ้าไม่มีเบอร์คืน `ไม่มีเบอร์`
+--- start
+type User = { name: string; phone?: string };
+
+function phoneText(user: User): string {
+  return user.phone.replaceAll("-", "");
+}
+
+console.log(phoneText({ name: "มะลิ", phone: "081-234-5678" }));
+--- hint
+`phone?` แปลว่าอาจเป็น `undefined` ใช้ `?.` กับ `??` หรือเช็กด้วย `if` ก่อน
+--- solution
+type User = { name: string; phone?: string };
+
+function phoneText(user: User): string {
+  return user.phone?.replaceAll("-", "") ?? "ไม่มีเบอร์";
+}
+
+console.log(phoneText({ name: "มะลิ", phone: "081-234-5678" }));
+--- check
+need(!/\bas\s+\w|\bany\b|phone!/.test(code), "ห้ามใช้ as, any หรือ ! ให้จัดการกรณีที่ไม่มีเบอร์จริง ๆ");
+await run();
+await eq('phoneText({ name: "ก", phone: "081-1" })', "0811");
+await eq('phoneText({ name: "ก" })', "ไม่มีเบอร์");
+=== โจทย์(ts): สถานะที่สะกดผิด
+"ออเดอร์บางอัน **ไม่ขึ้นในหน้าไหนเลย**" เพราะมีคนพิมพ์สถานะผิดเป็น `payed`
+
+ทำให้ชนิด `Order` รับสถานะได้แค่ `"pending"`, `"paid"`, `"sent"` แล้วแก้ข้อมูลที่ผิด
+--- start
+type Order = { id: number; status: string };
+
+const orders: Order[] = [
+  { id: 1, status: "paid" },
+  { id: 2, status: "payed" },
+  { id: 3, status: "sent" },
+];
+
+function count(orders: Order[], status: string): number {
+  return orders.filter((o) => o.status === status).length;
+}
+
+console.log(count(orders, "paid"));
+--- hint
+สร้าง `type Status = "pending" | "paid" | "sent"` แล้วใช้แทน `string` ทั้งสองที่ TypeScript จะชี้จุดที่สะกดผิดให้เอง
+--- solution
+type Status = "pending" | "paid" | "sent";
+type Order = { id: number; status: Status };
+
+const orders: Order[] = [
+  { id: 1, status: "paid" },
+  { id: 2, status: "paid" },
+  { id: 3, status: "sent" },
+];
+
+function count(orders: Order[], status: Status): number {
+  return orders.filter((o) => o.status === status).length;
+}
+
+console.log(count(orders, "paid"));
+--- check
+same(await run(), "2");
+await eq('count(orders, "sent")', 1);
+--- types
+const okOrder: Order = { id: 9, status: "pending" };
+count([okOrder], "sent");
+// @ts-expect-error
+const badOrder: Order = { id: 9, status: "payed" };
+// @ts-expect-error
+count([], "payed");
+=== โจทย์(ts): ลืมกรณีใหม่
+ทีมเพิ่มการจ่ายแบบ `"qr"` เข้าไปในชนิดแล้ว แต่ **ค่าธรรมเนียมของ QR ออกมาเป็น undefined**
+
+ค่าธรรมเนียม: `cash` 0, `card` 3% ของยอด, `qr` 5 บาทคงที่ แก้ `fee` และทำให้ครั้งหน้าถ้าเพิ่มวิธีใหม่แล้วลืมแก้ตรงนี้ TypeScript ต้องเตือน (ระบุชนิดที่คืนเป็น `number`)
+--- start
+type Method = "cash" | "card" | "qr";
+
+function fee(method: Method, amount: number) {
+  switch (method) {
+    case "cash":
+      return 0;
+    case "card":
+      return amount * 0.03;
+  }
+}
+
+console.log(fee("qr", 100));
+--- hint
+เมื่อเขียน `: number` หลังวงเล็บ TypeScript จะเตือนทันทีว่ามีทางที่ไม่ได้คืนค่า
+--- solution
+type Method = "cash" | "card" | "qr";
+
+function fee(method: Method, amount: number): number {
+  switch (method) {
+    case "cash":
+      return 0;
+    case "card":
+      return amount * 0.03;
+    case "qr":
+      return 5;
+  }
+}
+
+console.log(fee("qr", 100));
+--- check
+await run();
+await eq('fee("cash", 100)', 0);
+await eq('fee("card", 200)', 6);
+await eq('fee("qr", 100)', 5);
+need(/\)\s*:\s*number/.test(code), "ระบุชนิดที่คืนเป็น number เพื่อให้ TypeScript เตือนเมื่อลืมกรณีใหม่");
+need(!/default\s*:/.test(code), "ถ้ามี default TypeScript จะไม่เตือนเมื่อเพิ่มวิธีจ่ายใหม่");
+=== โจทย์(ts): ข้อมูลจากข้างนอก
+"API ส่งข้อมูลแปลก ๆ มาแล้ว **โค้ดเชื่อหมด** ผลรวมเลยเป็นข้อความ"
+
+`readPrices(text)` รับข้อความ JSON คืน array ของตัวเลข ถ้าไม่ใช่ array หรือมีตัวที่ไม่ใช่ตัวเลข ให้คืน `[]` และ JSON ที่พังก็คืน `[]`
+--- start
+function readPrices(text: string): number[] {
+  return JSON.parse(text);
+}
+
+console.log(readPrices("[10, 20]"));
+console.log(readPrices('["10", 20]'));
+--- hint
+`JSON.parse` คืน `any` ซึ่ง TypeScript ไม่ตรวจให้ รับเป็น `unknown` แล้วเช็กด้วย `Array.isArray` และ `typeof`
+--- solution
+function readPrices(text: string): number[] {
+  try {
+    const data: unknown = JSON.parse(text);
+    if (Array.isArray(data) && data.every((n) => typeof n === "number")) return data;
+  } catch {
+    // ไม่ใช่ JSON ถือว่าไม่มีข้อมูล
+  }
+  return [];
+}
+
+console.log(readPrices("[10, 20]"));
+console.log(readPrices('["10", 20]'));
+--- check
+await run();
+await eq('readPrices("[10, 20.5]")', [10, 20.5]);
+await eq(`readPrices('["10", 20]')`, []);
+await eq(`readPrices('{"a":1}')`, []);
+await eq('readPrices("null")', []);
+await eq('readPrices("พัง")', []);
+=== โจทย์(ts): แก้ที่หนึ่ง เปลี่ยนอีกที่
+"กดเปลี่ยนชื่อในหน้าแก้ไข ยังไม่ได้กดบันทึก แต่ **ชื่อในหน้ารายการเปลี่ยนไปแล้ว**"
+
+`rename(user, name)` ต้องคืนตัวใหม่ ไม่แก้ตัวเดิม และทำให้ `User` แก้ `name` กับ `tags` ตรง ๆ ไม่ได้
+--- start
+type User = { name: string; tags: string[] };
+
+function rename(user: User, name: string): User {
+  user.name = name;
+  return user;
+}
+
+const mali: User = { name: "มะลิ", tags: ["vip"] };
+const edited = rename(mali, "มะลิวัลย์");
+console.log(mali.name, edited.name);
+--- hint
+ใส่ `readonly` หน้า `name` และใช้ `readonly string[]` จากนั้นคืน object ใหม่ด้วย `{ ...user, name }`
+--- solution
+type User = { readonly name: string; readonly tags: readonly string[] };
+
+function rename(user: User, name: string): User {
+  return { ...user, name };
+}
+
+const mali: User = { name: "มะลิ", tags: ["vip"] };
+const edited = rename(mali, "มะลิวัลย์");
+console.log(mali.name, edited.name);
+--- check
+same(await run(), "มะลิ มะลิวัลย์");
+await eq('rename({ name: "ก", tags: ["x"] }, "ข")', { name: "ข", tags: ["x"] });
+--- types
+const someone: User = { name: "a", tags: ["b"] };
+// @ts-expect-error
+someone.name = "x";
+// @ts-expect-error
+someone.tags.push("x");
+=== บท: React หน้าจอไม่ตามข้อมูล
+บั๊ก React เกือบทั้งหมดมาจากสามเรื่อง
+
+1. **แก้ state ตรง ๆ** React ไม่รู้ว่าเปลี่ยน จึงไม่วาดใหม่
+2. **ใช้ค่าเก่า** ตัวแปร state ในรอบนี้ไม่เปลี่ยนจนกว่าจะวาดรอบใหม่
+3. **effect ไม่ครบ** ลืมใส่ตัวแปรใน `[ ]` หรือลืมเก็บกวาด
+
+```jsx
+import { useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  function add() {
+    setCount(count + 1);
+    console.log("ค่าตอนนี้", count);
+  }
+  return <button onClick={add}>{count}</button>;
+}
+```
+
+กดแล้ว `console.log` ยังเห็นค่าเก่า นี่ไม่ใช่บั๊ก แต่เป็นวิธีทำงานของ React ค่าใหม่จะมาในรอบวาดถัดไป
+=== โจทย์(jsx): เพิ่มแล้วไม่ขึ้น
+"กดเพิ่มสินค้า **ไม่มีอะไรเกิดขึ้น** แต่พอทำอย่างอื่นมันโผล่มาทีเดียวหลายอัน"
+
+กดปุ่มแล้วต้องเห็น `<li>` เพิ่มทันทีทุกครั้ง
+--- start
+import { useState } from "react";
+
+function App() {
+  const [items, setItems] = useState(["ลาเต้"]);
+  function add() {
+    items.push(`สินค้า ${items.length + 1}`);
+    setItems(items);
+  }
+  return (
+    <>
+      <button onClick={add}>เพิ่ม</button>
+      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+    </>
+  );
+}
+--- hint
+`push` แก้ array ใบเดิม React เห็นว่าเป็นใบเดิมจึงไม่วาดใหม่ ส่งใบใหม่ `[...items, ของใหม่]`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [items, setItems] = useState(["ลาเต้"]);
+  function add() {
+    setItems([...items, `สินค้า ${items.length + 1}`]);
+  }
+  return (
+    <>
+      <button onClick={add}>เพิ่ม</button>
+      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+    </>
+  );
+}
+--- check
+const list = () => all("li").map(l => l.textContent).join();
+click("button"); await wait(30);
+need(list() === "ลาเต้,สินค้า 2", `กดครั้งแรกควรเห็น ลาเต้,สินค้า 2 แต่เห็น ${list()}`);
+click("button"); await wait(30);
+need(list() === "ลาเต้,สินค้า 2,สินค้า 3", `กดครั้งที่สองเห็น ${list()}`);
+=== โจทย์(jsx): กดบวกสาม ได้แค่หนึ่ง
+"ปุ่ม `+3` **บวกแค่ 1**"
+
+แก้ให้ `+3` บวก 3 โดยยังเรียก `addOne()` สามครั้งเหมือนเดิม
+--- start
+import { useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  const addOne = () => setCount(count + 1);
+  function addThree() {
+    addOne();
+    addOne();
+    addOne();
+  }
+  return (
+    <>
+      <p id="count">{count}</p>
+      <button onClick={addThree}>+3</button>
+    </>
+  );
+}
+--- hint
+ทั้งสามครั้งเห็น `count` ค่าเดียวกัน ส่งฟังก์ชันแทน: `setCount((c) => c + 1)` จะได้ค่าล่าสุดเสมอ
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [count, setCount] = useState(0);
+  const addOne = () => setCount((c) => c + 1);
+  function addThree() {
+    addOne();
+    addOne();
+    addOne();
+  }
+  return (
+    <>
+      <p id="count">{count}</p>
+      <button onClick={addThree}>+3</button>
+    </>
+  );
+}
+--- check
+click("button"); await wait(30);
+need(text("#count") === "3", `กดหนึ่งครั้งควรได้ 3 แต่ได้ ${text("#count")}`);
+click("button"); await wait(30);
+need(text("#count") === "6", `กดสองครั้งควรได้ 6 แต่ได้ ${text("#count")}`);
+need((code.match(/addOne\(\)/g) ?? []).length === 3, "ยังต้องเรียก addOne() สามครั้ง");
+=== โจทย์(jsx): ลบแล้วข้อความสลับ
+"พิมพ์โน้ตในช่องของ ข แล้วลบ ก ทิ้ง **โน้ตไปโผล่ที่คนอื่น**"
+
+โน้ตที่พิมพ์ไว้ต้องอยู่กับเจ้าของเดิมเสมอ
+--- start
+import { useState } from "react";
+
+function App() {
+  const [people, setPeople] = useState([
+    { id: 11, name: "ก" },
+    { id: 12, name: "ข" },
+    { id: 13, name: "ค" },
+  ]);
+  return (
+    <ul>
+      {people.map((p, i) => (
+        <li key={i}>
+          <span>{p.name}</span>
+          <input aria-label={`โน้ตของ ${p.name}`} />
+          <button onClick={() => setPeople(people.filter((x) => x.id !== p.id))}>ลบ</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+--- hint
+`key` บอก React ว่าใครเป็นใคร ใช้ลำดับ `i` เป็น key พอลบแล้วลำดับเลื่อน ให้ใช้ `p.id`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [people, setPeople] = useState([
+    { id: 11, name: "ก" },
+    { id: 12, name: "ข" },
+    { id: 13, name: "ค" },
+  ]);
+  return (
+    <ul>
+      {people.map((p) => (
+        <li key={p.id}>
+          <span>{p.name}</span>
+          <input aria-label={`โน้ตของ ${p.name}`} />
+          <button onClick={() => setPeople(people.filter((x) => x.id !== p.id))}>ลบ</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+--- check
+type(all("input")[1], "แพ้ถั่ว"); await wait(20);
+click(all("button")[0]); await wait(30);
+const rows = all("li");
+need(rows.length === 2 && rows[0].querySelector("span").textContent === "ข", "ลบ ก แล้วต้องเหลือ ข กับ ค");
+need(rows[0].querySelector("input").value === "แพ้ถั่ว", "โน้ตของ ข หายไปหรือย้ายไปที่คนอื่น");
+need(rows[1].querySelector("input").value === "", "โน้ตไปโผล่ที่ ค");
+=== โจทย์(jsx): เปลี่ยนคนแต่ข้อมูลเดิม
+"กดดูลูกค้าคนที่ 2 **หน้าจอยังเป็นคนแรก**"
+
+เลือกคนไหน ต้องเห็นชื่อคนนั้น แม้กดเร็ว ๆ สลับไปมา
+--- start
+import { useEffect, useState } from "react";
+
+const names = { 1: "มะลิ", 2: "ต้น" };
+const load = (id) => new Promise((done) => setTimeout(() => done(names[id]), id === 1 ? 80 : 20));
+
+function Customer({ id }) {
+  const [name, setName] = useState("...");
+  useEffect(() => {
+    load(id).then(setName);
+  }, []);
+  return <p id="name">{name}</p>;
+}
+
+function App() {
+  const [id, setId] = useState(1);
+  return (
+    <>
+      <button onClick={() => setId(1)}>1</button>
+      <button onClick={() => setId(2)}>2</button>
+      <Customer id={id} />
+    </>
+  );
+}
+--- hint
+ใส่ `id` ใน `[ ]` เพื่อให้โหลดใหม่ แล้วคืนฟังก์ชันเก็บกวาดที่ทำให้ผลของรอบเก่าถูกทิ้ง เช่น `let old = false; ... return () => { old = true; };`
+--- solution
+import { useEffect, useState } from "react";
+
+const names = { 1: "มะลิ", 2: "ต้น" };
+const load = (id) => new Promise((done) => setTimeout(() => done(names[id]), id === 1 ? 80 : 20));
+
+function Customer({ id }) {
+  const [name, setName] = useState("...");
+  useEffect(() => {
+    let old = false;
+    load(id).then((loaded) => {
+      if (!old) setName(loaded);
+    });
+    return () => {
+      old = true;
+    };
+  }, [id]);
+  return <p id="name">{name}</p>;
+}
+
+function App() {
+  const [id, setId] = useState(1);
+  return (
+    <>
+      <button onClick={() => setId(1)}>1</button>
+      <button onClick={() => setId(2)}>2</button>
+      <Customer id={id} />
+    </>
+  );
+}
+--- check
+await wait(200);
+need(text("#name") === "มะลิ", "ตอนเปิดต้องเห็น มะลิ");
+click(all("button")[1]); await wait(200);
+need(text("#name") === "ต้น", `กด 2 แล้วต้องเห็น ต้น แต่เห็น ${text("#name")}`);
+click(all("button")[0]); await wait(5); click(all("button")[1]); await wait(300);
+need(text("#name") === "ต้น", "กด 1 แล้วรีบกด 2 ต้องจบที่ ต้น ผลที่มาช้าของคนเก่าต้องถูกทิ้ง");
+=== โจทย์(jsx): ยอดรวมไม่ตรง
+"ลบของออกจากตะกร้าแล้ว **ยอดรวมไม่ลด**"
+
+คนเขียนเก็บยอดรวมเป็น state แยก แล้วลืมแก้ตอนลบ แก้แบบที่ **ไม่มีทางลืมได้อีก**
+--- start
+import { useState } from "react";
+
+function App() {
+  const [items, setItems] = useState([
+    { id: 1, name: "ลาเต้", price: 65 },
+    { id: 2, name: "คุกกี้", price: 40 },
+  ]);
+  const [total, setTotal] = useState(105);
+  function add() {
+    setItems([...items, { id: Date.now(), name: "ชาไทย", price: 55 }]);
+    setTotal(total + 55);
+  }
+  return (
+    <>
+      <button id="add" onClick={add}>เพิ่มชาไทย</button>
+      <ul>
+        {items.map((i) => (
+          <li key={i.id}>
+            {i.name} <button onClick={() => setItems(items.filter((x) => x.id !== i.id))}>ลบ</button>
+          </li>
+        ))}
+      </ul>
+      <p id="total">รวม {total} บาท</p>
+    </>
+  );
+}
+--- hint
+อะไรที่คำนวณจาก state อื่นได้ ไม่ต้องเก็บเป็น state คำนวณตอนวาดเลยด้วย `items.reduce(...)`
+--- solution
+import { useState } from "react";
+
+function App() {
+  const [items, setItems] = useState([
+    { id: 1, name: "ลาเต้", price: 65 },
+    { id: 2, name: "คุกกี้", price: 40 },
+  ]);
+  const total = items.reduce((sum, i) => sum + i.price, 0);
+  function add() {
+    setItems([...items, { id: Date.now(), name: "ชาไทย", price: 55 }]);
+  }
+  return (
+    <>
+      <button id="add" onClick={add}>เพิ่มชาไทย</button>
+      <ul>
+        {items.map((i) => (
+          <li key={i.id}>
+            {i.name} <button onClick={() => setItems(items.filter((x) => x.id !== i.id))}>ลบ</button>
+          </li>
+        ))}
+      </ul>
+      <p id="total">รวม {total} บาท</p>
+    </>
+  );
+}
+--- check
+const see = n => need(text("#total") === `รวม ${n} บาท`, `ควรเป็น รวม ${n} บาท แต่เป็น ${text("#total")}`);
+see(105);
+click(all("li button")[0]); await wait(30); see(40);
+click("#add"); await wait(30); see(95);
+click(all("li button")[0]); await wait(30); click(all("li button")[0]); await wait(30); see(0);
+need((code.match(/useState\(/g) ?? []).length === 1, "ยอดรวมคำนวณจาก items ได้ ไม่ต้องมี state แยก");

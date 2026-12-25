@@ -1,0 +1,504 @@
+=== บท: Node.js เซิร์ฟเวอร์ที่บางครั้งพัง
+บั๊กหลังบ้านร้ายกว่าหน้าบ้าน เพราะ **คนใช้ทุกคนโดนพร้อมกัน** และหลายตัวจะโผล่ก็ต่อเมื่อมีคนส่งข้อมูลแปลก ๆ หรือส่งพร้อมกัน
+
+## ดูให้ครบทั้งไปและกลับ
+1. **ขาเข้า** `req.method` `req.url` `req.body` เป็นอย่างที่คิดไหม
+2. **ขาออก** status อะไร ตอบกลับกี่ครั้ง
+3. **ลองกรณีแย่** ไม่ส่งอะไรมา ส่งผิดชนิด ส่ง id ที่ไม่มี ส่งสองคนพร้อมกัน
+
+```node
+import express from "express";
+
+const app = express();
+app.use(express.json());
+app.use((req, res, next) => {
+  console.log(req.method, req.url, req.body);
+  next();
+});
+app.post("/orders", (req, res) => res.status(201).json({ ok: true }));
+app.listen(3000);
+
+await fetch("http://localhost:3000/orders", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ item: "ลาเต้" }),
+});
+```
+
+ตัวกลางสี่บรรทัดนี้เห็นทุกคำขอที่เข้ามา ใส่ไว้ตอนหาบั๊กแล้วค่อยเอาออก
+=== โจทย์(node): หาไม่เจอแต่บอกว่าสำเร็จ
+"แอปมือถือขึ้นว่า สำเร็จ แต่ **ไม่มีข้อมูล**" เพราะเซิร์ฟเวอร์ตอบ 200 ทั้งที่ไม่มีสินค้านั้น และ **สินค้าที่มีจริงก็หาไม่เจอ**
+
+`GET /products/:id` มีให้ตอบ 200 กับสินค้า ไม่มีให้ตอบ 404 กับ `{ "error": "ไม่พบสินค้า" }`
+--- start
+import express from "express";
+
+const products = [{ id: 1, name: "ลาเต้" }, { id: 2, name: "ชาไทย" }];
+const app = express();
+
+app.get("/products/:id", (req, res) => {
+  const found = products.find((p) => p.id === req.params.id);
+  res.json(found);
+});
+
+app.listen(3000);
+--- hint
+ค่าใน `req.params` เป็นข้อความเสมอ `1 === "1"` จึงเป็นเท็จ แปลงด้วย `Number()` แล้วเช็กก่อนตอบว่าหาเจอไหม
+--- solution
+import express from "express";
+
+const products = [{ id: 1, name: "ลาเต้" }, { id: 2, name: "ชาไทย" }];
+const app = express();
+
+app.get("/products/:id", (req, res) => {
+  const found = products.find((p) => p.id === Number(req.params.id));
+  if (!found) return res.status(404).json({ error: "ไม่พบสินค้า" });
+  res.json(found);
+});
+
+app.listen(3000);
+--- check
+await run();
+const ok = await request("GET", "/products/2");
+need(ok.status === 200 && ok.json?.name === "ชาไทย", `GET /products/2 ควรได้ชาไทย แต่ได้ ${ok.status} ${ok.text}`);
+for (const id of ["9", "abc"]) {
+  const r = await request("GET", "/products/" + id);
+  need(r.status === 404 && r.json?.error === "ไม่พบสินค้า", `id ${id} ควรได้ 404 แต่ได้ ${r.status} ${r.text}`);
+}
+=== โจทย์(node): body ว่างตลอด
+"ส่งออเดอร์มาแล้ว **เซิร์ฟเวอร์พังทุกครั้ง**"
+
+`POST /orders` รับ `{ item, quantity }` ตอบ 201 กับสิ่งที่รับมา ถ้า `item` ไม่ใช่ข้อความที่มีตัวอักษร หรือ `quantity` ไม่ใช่จำนวนเต็มตั้งแต่ 1 ตอบ 400 กับ `{ "error": "ข้อมูลไม่ถูกต้อง" }`
+--- start
+import express from "express";
+
+const app = express();
+
+app.post("/orders", (req, res) => {
+  const { item, quantity } = req.body;
+  res.status(201).json({ item, quantity });
+});
+
+app.listen(3000);
+--- hint
+Express ไม่อ่าน body ให้เอง ต้อง `app.use(express.json())` ก่อนเส้นทาง และถ้าไม่ได้ส่งอะไรมา `req.body` จะเป็น undefined ใช้ `req.body ?? {}`
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+app.post("/orders", (req, res) => {
+  const { item, quantity } = req.body ?? {};
+  if (typeof item !== "string" || !item.trim() || !Number.isInteger(quantity) || quantity < 1) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
+  }
+  res.status(201).json({ item, quantity });
+});
+
+app.listen(3000);
+--- check
+await run();
+const ok = await request("POST", "/orders", { item: "ลาเต้", quantity: 2 });
+need(ok.status === 201 && ok.json?.item === "ลาเต้" && ok.json.quantity === 2, `ออเดอร์ถูกต้องควรได้ 201 แต่ได้ ${ok.status} ${ok.text}`);
+for (const body of [undefined, {}, { item: "", quantity: 1 }, { item: "  ", quantity: 1 }, { item: 5, quantity: 1 }, { item: "ก", quantity: 0 }, { item: "ก", quantity: 1.5 }, { item: "ก", quantity: "2" }]) {
+  const r = await request("POST", "/orders", body);
+  need(r.status === 400 && r.json?.error === "ข้อมูลไม่ถูกต้อง", `ส่ง ${JSON.stringify(body)} ควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+}
+=== โจทย์(node): ตอบสองครั้ง
+"ถ้าไม่ใส่รหัสผ่าน **log ขึ้น error ทุกครั้ง** ว่าส่งหัวซ้ำ" ทั้งที่หน้าเว็บก็ได้คำตอบ
+
+ไม่มีหัว `x-key` หรือผิด ต้องตอบ 401 กับ `{ "error": "ไม่มีสิทธิ์" }` แล้ว **จบ** ห้ามทำงานต่อ `works` ต้องนับเฉพาะคนที่มีสิทธิ์
+--- start
+import express from "express";
+
+const app = express();
+let works = 0;
+
+app.get("/secret", (req, res) => {
+  if (req.get("x-key") !== "1234") {
+    res.status(401).json({ error: "ไม่มีสิทธิ์" });
+  }
+  works++;
+  res.json({ data: "ความลับ", works });
+});
+
+app.listen(3000);
+--- hint
+`res.json()` ไม่ได้หยุดฟังก์ชัน ต้อง `return` ด้วย
+--- solution
+import express from "express";
+
+const app = express();
+let works = 0;
+
+app.get("/secret", (req, res) => {
+  if (req.get("x-key") !== "1234") {
+    return res.status(401).json({ error: "ไม่มีสิทธิ์" });
+  }
+  works++;
+  res.json({ data: "ความลับ", works });
+});
+
+app.listen(3000);
+--- check
+await run();
+const no = await request("GET", "/secret");
+need(no.status === 401 && no.json?.error === "ไม่มีสิทธิ์", `ไม่มีรหัสควรได้ 401 แต่ได้ ${no.status} ${no.text}`);
+const yes = await request("GET", "/secret", undefined, { "x-key": "1234" });
+need(yes.status === 200 && yes.json?.data === "ความลับ", `รหัสถูกควรได้ 200 แต่ได้ ${yes.status} ${yes.text}`);
+need(yes.json.works === 1, `works ควรเป็น 1 แต่เป็น ${yes.json.works} แปลว่าคนไม่มีสิทธิ์ก็ถูกนับ`);
+=== โจทย์(node): เส้นทางที่ไม่มีวันถึง
+"เปิด `/products/new` แล้วได้ **สินค้า new ไม่พบ** แทนที่จะได้สินค้าใหม่ล่าสุด"
+
+`/products/new` ตอบสินค้าตัวสุดท้าย ส่วน `/products/:id` ทำงานเหมือนเดิม
+--- start
+import express from "express";
+
+const products = [{ id: "1", name: "ลาเต้" }, { id: "2", name: "ชาไทย" }];
+const app = express();
+
+app.get("/products/:id", (req, res) => {
+  const found = products.find((p) => p.id === req.params.id);
+  if (!found) return res.status(404).json({ error: `สินค้า ${req.params.id} ไม่พบ` });
+  res.json(found);
+});
+
+app.get("/products/new", (req, res) => {
+  res.json(products.at(-1));
+});
+
+app.listen(3000);
+--- hint
+Express ไล่เส้นทางจากบนลงล่าง `:id` ตรงกับทุกคำ รวมทั้ง `new` เส้นทางที่เจาะจงกว่าต้องอยู่ก่อน
+--- solution
+import express from "express";
+
+const products = [{ id: "1", name: "ลาเต้" }, { id: "2", name: "ชาไทย" }];
+const app = express();
+
+app.get("/products/new", (req, res) => {
+  res.json(products.at(-1));
+});
+
+app.get("/products/:id", (req, res) => {
+  const found = products.find((p) => p.id === req.params.id);
+  if (!found) return res.status(404).json({ error: `สินค้า ${req.params.id} ไม่พบ` });
+  res.json(found);
+});
+
+app.listen(3000);
+--- check
+await run();
+const fresh = await request("GET", "/products/new");
+need(fresh.status === 200 && fresh.json?.name === "ชาไทย", `/products/new ควรได้ชาไทย แต่ได้ ${fresh.status} ${fresh.text}`);
+need((await request("GET", "/products/1")).json?.name === "ลาเต้", "/products/1 ต้องยังได้ลาเต้");
+need((await request("GET", "/products/7")).status === 404, "/products/7 ต้องยังได้ 404");
+=== โจทย์(node): สองคนกดพร้อมกัน ยอดหาย
+"กดถูกใจพร้อมกัน 5 คน **ยอดขึ้นแค่ 1**"
+
+`addLike()` อ่านไฟล์ บวกหนึ่ง แล้วเขียนกลับ แก้ให้เรียกพร้อมกันกี่ครั้งก็นับครบ
+--- start
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("likes.txt", "0");
+
+async function addLike() {
+  const likes = Number(await readFile("likes.txt", "utf8"));
+  await writeFile("likes.txt", String(likes + 1));
+}
+
+await Promise.all([addLike(), addLike(), addLike(), addLike(), addLike()]);
+console.log(await readFile("likes.txt", "utf8"));
+--- hint
+ทุกคนอ่านได้ 0 พร้อมกันแล้วเขียน 1 ทับกัน ต้องให้ต่อคิว เก็บงานล่าสุดไว้ในตัวแปร แล้วให้งานใหม่ต่อท้ายด้วย `.then()`
+--- solution
+import { readFile, writeFile } from "node:fs/promises";
+
+await writeFile("likes.txt", "0");
+
+let queue = Promise.resolve();
+function addLike() {
+  queue = queue.then(async () => {
+    const likes = Number(await readFile("likes.txt", "utf8"));
+    await writeFile("likes.txt", String(likes + 1));
+  });
+  return queue;
+}
+
+await Promise.all([addLike(), addLike(), addLike(), addLike(), addLike()]);
+console.log(await readFile("likes.txt", "utf8"));
+--- check
+same(await run(), "5");
+await val("Promise.all([addLike(), addLike(), addLike()])");
+need(file("likes.txt") === "8", `กดเพิ่มอีก 3 ครั้งพร้อมกันควรได้ 8 แต่ได้ ${file("likes.txt")}`);
+=== บท: SQL ตัวเลขไม่ตรงกับความจริง
+คำสั่ง SQL ที่ผิดมักไม่ขึ้น error แต่ให้ **ตัวเลขผิดที่ดูน่าเชื่อ** แล้วเจ้าของร้านเอาไปตัดสินใจ
+
+## ตรวจตัวเลขก่อนเชื่อ
+1. **เริ่มจากแถวดิบ** ลบ `GROUP BY` ออก ดูว่าแถวที่ถูกรวมคือแถวที่ควรรวม
+2. **นับแถวก่อนและหลัง JOIN** ถ้าเพิ่มขึ้น แปลว่ามีแถวซ้ำ ผลรวมจะบวม
+3. **ถามหา NULL** ในทุกคอลัมน์ที่ใช้ใน WHERE
+4. **คิดเลขเองหนึ่งกรณี** แล้วเทียบ
+
+```sql
+SELECT COUNT(*) FROM orders;
+SELECT COUNT(*) FROM orders JOIN order_items ON order_items.order_id = orders.id;
+```
+
+8 ออเดอร์กลายเป็น 14 แถวหลัง JOIN เพราะหนึ่งออเดอร์มีหลายสินค้า ถ้านับออเดอร์จากตารางที่สองจะผิด
+=== โจทย์(sql): ลูกค้าที่ไม่มีอีเมลหายไป
+"ขอรายชื่อลูกค้าที่ **ไม่ได้ใช้** อีเมล mali@example.com แต่ **ฟ้ากับบอสหายไป**"
+
+เลือก `name` ของลูกค้าทุกคนที่อีเมลไม่ใช่ `mali@example.com` รวมคนที่ไม่มีอีเมลด้วย
+--- start
+SELECT name
+FROM customers
+WHERE email <> 'mali@example.com';
+--- hint
+เทียบอะไรกับ `NULL` ก็ไม่ได้จริงหรือเท็จ แถวนั้นจึงตกไป เพิ่ม `OR email IS NULL`
+--- solution
+SELECT name
+FROM customers
+WHERE email <> 'mali@example.com' OR email IS NULL;
+--- check
+match("SELECT name FROM customers WHERE email IS NOT 'mali@example.com'");
+=== โจทย์(sql): จำนวนออเดอร์บวม
+"ระบบบอกว่ามะลิสั่ง **5 ครั้ง** แต่จริง ๆ สั่ง 3 ครั้ง"
+
+แสดง `name` กับจำนวน **ออเดอร์** ของลูกค้าแต่ละคนที่เคยสั่ง
+--- start
+SELECT customers.name, COUNT(*) AS orders
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+JOIN order_items ON order_items.order_id = orders.id
+GROUP BY customers.id;
+--- hint
+หนึ่งออเดอร์มีหลายสินค้า จึงถูกนับหลายครั้ง ถ้าไม่ได้ใช้ข้อมูลจาก `order_items` ก็ไม่ต้อง JOIN หรือใช้ `COUNT(DISTINCT orders.id)`
+--- solution
+SELECT customers.name, COUNT(*) AS orders
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id;
+--- check
+match("SELECT c.name, COUNT(*) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.id");
+=== โจทย์(sql): ลูกค้าที่ไม่เคยซื้อไม่ขึ้น
+"ขอรายชื่อลูกค้า **ทุกคน** พร้อมจำนวนออเดอร์ คนที่ไม่เคยซื้อให้เป็น 0 แต่ **ได้เฉพาะคนที่เคยซื้อ** พอแก้เป็น LEFT JOIN คนที่ไม่เคยซื้อก็ได้ 1"
+
+แสดง `name` กับจำนวนออเดอร์
+--- start
+SELECT customers.name, COUNT(*) AS orders
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id;
+--- hint
+ใช้ `LEFT JOIN` ให้ลูกค้าทุกคนอยู่ และนับ `COUNT(orders.id)` ซึ่งไม่นับ NULL แทน `COUNT(*)` ที่นับทุกแถว
+--- solution
+SELECT customers.name, COUNT(orders.id) AS orders
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id
+GROUP BY customers.id;
+--- check
+match("SELECT c.name, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) FROM customers c");
+=== โจทย์(sql): ยอดขายรวมของที่ยกเลิก
+"ยอดขายเดือนกุมภาพันธ์ 2026 **สูงกว่าที่เก็บเงินได้จริง**" เพราะรวมออเดอร์ที่ยกเลิก และเงื่อนไข `OR` ทำให้ดึงเดือนอื่นมาด้วย
+
+แสดงยอดขายรวม (`quantity * price` ของ `order_items`) เฉพาะเดือนกุมภาพันธ์ 2026 ที่สถานะเป็น `ส่งแล้ว` หรือ `รอส่ง`
+--- start
+SELECT SUM(order_items.quantity * order_items.price) AS total
+FROM orders
+JOIN order_items ON order_items.order_id = orders.id
+WHERE orders.ordered_on LIKE '2026-02%'
+  AND orders.status = 'ส่งแล้ว' OR orders.status = 'รอส่ง';
+--- hint
+`AND` ทำก่อน `OR` จึงกลายเป็น (ก.พ. และส่งแล้ว) หรือ (รอส่งเดือนไหนก็ได้) ใส่วงเล็บ หรือใช้ `IN (...)`
+--- solution
+SELECT SUM(order_items.quantity * order_items.price) AS total
+FROM orders
+JOIN order_items ON order_items.order_id = orders.id
+WHERE orders.ordered_on LIKE '2026-02%'
+  AND orders.status IN ('ส่งแล้ว', 'รอส่ง');
+--- check
+match("SELECT SUM(i.quantity * i.price) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.ordered_on >= '2026-02-01' AND o.ordered_on < '2026-03-01' AND o.status IN ('ส่งแล้ว', 'รอส่ง')");
+=== โจทย์(sql): ขึ้นราคาทั้งร้านโดยไม่ตั้งใจ
+"สั่งขึ้นราคาขนม 10 บาท แต่ **ราคาขึ้นทั้งร้าน**"
+
+แก้คำสั่งให้ขึ้นราคาเฉพาะหมวด `ขนม` แล้วแสดง `name`, `price` ของขนมทั้งหมด
+--- start
+UPDATE products SET price = price + 10;
+
+SELECT name, price FROM products WHERE category = 'ขนม';
+--- hint
+`UPDATE` ที่ไม่มี `WHERE` แก้ทุกแถว ในงานจริงให้ลอง `SELECT` ด้วยเงื่อนไขเดียวกันดูก่อนเสมอ
+--- solution
+UPDATE products SET price = price + 10 WHERE category = 'ขนม';
+
+SELECT name, price FROM products WHERE category = 'ขนม';
+--- check
+state("SELECT id, price FROM products", "UPDATE products SET price = price + 10 WHERE category = 'ขนม'");
+match("SELECT name, price + 10 FROM products WHERE category = 'ขนม'");
+=== บท: Git กู้สถานการณ์
+คนทำงานจริงไม่ได้ใช้ Git เก่งตอนทุกอย่างราบรื่น แต่เก่งตอน **ทำพลาดแล้วแก้ได้โดยงานไม่หาย**
+
+## ก่อนแก้ ดูให้รู้ก่อนว่าอยู่ตรงไหน
+```sh
+git init
+echo "ลาเต้ 65" > menu.txt
+git add .
+git commit -m "เริ่ม"
+echo "ลาเต้ 60" > menu.txt
+git status
+git diff
+git log --oneline
+```
+
+สามคำสั่งนี้ไม่เปลี่ยนอะไรเลย พิมพ์ได้ไม่ต้องกลัว
+
+## เลือกเครื่องมือให้ถูก
+| สถานการณ์ | ใช้ |
+| --- | --- |
+| แก้ไฟล์พัง ยังไม่ได้ commit | `git restore ไฟล์` |
+| add ไฟล์ผิดเข้าไป | `git restore --staged ไฟล์` |
+| ข้อความ commit ล่าสุดผิด | `git commit --amend -m "ใหม่"` |
+| commit ผิด และ **push ไปแล้ว** | `git revert รหัส` |
+
+> สองอย่างที่ต้องคิดก่อนกด Enter: `git restore` ทิ้งงานที่ยังไม่ commit ถาวร และอย่าแก้ประวัติที่คนอื่นดึงไปแล้ว
+=== โจทย์(sh): แก้ไฟล์พัง
+คุณเผลอเขียนทับ `menu.txt` จนเมนูหาย **ยังไม่ได้ commit** ส่วน `note.txt` คืองานที่กำลังทำและต้องเก็บไว้
+
+ทำให้ `menu.txt` กลับมาเหมือน commit ล่าสุด โดย `note.txt` ยังอยู่
+--- setup
+git init
+printf "ลาเต้ 65\nชาไทย 55\n" > menu.txt
+echo "เดิม" > note.txt
+git add .
+git commit -m "เมนูแรก"
+echo "พัง" > menu.txt
+echo "งานใหม่" > note.txt
+--- start
+git status
+--- hint
+ระบุชื่อไฟล์ให้ชัด อย่าใช้ `.` เพราะจะทิ้ง `note.txt` ไปด้วย
+--- solution
+git restore menu.txt
+git status
+--- check
+run();
+lines("menu.txt", "ลาเต้ 65", "ชาไทย 55");
+lines("note.txt", "งานใหม่");
+need(git("log --oneline").split("\n").length === 1, "ไม่ต้องสร้าง commit ใหม่");
+=== โจทย์(sh): เกือบส่งรหัสผ่านขึ้นเว็บ
+คุณสั่ง `git add .` แล้วเพิ่งเห็นว่า `.env` ที่มีรหัสผ่านติดไปด้วย **ยังไม่ได้ commit**
+
+เอา `.env` ออกจากของที่จะ commit (ไฟล์ต้องยังอยู่ในเครื่อง) ทำให้ Git ไม่สนใจมันอีกตลอดไป แล้ว commit ที่เหลือ
+--- setup
+git init
+echo "# Cafe" > README.md
+git add .
+git commit -m "เริ่ม"
+echo "PASSWORD=1234" > .env
+echo "console.log(1)" > app.js
+git add .
+--- start
+git status
+--- hint
+`git restore --staged .env` แล้วเขียนชื่อ `.env` ลงในไฟล์ `.gitignore` จากนั้น add และ commit ตามปกติ
+--- solution
+git restore --staged .env
+echo ".env" > .gitignore
+git add .
+git commit -m "เพิ่มแอป"
+git status
+--- check
+run();
+need(exists(".env"), "ไฟล์ .env ต้องยังอยู่ในเครื่อง");
+need(/does not exist/.test(git("show HEAD:.env")), ".env หลุดเข้าไปใน commit แล้ว");
+need(git("show HEAD:app.js").trim() === "console.log(1)", "ยังไม่ได้ commit app.js");
+need(file(".gitignore").split("\n").map(l => l.trim()).includes(".env"), "ยังไม่มี .env ใน .gitignore");
+need(/working tree clean/.test(git("status")), "ยังมีงานค้างอยู่");
+=== โจทย์(sh): ยกเลิกงานที่ส่งไปแล้ว
+commit `ลดราคาทั้งร้าน` เป็นความผิดพลาด แต่ **เพื่อนดึงไปแล้ว** จึงลบประวัติไม่ได้ และหลังจากนั้นมี commit ดี ๆ ที่ต้องเก็บ
+
+ยกเลิกเฉพาะ commit นั้น โดยประวัติเดิมต้องอยู่ครบ
+--- setup
+git init
+echo "ลาเต้ 65" > price.txt
+git add .
+git commit -m "ราคาแรก"
+echo "ลาเต้ 5" > price.txt
+git commit -am "ลดราคาทั้งร้าน"
+echo "เปิด 8 โมง" > time.txt
+git add .
+git commit -m "เพิ่มเวลาเปิดร้าน"
+--- start
+git log --oneline
+--- hint
+`git revert HEAD~1` สร้าง commit ใหม่ที่หักล้าง commit ก่อนล่าสุด
+--- solution
+git log --oneline
+git revert HEAD~1
+git log --oneline
+--- check
+run();
+lines("price.txt", "ลาเต้ 65");
+lines("time.txt", "เปิด 8 โมง");
+const log = git("log --oneline").split("\n");
+need(log.length === 4, `ประวัติควรมี 4 commit (ของเดิม 3 กับตัวยกเลิก 1) แต่มี ${log.length}`);
+need(log.some(l => /ลดราคาทั้งร้าน$/.test(l)), "commit เดิมต้องยังอยู่ในประวัติ");
+=== โจทย์(sh): แก้ผิด branch
+คุณแก้ `app.js` อยู่ แล้วเพิ่งรู้ว่า **อยู่บน main** ทั้งที่งานนี้ต้องอยู่บน branch ใหม่ชื่อ `fix-price` ยังไม่ได้ commit
+
+ย้ายงานไป commit บน `fix-price` ด้วยข้อความ `แก้ราคา` โดย `main` ต้องไม่เปลี่ยน จบแล้วอยู่ที่ `main`
+--- setup
+git init
+echo "ราคา 60" > app.js
+git add .
+git commit -m "เริ่ม"
+echo "ราคา 65" > app.js
+--- start
+git status
+--- hint
+งานที่ยังไม่ commit ติดตัวไปด้วยเมื่อสร้าง branch ใหม่ `git switch -c fix-price` แล้วค่อย commit
+--- solution
+git switch -c fix-price
+git commit -am "แก้ราคา"
+git switch main
+cat app.js
+--- check
+run();
+need(git("branch --show-current") === "main", "จบแล้วต้องอยู่ที่ main");
+lines("app.js", "ราคา 60");
+need(git("log --oneline main").split("\n").length === 1, "main ต้องมี commit เดียวเหมือนเดิม");
+need(/แก้ราคา$/.test(git("log --oneline fix-price").split("\n")[0]), "commit ล่าสุดของ fix-price ควรเป็น แก้ราคา");
+need(git("show fix-price:app.js").trim() === "ราคา 65", "งานที่แก้ไม่ได้อยู่บน fix-price");
+=== โจทย์(sh): รวมแล้วชนกัน
+คุณแก้ราคาลาเต้เป็น 70 ส่วนเพื่อนแก้เป็น 60 และเพิ่มชาไทย ตกลงกันแล้วว่า **ลาเต้ 70 และมีชาไทย 55**
+
+รวม branch `friend` เข้า `main` ให้ `menu.txt` เป็นตามที่ตกลง และไม่มีเส้น conflict เหลืออยู่
+--- setup
+git init
+echo "ลาเต้ 65" > menu.txt
+git add .
+git commit -m "เริ่ม"
+git switch -c friend
+printf "ลาเต้ 60\nชาไทย 55\n" > menu.txt
+git commit -am "ลดราคาและเพิ่มชาไทย"
+git switch main
+echo "ลาเต้ 70" > menu.txt
+git commit -am "ขึ้นราคา"
+--- start
+git merge friend
+cat menu.txt
+--- hint
+เขียนไฟล์ใหม่ให้ถูกด้วย `printf "ลาเต้ 70\nชาไทย 55\n" > menu.txt` แล้ว `git add menu.txt` และ `git commit -m "..."`
+--- solution
+git merge friend
+printf "ลาเต้ 70\nชาไทย 55\n" > menu.txt
+git add menu.txt
+git commit -m "รวมเมนูของเพื่อน"
+git status
+--- check
+run();
+lines("menu.txt", "ลาเต้ 70", "ชาไทย 55");
+need(/working tree clean/.test(git("status")), "ยังรวมไม่เสร็จ ต้อง add แล้ว commit");
+need(/ลดราคาและเพิ่มชาไทย/.test(git("log --oneline")), "ยังไม่ได้รวม friend เข้ามา");

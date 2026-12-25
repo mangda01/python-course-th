@@ -1,0 +1,560 @@
+=== บท: ปล่อยเว็บแบบทีมจริง (Git)
+**ใครใช้:** ทุกทีมที่มีมากกว่าหนึ่งคน และคุณคนเดียวที่ไม่อยากทำงานหาย
+
+**ผลที่ได้:** ทำวงจรทั้งหมดของงานจริงได้ ตั้งแต่เริ่มโปรเจกต์ จนถึงแก้ของที่พังบนเว็บ
+
+## วงจรที่ทีมส่วนมากใช้
+```
+main (ใช้งานได้เสมอ)
+  └─ แยก branch → ทำงาน → push → ให้เพื่อนดู → รวมเข้า main → ขึ้นเว็บ
+```
+
+**กฎเดียวที่ต้องจำ:** `main` ต้องใช้งานได้ตลอดเวลา งานที่ยังไม่เสร็จอยู่ใน branch
+
+แต่ละขั้น **พิมพ์ต่อจากคำสั่งเดิม** ระบบเริ่มจากโฟลเดอร์ว่างแล้วรันทุกบรรทัดใหม่ทุกครั้ง
+
+## เอาไปใช้จริง
+สร้าง repo ว่างบน GitHub แล้วทำตามนี้กับโปรเจกต์ของคุณ เปลี่ยนที่อยู่เป็นของตัวเอง ครั้งแรก Git จะเปิดหน้าให้ล็อกอิน
+
+**ต่อยอดเอง (ไม่มีเฉลย):** เปิด Pull Request จริงแล้วให้เพื่อนรีวิว, ให้ GitHub Actions รันเทสต์ทุกครั้งที่ push
+=== โจทย์(sh): เริ่มโปรเจกต์ให้ถูก
+สร้าง repo ในโฟลเดอร์ปัจจุบัน
+
+- `.gitignore` ที่กันโฟลเดอร์ `node_modules/` และไฟล์ `.env` (อย่างละบรรทัด)
+- `README.md` และ `index.html` มีเนื้อหาอะไรก็ได้
+- commit แรกข้อความ `เริ่มเว็บร้าน`
+--- start
+git init
+--- hint
+`printf "บรรทัดหนึ่ง\nบรรทัดสอง\n" > ไฟล์` เขียนหลายบรรทัดได้ในคำสั่งเดียว
+--- solution
+git init
+printf "node_modules/\n.env\n" > .gitignore
+echo "# คาเฟ่มะลิ" > README.md
+echo "<h1>คาเฟ่มะลิ</h1>" > index.html
+git add .
+git commit -m "เริ่มเว็บร้าน"
+git status
+--- check
+run();
+const ignore = file(".gitignore").split("\n").map(l => l.trim());
+need(ignore.some(l => /^\/?node_modules\/?$/.test(l)) && ignore.includes(".env"), ".gitignore ต้องมี node_modules/ และ .env อย่างละบรรทัด");
+for (const f of ["README.md", "index.html"]) need(file(f).trim(), `${f} ยังไม่มีหรือยังว่าง`);
+need(/เริ่มเว็บร้าน$/.test(git("log --oneline").split("\n").at(-1)), "commit แรกควรมีข้อความ เริ่มเว็บร้าน");
+need(/working tree clean/.test(git("status")), "ยังมีไฟล์ที่ไม่ได้ commit");
+=== โจทย์(sh): ส่งขึ้น GitHub
+ผูกกับ `https://github.com/mali/cafe.git` ชื่อ `origin` แล้วส่ง `main` ขึ้นไป โดยครั้งต่อไปพิมพ์แค่ `git push` ได้
+--- hint
+`git remote add origin ที่อยู่` แล้ว `git push -u origin main`
+--- solution
+git init
+printf "node_modules/\n.env\n" > .gitignore
+echo "# คาเฟ่มะลิ" > README.md
+echo "<h1>คาเฟ่มะลิ</h1>" > index.html
+git add .
+git commit -m "เริ่มเว็บร้าน"
+git remote add origin https://github.com/mali/cafe.git
+git push -u origin main
+--- check
+run();
+const on = hosted("https://github.com/mali/cafe.git");
+
+need(on, "บน GitHub ยังไม่มีอะไร");
+need(on.files.includes("index.html") && on.files.includes(".gitignore"), "ไฟล์บน GitHub ยังไม่ครบ");
+need(/up to date/.test(git("status")), "main ยังไม่ได้ผูกกับ origin ใช้ -u");
+=== โจทย์(sh): ทำงานใน branch
+เพิ่มหน้า `menu.html` ใน branch `add-menu` commit ว่า `เพิ่มหน้าเมนู` แล้วส่ง **branch นี้** ขึ้นไป โดย `main` บน GitHub ต้องยังเหมือนเดิม
+--- hint
+`git switch -c add-menu` ก่อนเริ่มแก้ และ `git push -u origin add-menu`
+--- solution
+git init
+printf "node_modules/\n.env\n" > .gitignore
+echo "# คาเฟ่มะลิ" > README.md
+echo "<h1>คาเฟ่มะลิ</h1>" > index.html
+git add .
+git commit -m "เริ่มเว็บร้าน"
+git remote add origin https://github.com/mali/cafe.git
+git push -u origin main
+git switch -c add-menu
+echo "<h2>เมนู</h2>" > menu.html
+git add menu.html
+git commit -m "เพิ่มหน้าเมนู"
+git push -u origin add-menu
+--- check
+run();
+const on = hosted("https://github.com/mali/cafe.git");
+
+const menu = hosted("https://github.com/mali/cafe.git", "add-menu");
+need(menu, "ยังไม่มี branch add-menu บน GitHub");
+need(menu.files.includes("menu.html") && menu.message === "เพิ่มหน้าเมนู", "commit ล่าสุดของ add-menu ควรเป็น เพิ่มหน้าเมนู และมี menu.html");
+need(on.count === 1 && !on.files.includes("menu.html"), "main บน GitHub ต้องยังไม่มี menu.html");
+=== โจทย์(sh): รวมเข้า main
+เพื่อนดูแล้วบอกว่าผ่าน รวม `add-menu` เข้า `main` ให้มี **merge commit** ข้อความ `รวมหน้าเมนู` (จะได้เห็นในประวัติว่ามาจาก branch) ส่งขึ้นไป แล้วลบ branch ในเครื่อง
+--- hint
+กลับมาที่ `main` ก่อน แล้ว `git merge --no-ff add-menu -m "รวมหน้าเมนู"`
+--- solution
+git init
+printf "node_modules/\n.env\n" > .gitignore
+echo "# คาเฟ่มะลิ" > README.md
+echo "<h1>คาเฟ่มะลิ</h1>" > index.html
+git add .
+git commit -m "เริ่มเว็บร้าน"
+git remote add origin https://github.com/mali/cafe.git
+git push -u origin main
+git switch -c add-menu
+echo "<h2>เมนู</h2>" > menu.html
+git add menu.html
+git commit -m "เพิ่มหน้าเมนู"
+git push -u origin add-menu
+git switch main
+git merge --no-ff add-menu -m "รวมหน้าเมนู"
+git push
+git branch -d add-menu
+--- check
+run();
+const on = hosted("https://github.com/mali/cafe.git");
+
+need(on.files.includes("menu.html"), "main บน GitHub ยังไม่มี menu.html");
+need(on.message === "รวมหน้าเมนู" && on.count === 3, `ควรมี merge commit รวมเป็น 3 commit แต่มี ${on.count} และข้อความล่าสุดคือ ${on.message}`);
+need(git("branch --show-current") === "main" && !/add-menu/.test(git("branch")), "จบแล้วต้องอยู่ที่ main และลบ add-menu ในเครื่องแล้ว");
+=== โจทย์(sh): ของพังบนเว็บ แก้ให้ไว
+จำลองเหตุการณ์จริง
+
+1. เขียนทับ `index.html` ด้วย `<h1>พัง</h1>` commit ว่า `ปรับหัวเว็บ` แล้ว push
+2. ลูกค้าโทรมาบอกว่าเว็บพัง **ยกเลิก commit นั้นโดยไม่ลบประวัติ** แล้ว push
+
+ห้ามใช้ `--force` หรือ `reset`
+--- hint
+`git revert HEAD` สร้าง commit ใหม่ที่หักล้างของเดิม เว็บกลับมาใช้ได้ทันที แล้วค่อยหาสาเหตุทีหลัง
+--- solution
+git init
+printf "node_modules/\n.env\n" > .gitignore
+echo "# คาเฟ่มะลิ" > README.md
+echo "<h1>คาเฟ่มะลิ</h1>" > index.html
+git add .
+git commit -m "เริ่มเว็บร้าน"
+git remote add origin https://github.com/mali/cafe.git
+git push -u origin main
+git switch -c add-menu
+echo "<h2>เมนู</h2>" > menu.html
+git add menu.html
+git commit -m "เพิ่มหน้าเมนู"
+git push -u origin add-menu
+git switch main
+git merge --no-ff add-menu -m "รวมหน้าเมนู"
+git push
+git branch -d add-menu
+echo "<h1>พัง</h1>" > index.html
+git commit -am "ปรับหัวเว็บ"
+git push
+git revert HEAD
+git push
+git log --oneline
+--- check
+run();
+const on = hosted("https://github.com/mali/cafe.git");
+
+need(!/--force|\s-f\b|git\s+reset/.test(code), "ห้ามใช้ --force หรือ reset กับงานที่ส่งขึ้นไปแล้ว");
+need(/ปรับหัวเว็บ/.test(git("log --oneline")), "ยังไม่ได้ commit ปรับหัวเว็บ");
+need(on.count === 5, `บน GitHub ควรมี 5 commit แต่มี ${on.count}`);
+need(on.tree.get("index.html").trim() && !/พัง/.test(on.tree.get("index.html")), "index.html บน GitHub ยังพังอยู่");
+=== บท: ระบบจองคิวครบวงจร (หน้าเว็บ + หลังบ้าน)
+**ใครใช้:** ร้านตัดผม คลินิก หรือร้านนวด ที่เบื่อรับจองทางโทรศัพท์แล้วจองซ้อน
+
+**ผลที่ได้:** ระบบที่มีทั้งหน้าเว็บและหลังบ้านคุยกัน นี่คือสิ่งที่เรียกว่า **full-stack**
+
+## ใครรับผิดชอบอะไร
+| หน้าเว็บ | หลังบ้าน |
+| --- | --- |
+| แสดงผล รับการกด บอกผู้ใช้ให้เข้าใจ | เก็บความจริง ตรวจกติกา กันคนโกง |
+
+**ห้ามเชื่อหน้าเว็บ** ต่อให้ปุ่มกดไม่ได้ คนก็ส่งคำขอตรงเข้าหลังบ้านได้ การจองซ้อนจึงต้องกันที่หลังบ้านเสมอ
+
+**อย่าส่งข้อมูลเกินจำเป็น** หน้าเว็บต้องรู้แค่ว่าเวลาไหนว่าง ไม่ต้องรู้ว่า *ใคร* จอง
+
+## เอาไปใช้จริง
+1. สร้างโฟลเดอร์ `queue` ในนั้นมี `index.html` (ขั้นที่ 3 ลบ `<script>` เซิร์ฟเวอร์จำลองออก) และ `server.js` (ขั้นที่ 4)
+2. เปิด Terminal ในโฟลเดอร์นั้น
+
+```
+npm init -y
+npm pkg set type=module
+npm install express
+node server.js
+```
+
+3. เปิด `http://localhost:3000` ในสองหน้าต่าง แล้วลองจองเวลาเดียวกันพร้อมกัน
+
+ตอนนี้การจองอยู่ในหน่วยความจำ **ปิดเซิร์ฟเวอร์แล้วหาย** ก่อนให้ร้านใช้จริงต้องเพิ่มการบันทึกลงไฟล์หรือฐานข้อมูล (ทำไว้แล้วในโปรเจกต์โน้ต)
+
+**ต่อยอดเอง (ไม่มีเฉลย):** บันทึกถาวร, เลือกวันได้, หน้าสำหรับเจ้าของร้านที่ต้องล็อกอิน, แจ้งเตือนก่อนถึงคิว
+=== โจทย์(node): หลังบ้าน: คิวว่างและการจอง
+เวลาที่เปิดคือ `10:00` `11:00` `13:00` `14:00`
+
+- `GET /api/slots` ตอบ `[{ "time": "10:00", "free": true }, ...]` ห้ามมีชื่อคนจอง
+- `POST /api/bookings` รับ `{ "time", "name" }` ตอบ 201
+- เวลาที่ไม่มีในร้าน หรือไม่มีชื่อ ตอบ 400 กับ `{ "error": "ข้อมูลไม่ถูกต้อง" }`
+- มีคนจองแล้ว ตอบ **409** กับ `{ "error": "มีคนจองแล้ว" }`
+--- start
+import express from "express";
+
+const TIMES = ["10:00", "11:00", "13:00", "14:00"];
+
+const app = express();
+
+app.listen(3000);
+--- hint
+เก็บการจองใน `Map` ที่ใช้เวลาเป็น key จะเช็กซ้ำด้วย `.has(time)` ได้ทันที
+--- solution
+import express from "express";
+
+const TIMES = ["10:00", "11:00", "13:00", "14:00"];
+const bookings = new Map();
+
+const app = express();
+app.use(express.json());
+
+app.get("/api/slots", (req, res) => {
+  res.json(TIMES.map((time) => ({ time, free: !bookings.has(time) })));
+});
+
+app.post("/api/bookings", (req, res) => {
+  const { time, name } = req.body ?? {};
+  if (!TIMES.includes(time) || typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
+  }
+  if (bookings.has(time)) return res.status(409).json({ error: "มีคนจองแล้ว" });
+  bookings.set(time, { name: name.trim() });
+  res.status(201).json({ time });
+});
+
+app.listen(3000);
+--- check
+await run();
+const slots = async () => (await request("GET", "/api/slots")).json;
+need(JSON.stringify(await slots()) === JSON.stringify(["10:00", "11:00", "13:00", "14:00"].map(time => ({ time, free: true }))), `ตอนเริ่มทุกเวลาต้องว่าง แต่ได้ ${JSON.stringify(await slots())}`);
+const ok = await request("POST", "/api/bookings", { time: "11:00", name: "มะลิ" });
+need(ok.status === 201, `จองควรได้ 201 แต่ได้ ${ok.status} ${ok.text}`);
+const again = await request("POST", "/api/bookings", { time: "11:00", name: "ต้น" });
+need(again.status === 409 && again.json?.error === "มีคนจองแล้ว", `จองซ้ำควรได้ 409 แต่ได้ ${again.status} ${again.text}`);
+for (const body of [undefined, {}, { time: "12:00", name: "ก" }, { time: "10:00" }, { time: "10:00", name: "  " }, { time: "10:00", name: 5 }]) {
+  const r = await request("POST", "/api/bookings", body);
+  need(r.status === 400 && r.json?.error === "ข้อมูลไม่ถูกต้อง", `ส่ง ${JSON.stringify(body)} ควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+}
+need((await slots()).map(s => s.free).join() === "true,false,true,true", "จองแล้ว 11:00 ต้องไม่ว่าง เวลาอื่นว่างเหมือนเดิม");
+need(!JSON.stringify(await slots()).includes("มะลิ"), "/api/slots ต้องไม่บอกว่าใครจอง");
+=== โจทย์(node): หลังบ้าน: ยกเลิกได้เฉพาะเจ้าของ
+- จองสำเร็จให้ตอบ `code` ที่ **เดาไม่ได้** กลับไปด้วย ใช้ `randomUUID()` จาก `node:crypto`
+- `DELETE /api/bookings/:time` ต้องส่งหัว `x-code` มาให้ตรง ตอบ 204 แล้วเวลานั้นว่างอีกครั้ง
+- รหัสผิดหรือไม่ส่ง ตอบ 403 กับ `{ "error": "รหัสไม่ถูกต้อง" }`
+- ไม่มีการจองนั้น ตอบ 404 กับ `{ "error": "ไม่มีการจองนี้" }`
+--- hint
+อ่านหัวด้วย `req.get("x-code")` อย่าใช้เลขรันหรือชื่อเป็นรหัส เพราะคนอื่นเดาได้
+--- solution
+import { randomUUID } from "node:crypto";
+import express from "express";
+
+const TIMES = ["10:00", "11:00", "13:00", "14:00"];
+const bookings = new Map();
+
+const app = express();
+app.use(express.json());
+
+app.get("/api/slots", (req, res) => {
+  res.json(TIMES.map((time) => ({ time, free: !bookings.has(time) })));
+});
+
+app.post("/api/bookings", (req, res) => {
+  const { time, name } = req.body ?? {};
+  if (!TIMES.includes(time) || typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
+  }
+  if (bookings.has(time)) return res.status(409).json({ error: "มีคนจองแล้ว" });
+  const code = randomUUID();
+  bookings.set(time, { name: name.trim(), code });
+  res.status(201).json({ time, code });
+});
+
+app.delete("/api/bookings/:time", (req, res) => {
+  const booking = bookings.get(req.params.time);
+  if (!booking) return res.status(404).json({ error: "ไม่มีการจองนี้" });
+  if (req.get("x-code") !== booking.code) return res.status(403).json({ error: "รหัสไม่ถูกต้อง" });
+  bookings.delete(req.params.time);
+  res.status(204).end();
+});
+
+app.listen(3000);
+--- check
+await run();
+const a = await request("POST", "/api/bookings", { time: "10:00", name: "มะลิ" });
+const b = await request("POST", "/api/bookings", { time: "13:00", name: "มะลิ" });
+need(typeof a.json?.code === "string" && a.json.code.length >= 16 && a.json.code !== b.json.code, "code ต้องเป็นข้อความยาวที่เดาไม่ได้ และไม่ซ้ำกัน");
+const cancel = (time, code) => request("DELETE", "/api/bookings/" + time, undefined, code ? { "x-code": code } : {});
+for (const code of [undefined, "x", b.json.code]) {
+  const r = await cancel("10:00", code);
+  need(r.status === 403 && r.json?.error === "รหัสไม่ถูกต้อง", `รหัสผิดควรได้ 403 แต่ได้ ${r.status} ${r.text}`);
+}
+const done = await cancel("10:00", a.json.code);
+need(done.status === 204, `รหัสถูกควรได้ 204 แต่ได้ ${done.status} ${done.text}`);
+need((await cancel("10:00", a.json.code)).status === 404, "ยกเลิกซ้ำควรได้ 404");
+const list = await request("GET", "/api/slots");
+need(list.json[0].free === true && list.json[2].free === false, "ยกเลิกแล้วต้องว่างอีกครั้ง เวลาอื่นไม่เปลี่ยน");
+need(!list.text.includes(b.json.code), "/api/slots ห้ามบอกรหัสยกเลิก");
+=== โจทย์(html): หน้าเว็บ: เลือกเวลาแล้วจอง
+มีเซิร์ฟเวอร์จำลองมาให้ เรียกด้วย `fetch` เหมือนของจริง
+
+- เปิดหน้ามา โหลด `/api/slots` แล้วทำปุ่มใน `#slots` เวลาว่างเขียน `10:00` เวลาไม่ว่างเขียน `11:00 เต็ม` และกดไม่ได้
+- กดเวลา ส่ง `POST /api/bookings` (JSON) สำเร็จให้ `#message` เป็น `จอง 10:00 แล้ว รหัสยกเลิก abc-123` แล้วโหลดเวลาใหม่
+- ไม่ได้ใส่ชื่อ: `ใส่ชื่อก่อน` และไม่ส่งคำขอ
+- มีคนตัดหน้า: แสดงข้อความ `error` จากเซิร์ฟเวอร์ และโหลดเวลาใหม่
+- เน็ตหลุด: `ติดต่อร้านไม่ได้ ลองใหม่อีกครั้ง`
+--- start
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จองคิวตัดผม</title>
+<h1>จองคิวตัดผม</h1>
+<label for="name">ชื่อของคุณ</label>
+<input id="name" autocomplete="name">
+<div id="slots"></div>
+<p id="message" role="status"></p>
+
+<script>
+// เซิร์ฟเวอร์จำลองสำหรับหน้าฝึก ลบทั้ง <script> นี้ทิ้งเมื่อใช้กับหลังบ้านจริง
+const taken = new Set(["11:00"]);
+window.fetch = async (url, { method = "GET", body } = {}) => {
+  await new Promise((done) => setTimeout(done, 20));
+  const reply = (status, data) => new Response(JSON.stringify(data), { status });
+  if (window.offline) throw new TypeError("Failed to fetch");
+  if (method === "GET" && url === "/api/slots") {
+    return reply(200, ["10:00", "11:00", "13:00"].map((time) => ({ time, free: !taken.has(time) })));
+  }
+  if (method === "POST" && url === "/api/bookings") {
+    const { time } = JSON.parse(body);
+    if (taken.has(time)) return reply(409, { error: "มีคนจองแล้ว" });
+    taken.add(time);
+    return reply(201, { time, code: "abc-123" });
+  }
+  return reply(404, { error: "ไม่พบเส้นทางนี้" });
+};
+</script>
+
+<script>
+const slots = document.querySelector("#slots");
+const message = document.querySelector("#message");
+
+async function load() {
+  // โหลด /api/slots แล้วสร้างปุ่ม
+}
+
+load();
+</script>
+--- hint
+`fetch` ไม่โยน error เมื่อได้ 409 ต้องเช็ก `response.ok` เอง แต่ **โยน** เมื่อเน็ตหลุด (`TypeError`) สองกรณีนี้จึงจัดการคนละแบบ
+--- solution
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จองคิวตัดผม</title>
+<h1>จองคิวตัดผม</h1>
+<label for="name">ชื่อของคุณ</label>
+<input id="name" autocomplete="name">
+<div id="slots"></div>
+<p id="message" role="status"></p>
+
+<script>
+// เซิร์ฟเวอร์จำลองสำหรับหน้าฝึก ลบทั้ง <script> นี้ทิ้งเมื่อใช้กับหลังบ้านจริง
+const taken = new Set(["11:00"]);
+window.fetch = async (url, { method = "GET", body } = {}) => {
+  await new Promise((done) => setTimeout(done, 20));
+  const reply = (status, data) => new Response(JSON.stringify(data), { status });
+  if (window.offline) throw new TypeError("Failed to fetch");
+  if (method === "GET" && url === "/api/slots") {
+    return reply(200, ["10:00", "11:00", "13:00"].map((time) => ({ time, free: !taken.has(time) })));
+  }
+  if (method === "POST" && url === "/api/bookings") {
+    const { time } = JSON.parse(body);
+    if (taken.has(time)) return reply(409, { error: "มีคนจองแล้ว" });
+    taken.add(time);
+    return reply(201, { time, code: "abc-123" });
+  }
+  return reply(404, { error: "ไม่พบเส้นทางนี้" });
+};
+</script>
+
+<script>
+const slots = document.querySelector("#slots");
+const message = document.querySelector("#message");
+const nameField = document.querySelector("#name");
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+async function load() {
+  const list = await api("/api/slots");
+  slots.replaceChildren(...list.map(({ time, free }) => {
+    const button = document.createElement("button");
+    button.textContent = free ? time : `${time} เต็ม`;
+    button.disabled = !free;
+    button.addEventListener("click", () => attempt(() => book(time)));
+    return button;
+  }));
+}
+
+async function book(time) {
+  const name = nameField.value.trim();
+  if (!name) {
+    message.textContent = "ใส่ชื่อก่อน";
+    nameField.focus();
+    return;
+  }
+  try {
+    const { code } = await api("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ time, name }),
+    });
+    message.textContent = `จอง ${time} แล้ว รหัสยกเลิก ${code}`;
+  } finally {
+    await load();
+  }
+}
+
+async function attempt(work) {
+  try {
+    await work();
+  } catch (error) {
+    message.textContent = error instanceof TypeError ? "ติดต่อร้านไม่ได้ ลองใหม่อีกครั้ง" : error.message;
+  }
+}
+
+attempt(load);
+</script>
+--- check
+const labels = () => all("#slots button").map(b => b.textContent.trim()).join();
+const pick = async t => { const b = all("#slots button").find(b => b.textContent.trim() === t); need(b, `ไม่มีปุ่ม ${t} เห็นแต่ ${labels()}`); click(b); await wait(150); };
+await wait(120);
+need(labels() === "10:00,11:00 เต็ม,13:00", `ปุ่มที่เห็นคือ ${labels()}`);
+need(all("#slots button")[1].disabled, "เวลาที่เต็มต้องกดไม่ได้");
+let sent = 0; const real = window.fetch;
+window.fetch = (url, o) => { if (o?.method === "POST") sent++; return real(url, o); };
+await pick("10:00");
+need(text("#message") === "ใส่ชื่อก่อน" && sent === 0, "ไม่ได้ใส่ชื่อต้องเตือน และไม่ส่งคำขอ");
+type("#name", "มะลิ"); await pick("10:00");
+need(text("#message") === "จอง 10:00 แล้ว รหัสยกเลิก abc-123", `จองแล้วเห็น ${text("#message")}`);
+need(labels() === "10:00 เต็ม,11:00 เต็ม,13:00", "จองแล้วต้องโหลดเวลาใหม่");
+await val('taken.add("13:00")'); await pick("13:00");
+need(text("#message") === "มีคนจองแล้ว", `มีคนตัดหน้าควรเห็น มีคนจองแล้ว แต่เห็น ${text("#message")}`);
+need(labels().endsWith("13:00 เต็ม"), "มีคนตัดหน้าแล้วต้องโหลดเวลาใหม่");
+await val('taken.clear(); load()'); await wait(80);
+window.offline = true; await pick("10:00");
+need(text("#message") === "ติดต่อร้านไม่ได้ ลองใหม่อีกครั้ง", `เน็ตหลุดแล้วเห็น ${text("#message")}`);
+=== โจทย์(node): รวมร่างและเตรียมขึ้นจริง
+ให้เซิร์ฟเวอร์เดียวส่งทั้งหน้าเว็บและ API
+
+- `GET /` ส่งเนื้อหาไฟล์ `index.html` เป็น HTML
+- `GET /health` ตอบ `{ "ok": true }` (ผู้ให้บริการใช้เช็กว่าเซิร์ฟเวอร์ยังอยู่)
+- เส้นทางอื่นที่ไม่มี ตอบ 404 เป็น JSON มี `error` และเมื่อเกิดปัญหา (เช่นไม่มีไฟล์ `index.html`) ตอบ 500 กับ `{ "error": "ระบบมีปัญหา" }` **ไม่บอกรายละเอียดข้างใน**
+- พอร์ตมาจาก `process.env.PORT` ถ้าไม่มีใช้ 3000
+--- start
+import { randomUUID } from "node:crypto";
+import express from "express";
+
+const TIMES = ["10:00", "11:00", "13:00", "14:00"];
+const bookings = new Map();
+
+const app = express();
+app.use(express.json());
+
+app.get("/api/slots", (req, res) => {
+  res.json(TIMES.map((time) => ({ time, free: !bookings.has(time) })));
+});
+
+app.post("/api/bookings", (req, res) => {
+  const { time, name } = req.body ?? {};
+  if (!TIMES.includes(time) || typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
+  }
+  if (bookings.has(time)) return res.status(409).json({ error: "มีคนจองแล้ว" });
+  const code = randomUUID();
+  bookings.set(time, { name: name.trim(), code });
+  res.status(201).json({ time, code });
+});
+
+app.delete("/api/bookings/:time", (req, res) => {
+  const booking = bookings.get(req.params.time);
+  if (!booking) return res.status(404).json({ error: "ไม่มีการจองนี้" });
+  if (req.get("x-code") !== booking.code) return res.status(403).json({ error: "รหัสไม่ถูกต้อง" });
+  bookings.delete(req.params.time);
+  res.status(204).end();
+});
+
+app.listen(3000);
+--- hint
+`res.type("html").send(await readFile("index.html", "utf8"))` และตัวจัดการ error สี่ตัวแปรอยู่ท้ายสุด
+--- solution
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import express from "express";
+
+const TIMES = ["10:00", "11:00", "13:00", "14:00"];
+const bookings = new Map();
+
+const app = express();
+app.use(express.json());
+
+app.get("/api/slots", (req, res) => {
+  res.json(TIMES.map((time) => ({ time, free: !bookings.has(time) })));
+});
+
+app.post("/api/bookings", (req, res) => {
+  const { time, name } = req.body ?? {};
+  if (!TIMES.includes(time) || typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ error: "ข้อมูลไม่ถูกต้อง" });
+  }
+  if (bookings.has(time)) return res.status(409).json({ error: "มีคนจองแล้ว" });
+  const code = randomUUID();
+  bookings.set(time, { name: name.trim(), code });
+  res.status(201).json({ time, code });
+});
+
+app.delete("/api/bookings/:time", (req, res) => {
+  const booking = bookings.get(req.params.time);
+  if (!booking) return res.status(404).json({ error: "ไม่มีการจองนี้" });
+  if (req.get("x-code") !== booking.code) return res.status(403).json({ error: "รหัสไม่ถูกต้อง" });
+  bookings.delete(req.params.time);
+  res.status(204).end();
+});
+
+app.get("/", async (req, res) => {
+  res.type("html").send(await readFile("index.html", "utf8"));
+});
+
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+app.use((req, res) => res.status(404).json({ error: "ไม่พบเส้นทางนี้" }));
+
+app.use((error, req, res, next) => {
+  console.error(error);
+  res.status(error.status ?? 500).json({ error: error.status === 400 ? "JSON ไม่ถูกต้อง" : "ระบบมีปัญหา" });
+});
+
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => console.log(`เปิดที่ http://localhost:${port}`));
+--- check
+await run();
+const broken = await request("GET", "/");
+need(broken.status === 500 && broken.json?.error === "ระบบมีปัญหา" && !/ENOENT|index\.html/.test(broken.text), `ไม่มีไฟล์ index.html ควรได้ 500 ที่ไม่บอกรายละเอียด แต่ได้ ${broken.status} ${broken.text}`);
+put("index.html", "<h1>จองคิวตัดผม</h1>");
+const page = await request("GET", "/");
+need(page.status === 200 && page.text === "<h1>จองคิวตัดผม</h1>" && /html/.test(page.headers["content-type"]), `GET / ได้ ${page.status} ${page.headers["content-type"]} ${page.text}`);
+need((await request("GET", "/health")).json?.ok === true, "GET /health ควรได้ { ok: true }");
+const lost = await request("GET", "/nothing");
+need(lost.status === 404 && lost.json?.error, `เส้นทางที่ไม่มีควรได้ 404 เป็น JSON แต่ได้ ${lost.status} ${lost.text}`);
+const b = await request("POST", "/api/bookings", { time: "14:00", name: "ก" });
+need(b.status === 201 && b.json.code && (await request("GET", "/api/slots")).json[3].free === false, "API เดิมต้องยังทำงาน");
+need(/process\.env\.PORT/.test(code), "พอร์ตยังไม่ได้มาจาก process.env.PORT");

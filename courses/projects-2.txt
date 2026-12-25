@@ -1,0 +1,1350 @@
+=== บท: หน้าเว็บร้านค้าที่เปิดในมือถือได้ดี (HTML/CSS)
+**ใครใช้:** ร้านเล็ก ๆ ที่ลูกค้าค้นเจอจากมือถือ แล้วอยากรู้ว่าขายอะไร ราคาเท่าไร เปิดกี่โมง
+
+**ผลที่ได้:** หน้าเว็บจริงที่เอาขึ้นอินเทอร์เน็ตได้ฟรี นี่เป็นงานรับจ้างชิ้นแรกที่คนส่วนมากทำได้
+
+## คิดแทนคนเปิดก่อน
+คนเปิดเว็บร้านกาแฟอยากได้คำตอบสามข้อใน 5 วินาที **ขายอะไร เปิดกี่โมง อยู่ไหน** สามข้อนี้จึงต้องอยู่บนสุด ไม่ใช่รูปสวย ๆ กับคำว่า "ยินดีต้อนรับ"
+
+## ลำดับที่ทำให้ไม่หลง
+1. โครงและเนื้อหา ยังไม่แต่ง
+2. การ์ดเมนูบนมือถือ
+3. ขยายไปจอใหญ่
+4. ฟอร์มจอง
+
+> เริ่มจาก **จอเล็กก่อน** เสมอ ขยายให้ใหญ่ง่ายกว่าบีบให้เล็ก
+
+## เอาไปใช้จริง
+1. บันทึกเป็น `index.html` ดับเบิลคลิกเปิดดูได้เลย
+2. เปลี่ยนเป็นร้านจริงของคนที่คุณรู้จัก ใส่รูปและที่อยู่จริง
+3. เอาขึ้นเว็บด้วย GitHub Pages (วิธีอยู่ในคอร์ส **เอาไปใช้จริง**)
+
+ฟอร์มในโปรเจกต์นี้แค่ตอบกลับบนหน้า **ยังไม่ส่งไปหาเจ้าของร้าน** ถ้าจะใช้จริงต้องมีหลังบ้าน ซึ่งเป็นโปรเจกต์สุดท้ายของคอร์สนี้
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ปุ่มโทรออก `tel:`, แผนที่, ธีมมืด, เมนูภาษาอังกฤษ
+=== โจทย์(html): โครงและเนื้อหา
+สร้างหน้าร้านโดยยังไม่ต้องแต่ง
+
+- `<title>` และ `<meta name="description">` ที่บอกว่าเป็นร้านอะไร (Google เอาไปแสดง) อย่างน้อย 20 ตัวอักษร
+- `<nav>` มีลิงก์ไป `#menu` กับ `#contact`
+- `<h1>` ชื่อร้าน **ตัวเดียว** และเวลาเปิดอยู่ในส่วน `.hero`
+- ส่วน `#menu` และ `#contact` มี `<h2>` ของตัวเอง
+--- start
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+</head>
+<body>
+
+</body>
+</html>
+--- hint
+หนึ่งหน้ามี `<h1>` เดียว ส่วนย่อยใช้ `<h2>` และลิงก์ `href="#menu"` จะพาไปที่ element ที่มี `id="menu"`
+--- solution
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คาเฟ่มะลิ กาแฟคั่วเอง เชียงใหม่</title>
+  <meta name="description" content="คาเฟ่เล็ก ๆ ในเมืองเชียงใหม่ กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.">
+</head>
+<body>
+  <header>
+    <nav aria-label="เมนูหลัก">
+      <a href="#menu">เมนู</a>
+      <a href="#contact">ติดต่อ</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>คาเฟ่มะลิ</h1>
+      <p>กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.</p>
+      <a class="button" href="#menu">ดูเมนู</a>
+    </section>
+    <section id="menu">
+      <h2>เมนู</h2>
+    </section>
+    <section id="contact">
+      <h2>ติดต่อ</h2>
+    </section>
+  </main>
+  <footer>คาเฟ่มะลิ เชียงใหม่</footer>
+</body>
+</html>
+--- check
+need(document.title.trim().length >= 5, "ยังไม่มี <title> ที่บอกชื่อร้าน");
+need(($("meta[name=description]").content ?? "").trim().length >= 20, "description สั้นไป บอกให้รู้ว่าร้านอะไร อยู่ไหน");
+$("meta[name=viewport]");
+for (const id of ["menu", "contact"]) {
+  need(all(`nav a[href="#${id}"]`).length === 1, `ใน nav ยังไม่มีลิงก์ไป #${id}`);
+  $(`#${id} h2`);
+}
+need(all("h1").length === 1, "ต้องมี h1 ตัวเดียว");
+need(/\d/.test(text(".hero")), "ใน .hero ยังไม่บอกเวลาเปิด");
+=== โจทย์(html): การ์ดเมนูบนมือถือ
+ในส่วน `#menu` เพิ่มการ์ด `.card` อย่างน้อย 3 ใบ แต่ละใบมี `<h3>` ชื่อ และ `.price` ราคา แล้วแต่งด้วย CSS
+
+- การ์ดอยู่ในกล่อง `.cards` ที่เป็น grid มีช่องว่างระหว่างกัน
+- ที่จอกว้าง 375px การ์ดเรียงลงมาทีละใบ และ **หน้าต้องไม่เลื่อนไปทางขวา**
+--- hint
+`.cards { display: grid; gap: 16px; }` ได้หนึ่งคอลัมน์อยู่แล้ว ใส่ `* { box-sizing: border-box; }` กันล้นจอ
+--- solution
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คาเฟ่มะลิ กาแฟคั่วเอง เชียงใหม่</title>
+  <meta name="description" content="คาเฟ่เล็ก ๆ ในเมืองเชียงใหม่ กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: sans-serif; line-height: 1.6; color: #2b2118; background: #fffaf3; }
+    section { max-width: 960px; margin: 0 auto; padding: 32px 16px; }
+    .cards { display: grid; gap: 16px; }
+    .card { background: white; padding: 16px; border-radius: 12px; }
+    .price { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="เมนูหลัก">
+      <a href="#menu">เมนู</a>
+      <a href="#contact">ติดต่อ</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>คาเฟ่มะลิ</h1>
+      <p>กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.</p>
+      <a class="button" href="#menu">ดูเมนู</a>
+    </section>
+    <section id="menu">
+      <h2>เมนู</h2>
+      <div class="cards">
+        <article class="card"><h3>ลาเต้</h3><p>นมสดกับกาแฟคั่วกลาง</p><p class="price">65 บาท</p></article>
+        <article class="card"><h3>ชาไทย</h3><p>ชงเข้ม หวานน้อย</p><p class="price">55 บาท</p></article>
+        <article class="card"><h3>คุกกี้</h3><p>อบใหม่ทุกเช้า</p><p class="price">40 บาท</p></article>
+      </div>
+    </section>
+    <section id="contact">
+      <h2>ติดต่อ</h2>
+    </section>
+  </main>
+  <footer>คาเฟ่มะลิ เชียงใหม่</footer>
+</body>
+</html>
+--- check
+need(all("#menu .cards .card").length >= 3, "ต้องมี .card อย่างน้อย 3 ใบใน .cards");
+for (const card of all(".card")) need(card.querySelector("h3")?.textContent.trim() && /\d/.test(card.querySelector(".price")?.textContent ?? ""), "การ์ดทุกใบต้องมี h3 และ .price ที่มีตัวเลข");
+need(css(".cards", "display") === "grid", ".cards ยังไม่เป็น grid");
+await width(375);
+const [a, b] = all(".card").map(box);
+need(b.top >= a.bottom + 8, "ที่จอ 375px การ์ดต้องเรียงลงและมีช่องว่างอย่างน้อย 8px");
+need(document.documentElement.scrollWidth <= 375, "หน้าล้นจอไปทางขวาที่ 375px");
+=== โจทย์(html): ขยายไปจอใหญ่
+- จอกว้างตั้งแต่ 700px การ์ดเรียงแถวละ 3 ใบ กว้างเท่ากัน ส่วนจอเล็กยังเป็นคอลัมน์เดียว
+- ลิงก์ `.button` ดูเป็นปุ่ม มีสีพื้น ไม่มีขีดเส้นใต้ และสูงอย่างน้อย 44px (ขนาดที่นิ้วกดสบาย)
+- เนื้อหากว้างไม่เกิน 1100px บนจอใหญ่ จะได้ไม่ต้องกวาดตายาว
+--- hint
+`@media (min-width: 700px) { .cards { grid-template-columns: repeat(3, 1fr); } }` และ `.button` ต้องเป็น `inline-block` ถึงจะมีความสูงตาม padding
+--- solution
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คาเฟ่มะลิ กาแฟคั่วเอง เชียงใหม่</title>
+  <meta name="description" content="คาเฟ่เล็ก ๆ ในเมืองเชียงใหม่ กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: sans-serif; line-height: 1.6; color: #2b2118; background: #fffaf3; }
+    section { max-width: 960px; margin: 0 auto; padding: 32px 16px; }
+    .cards { display: grid; gap: 16px; }
+    .card { background: white; padding: 16px; border-radius: 12px; }
+    .button { display: inline-block; padding: 12px 24px; border-radius: 8px; background: #7a3e12; color: white; text-decoration: none; }
+    .button:hover, .button:focus-visible { background: #5a2c0a; }
+    @media (min-width: 700px) {
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+    .price { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="เมนูหลัก">
+      <a href="#menu">เมนู</a>
+      <a href="#contact">ติดต่อ</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>คาเฟ่มะลิ</h1>
+      <p>กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.</p>
+      <a class="button" href="#menu">ดูเมนู</a>
+    </section>
+    <section id="menu">
+      <h2>เมนู</h2>
+      <div class="cards">
+        <article class="card"><h3>ลาเต้</h3><p>นมสดกับกาแฟคั่วกลาง</p><p class="price">65 บาท</p></article>
+        <article class="card"><h3>ชาไทย</h3><p>ชงเข้ม หวานน้อย</p><p class="price">55 บาท</p></article>
+        <article class="card"><h3>คุกกี้</h3><p>อบใหม่ทุกเช้า</p><p class="price">40 บาท</p></article>
+      </div>
+    </section>
+    <section id="contact">
+      <h2>ติดต่อ</h2>
+    </section>
+  </main>
+  <footer>คาเฟ่มะลิ เชียงใหม่</footer>
+</body>
+</html>
+--- check
+await width(1300);
+const [a, b, c] = all(".card").map(box);
+need(Math.abs(a.top - c.top) < 2 && b.left > a.right && c.left > b.right, "จอ 1300px การ์ด 3 ใบต้องอยู่แถวเดียวกัน");
+need(Math.abs(a.width - b.width) < 2, "การ์ดต้องกว้างเท่ากัน");
+need(c.right - a.left <= 1100, "เนื้อหากว้างเกิน 1100px ใส่ max-width");
+await width(375);
+need(box(all(".card")[1]).top > box(all(".card")[0]).top, "จอเล็กต้องกลับเป็นคอลัมน์เดียว");
+need(document.documentElement.scrollWidth <= 375, "หน้าล้นจอที่ 375px");
+need(box(".button").height >= 44, `ปุ่มสูง ${Math.round(box(".button").height)}px ควรอย่างน้อย 44px`);
+need(css(".button", "text-decoration-line") === "none" && !/0\)$/.test(css(".button", "background-color")), "ปุ่มยังไม่มีสีพื้น หรือยังมีขีดเส้นใต้");
+=== โจทย์(html): ฟอร์มจองโต๊ะ
+ในส่วน `#contact` ทำฟอร์ม `#booking` มีช่อง `name`, `phone` (แบบ `tel`), `people` (ตัวเลข 1 ถึง 12)
+
+- ทุกช่องต้องกรอก และมี `<label>` ที่ผูกกัน
+- เบอร์ต้องขึ้นต้นด้วย 0 ยาว 9 ถึง 10 หลัก
+- ส่งแล้วไม่โหลดหน้าใหม่ แสดงใน `#done` ว่า `ขอบคุณคุณมะลิ จองไว้ 4 คน` แล้วล้างฟอร์ม
+--- hint
+ให้เบราว์เซอร์ตรวจให้ด้วย `required`, `min`, `max`, `pattern="0[0-9]{8,9}"` และอ่านค่าด้วย `new FormData(form).get("name")` ใส่ข้อความด้วย `textContent`
+--- solution
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คาเฟ่มะลิ กาแฟคั่วเอง เชียงใหม่</title>
+  <meta name="description" content="คาเฟ่เล็ก ๆ ในเมืองเชียงใหม่ กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: sans-serif; line-height: 1.6; color: #2b2118; background: #fffaf3; }
+    section { max-width: 960px; margin: 0 auto; padding: 32px 16px; }
+    .cards { display: grid; gap: 16px; }
+    .card { background: white; padding: 16px; border-radius: 12px; }
+    .button { display: inline-block; padding: 12px 24px; border-radius: 8px; background: #7a3e12; color: white; text-decoration: none; }
+    .button:hover, .button:focus-visible { background: #5a2c0a; }
+    @media (min-width: 700px) {
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+    form { display: grid; gap: 8px; max-width: 360px; }
+    input, button { font: inherit; padding: 10px; }
+    .price { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="เมนูหลัก">
+      <a href="#menu">เมนู</a>
+      <a href="#contact">ติดต่อ</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>คาเฟ่มะลิ</h1>
+      <p>กาแฟคั่วเองทุกเช้า เปิดทุกวัน 8.00-17.00 น.</p>
+      <a class="button" href="#menu">ดูเมนู</a>
+    </section>
+    <section id="menu">
+      <h2>เมนู</h2>
+      <div class="cards">
+        <article class="card"><h3>ลาเต้</h3><p>นมสดกับกาแฟคั่วกลาง</p><p class="price">65 บาท</p></article>
+        <article class="card"><h3>ชาไทย</h3><p>ชงเข้ม หวานน้อย</p><p class="price">55 บาท</p></article>
+        <article class="card"><h3>คุกกี้</h3><p>อบใหม่ทุกเช้า</p><p class="price">40 บาท</p></article>
+      </div>
+    </section>
+    <section id="contact">
+      <h2>ติดต่อ</h2>
+      <form id="booking">
+        <label for="name">ชื่อ</label>
+        <input id="name" name="name" autocomplete="name" required>
+        <label for="phone">เบอร์โทร</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" pattern="0[0-9]{8,9}" required>
+        <label for="people">จำนวนคน</label>
+        <input id="people" name="people" type="number" min="1" max="12" value="2" required>
+        <button class="button">จองโต๊ะ</button>
+      </form>
+      <p id="done" role="status"></p>
+    </section>
+  </main>
+  <footer>คาเฟ่มะลิ เชียงใหม่</footer>
+  <script>
+    const form = document.querySelector("#booking");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      document.querySelector("#done").textContent = `ขอบคุณคุณ${data.get("name")} จองไว้ ${data.get("people")} คน`;
+      form.reset();
+    });
+  </script>
+</body>
+</html>
+--- check
+for (const n of ["name", "phone", "people"]) {
+  const field = $(`#booking [name=${n}]`);
+  need(field.required, `ช่อง ${n} ต้อง required`);
+  need(field.labels.length > 0 && field.labels[0].textContent.trim(), `ช่อง ${n} ยังไม่มี label ที่ผูกกัน`);
+}
+const good = n => $("#booking").elements[n].checkValidity();
+type("#booking [name=name]", "<b>มะลิ"); type("#booking [name=people]", "4");
+for (const [v, ok] of [["0812345678", true], ["053123456", true], ["812345678", false], ["08123", false], ["08123456789", false]]) {
+  type("#booking [name=phone]", v);
+  need(good("phone") === ok, `เบอร์ ${v} ${ok ? "ถูกต้อง แต่ฟอร์มไม่รับ" : "ผิด แต่ฟอร์มรับ"}`);
+}
+need($("#booking [name=phone]").type === "tel", "ช่องเบอร์ควรเป็น type=\"tel\" มือถือจะได้ขึ้นแป้นตัวเลข");
+type("#booking [name=people]", "13"); need(!good("people"), "13 คนต้องไม่ผ่าน");
+type("#booking [name=people]", "0"); need(!good("people"), "0 คนต้องไม่ผ่าน");
+type("#booking [name=people]", "4"); type("#booking [name=phone]", "0812345678");
+submit("#booking"); await wait(20);
+need(text("#done") === "ขอบคุณคุณ<b>มะลิ จองไว้ 4 คน", `#done แสดงว่า ${text("#done")}`);
+need($("#booking [name=name]").value === "", "ส่งแล้วต้องล้างฟอร์ม");
+=== บท: แอปสมุดรายจ่ายในมือถือ (JavaScript)
+**ใครใช้:** คุณเอง ทุกวัน เปิดในมือถือ จดรายจ่ายในสามวินาที
+
+**ผลที่ได้:** แอปที่จำข้อมูลไว้แม้ปิดหน้า กรองหมวดได้ และส่งออกไป Excel ได้
+
+## วงจรที่แอปแทบทุกตัวใช้
+**ข้อมูลเปลี่ยน → บันทึก → วาดใหม่** ข้อมูลจริงอยู่ในตัวแปร `items` ตัวเดียว หน้าจอเป็นแค่ภาพของมัน
+
+ถ้าแก้หน้าจอโดยตรง (เช่น ลบ `<li>` ทิ้งเฉย ๆ) ข้อมูลกับภาพจะเริ่มไม่ตรงกัน และบั๊กจะตามมาไม่จบ
+
+## เอาไปใช้จริง
+1. บันทึกเป็น `index.html` เปิดในคอมลองจดจริงหนึ่งวัน จะเจอเองว่าอะไรน่ารำคาญ **นั่นคือสิ่งที่ควรแก้ต่อ**
+2. เอาขึ้น GitHub Pages แล้วเปิดในมือถือ เลือก "เพิ่มไปยังหน้าจอโฮม"
+
+ข้อมูลอยู่ในเบราว์เซอร์เครื่องนั้นเครื่องเดียว ล้างข้อมูลเบราว์เซอร์แล้วหาย จึงควรส่งออก CSV เป็นระยะ
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ใส่วันที่, งบต่อเดือนพร้อมแถบสี, แก้รายการเดิม, นำเข้า CSV กลับ
+=== โจทย์(html): จดรายการแรก
+ฟอร์มมีให้แล้ว ทำให้กดบันทึกแล้วเห็นใน `#list` เป็น `กาแฟ 60 บาท (อาหาร)`
+
+- ชื่อว่าง หรือเงินไม่มากกว่า 0 ไม่ต้องบันทึก
+- บันทึกแล้วล้างฟอร์ม
+- พิมพ์ `<b>` ต้องเห็นตามที่พิมพ์
+- เก็บข้อมูลไว้ในตัวแปร `items` แล้วให้ `render()` วาดจากข้อมูลนั้น
+--- start
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<ul id="list"></ul>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+let items = [];
+
+function render() {
+  // วาด items ลงใน list
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  // อ่านค่า ตรวจ เพิ่มเข้า items แล้ว render()
+});
+
+render();
+</script>
+--- hint
+`event.preventDefault()` → ตรวจค่า → เพิ่มเข้า `items` → `render()` ที่สร้าง `<li>` ด้วย `createElement` และใส่ข้อความด้วย `append` หรือ `textContent`
+--- solution
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<ul id="list"></ul>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+let items = [];
+
+function row(item) {
+  const li = document.createElement("li");
+  li.append(`${item.note} ${item.amount} บาท (${item.kind}) `);
+  return li;
+}
+
+function render() {
+  list.replaceChildren(...items.map(row));
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const note = data.get("note").trim();
+  const amount = Number(data.get("amount"));
+  if (!note || !(amount > 0)) return;
+  items = [...items, { id: crypto.randomUUID?.() ?? String(Math.random()), note, amount, kind: data.get("kind") }];
+  form.reset();
+  render();
+});
+
+render();
+</script>
+--- check
+const add = (note, amount, kind = "อาหาร") => { type("#form [name=note]", note); type("#form [name=amount]", String(amount)); type("#form [name=kind]", kind); submit("#form"); };
+const rows = () => all("#list li").map(li => li.textContent.replace(/\s+/g, " ").trim());
+
+add("กาแฟ", 60); add("BTS", 44.5, "เดินทาง");
+need(rows().length === 2 && rows()[0].startsWith("กาแฟ 60 บาท (อาหาร)") && rows()[1].startsWith("BTS 44.5 บาท (เดินทาง)"), `ในรายการเห็น ${JSON.stringify(rows())}`);
+need($("#form [name=note]").value === "", "บันทึกแล้วต้องล้างฟอร์ม");
+add("  ", 5); add("ฟรี", 0); add("ติดลบ", -5); add("ไม่ใส่เงิน", "");
+need(rows().length === 2, "รายการที่ไม่ถูกต้องต้องไม่ถูกบันทึก");
+add("<b>หนา</b>", 1);
+need(rows()[2].startsWith("<b>หนา</b> 1 บาท"), "พิมพ์ <b> ต้องเห็นตามที่พิมพ์");
+need((await val("items")).length === 3, "ข้อมูลต้องอยู่ในตัวแปร items");
+=== โจทย์(html): ยอดรวมและปุ่มลบ
+- เพิ่ม `<p id="total">` แสดง `รวม 1,060 บาท` (มีจุลภาค) ไม่มีรายการให้เป็น `รวม 0 บาท`
+- ทุกรายการมีปุ่ม `ลบ` กดแล้วหายเฉพาะรายการนั้น และยอดรวมลดตาม แม้มีรายการที่ชื่อและราคาเหมือนกัน
+--- hint
+ให้ทุกรายการมี `id` ไม่ซ้ำ แล้วลบด้วย `filter` ตาม `id` ส่วนยอดรวมคำนวณใหม่ทุกครั้งใน `render()` และใส่จุลภาคด้วย `toLocaleString("en-US")`
+--- solution
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<p id="total"></p>
+<ul id="list"></ul>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+let items = [];
+
+function row(item) {
+  const li = document.createElement("li");
+  li.append(`${item.note} ${item.amount} บาท (${item.kind}) `);
+  const remove = document.createElement("button");
+  remove.textContent = "ลบ";
+  remove.addEventListener("click", () => {
+    items = items.filter((other) => other.id !== item.id);
+    render();
+  });
+  li.append(remove);
+  return li;
+}
+
+const sum = (some) => some.reduce((total, item) => total + item.amount, 0);
+
+function render() {
+  document.querySelector("#total").textContent = `รวม ${sum(items).toLocaleString("en-US")} บาท`;
+  list.replaceChildren(...items.map(row));
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const note = data.get("note").trim();
+  const amount = Number(data.get("amount"));
+  if (!note || !(amount > 0)) return;
+  items = [...items, { id: crypto.randomUUID?.() ?? String(Math.random()), note, amount, kind: data.get("kind") }];
+  form.reset();
+  render();
+});
+
+render();
+</script>
+--- check
+const add = (note, amount, kind = "อาหาร") => { type("#form [name=note]", note); type("#form [name=amount]", String(amount)); type("#form [name=kind]", kind); submit("#form"); };
+const rows = () => all("#list li").map(li => li.textContent.replace(/\s+/g, " ").trim());
+
+need(text("#total") === "รวม 0 บาท", `ตอนเริ่มเห็น ${text("#total")}`);
+add("ค่าเช่า", 1000, "อื่น ๆ"); add("กาแฟ", 60); add("กาแฟ", 60);
+need(text("#total") === "รวม 1,120 บาท", `ควรเป็น รวม 1,120 บาท แต่เห็น ${text("#total")}`);
+click(all("#list li")[1].querySelector("button"));
+need(rows().length === 2 && rows()[0].startsWith("ค่าเช่า"), "กดลบหนึ่งครั้งต้องหายรายการเดียว");
+need(text("#total") === "รวม 1,060 บาท", `ลบแล้วควรเป็น รวม 1,060 บาท แต่เห็น ${text("#total")}`);
+=== โจทย์(html): ปิดหน้าแล้วยังอยู่
+- ทุกครั้งที่ข้อมูลเปลี่ยน บันทึก `items` ลง `localStorage` ชื่อ `spending`
+- เขียน `load()` คืนรายการที่บันทึกไว้ ถ้าไม่เคยมี หรือ **ข้อมูลเสีย** คืน `[]` และใช้มันเป็นค่าเริ่มต้นของ `items`
+--- hint
+รวมการเปลี่ยนข้อมูลไว้ที่ฟังก์ชันเดียว เช่น `change(next)` ที่ทำสามอย่าง: ตั้งค่า บันทึก วาดใหม่ จะได้ไม่มีทางลืมบันทึก
+--- solution
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<p id="total"></p>
+<ul id="list"></ul>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+let items = load();
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("spending"));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function change(next) {
+  items = next;
+  localStorage.setItem("spending", JSON.stringify(items));
+  render();
+}
+
+function row(item) {
+  const li = document.createElement("li");
+  li.append(`${item.note} ${item.amount} บาท (${item.kind}) `);
+  const remove = document.createElement("button");
+  remove.textContent = "ลบ";
+  remove.addEventListener("click", () => change(items.filter((other) => other.id !== item.id)));
+  li.append(remove);
+  return li;
+}
+
+const sum = (some) => some.reduce((total, item) => total + item.amount, 0);
+
+function render() {
+  document.querySelector("#total").textContent = `รวม ${sum(items).toLocaleString("en-US")} บาท`;
+  list.replaceChildren(...items.map(row));
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const note = data.get("note").trim();
+  const amount = Number(data.get("amount"));
+  if (!note || !(amount > 0)) return;
+  change([...items, { id: crypto.randomUUID?.() ?? String(Math.random()), note, amount, kind: data.get("kind") }]);
+  form.reset();
+});
+
+render();
+</script>
+--- check
+const add = (note, amount, kind = "อาหาร") => { type("#form [name=note]", note); type("#form [name=amount]", String(amount)); type("#form [name=kind]", kind); submit("#form"); };
+const rows = () => all("#list li").map(li => li.textContent.replace(/\s+/g, " ").trim());
+
+const saved = () => JSON.parse(localStorage.getItem("spending") ?? "null");
+add("กาแฟ", 60); add("ข้าว", 50);
+need(saved()?.length === 2, "เพิ่มแล้วยังไม่ได้บันทึกลง localStorage ชื่อ spending");
+need((await val("load()")).map(i => i.note).join() === "กาแฟ,ข้าว", "load() ต้องคืนรายการที่บันทึกไว้");
+click("#list li button");
+need(saved().length === 1, "ลบแล้วต้องบันทึกด้วย");
+for (const bad of ["พัง{", "null", '{"a":1}']) {
+  localStorage.setItem("spending", bad);
+  let got; try { got = await val("load()"); } catch { need(false, `ข้อมูลใน localStorage เป็น ${bad} แล้ว load() พัง`); }
+  need(Array.isArray(got) && got.length === 0, `ข้อมูลเป็น ${bad} แล้ว load() ควรคืน []`);
+}
+need(/items\s*=\s*load\(\)/.test(code), "ยังไม่ได้ใช้ load() เป็นค่าเริ่มต้นของ items");
+=== โจทย์(html): กรองตามหมวด
+เพิ่ม `<select id="filter">` ตัวเลือกแรก `ทั้งหมด` (value ว่าง) ตามด้วยสามหมวด
+
+เลือกแล้วเห็นเฉพาะหมวดนั้น และ **ยอดรวมเป็นของที่เห็นอยู่** ข้อมูลที่บันทึกไว้ต้องไม่หาย
+--- hint
+อย่าแก้ `items` ให้กรองตอนวาด: `const shown = items.filter((item) => !filter.value || item.kind === filter.value)`
+--- solution
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<label>ดูหมวด
+  <select id="filter">
+    <option value="">ทั้งหมด</option>
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+</label>
+<p id="total"></p>
+<ul id="list"></ul>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+const filter = document.querySelector("#filter");
+let items = load();
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("spending"));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function change(next) {
+  items = next;
+  localStorage.setItem("spending", JSON.stringify(items));
+  render();
+}
+
+function row(item) {
+  const li = document.createElement("li");
+  li.append(`${item.note} ${item.amount} บาท (${item.kind}) `);
+  const remove = document.createElement("button");
+  remove.textContent = "ลบ";
+  remove.addEventListener("click", () => change(items.filter((other) => other.id !== item.id)));
+  li.append(remove);
+  return li;
+}
+
+const sum = (some) => some.reduce((total, item) => total + item.amount, 0);
+
+function render() {
+  const shown = items.filter((item) => !filter.value || item.kind === filter.value);
+  document.querySelector("#total").textContent = `รวม ${sum(shown).toLocaleString("en-US")} บาท`;
+  list.replaceChildren(...shown.map(row));
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const note = data.get("note").trim();
+  const amount = Number(data.get("amount"));
+  if (!note || !(amount > 0)) return;
+  change([...items, { id: crypto.randomUUID?.() ?? String(Math.random()), note, amount, kind: data.get("kind") }]);
+  form.reset();
+});
+
+filter.addEventListener("change", render);
+render();
+</script>
+--- check
+const add = (note, amount, kind = "อาหาร") => { type("#form [name=note]", note); type("#form [name=amount]", String(amount)); type("#form [name=kind]", kind); submit("#form"); };
+const rows = () => all("#list li").map(li => li.textContent.replace(/\s+/g, " ").trim());
+
+add("กาแฟ", 60); add("BTS", 44, "เดินทาง"); add("ข้าว", 50);
+need($("#filter").value === "", "ตอนเริ่มต้องเลือก ทั้งหมด (value ว่าง)");
+type("#filter", "อาหาร");
+need(rows().length === 2 && text("#total") === "รวม 110 บาท", `กรองอาหารควรเห็น 2 รายการ รวม 110 บาท แต่เห็น ${rows().length} รายการ ${text("#total")}`);
+click("#list li button");
+need(rows().length === 1 && rows()[0].startsWith("ข้าว"), "ลบขณะกรองอยู่ต้องลบถูกรายการ");
+type("#filter", "");
+need(rows().length === 2 && text("#total") === "รวม 94 บาท", "กลับมาที่ทั้งหมด รายการหมวดอื่นต้องยังอยู่");
+need(JSON.parse(localStorage.getItem("spending")).length === 2, "ข้อมูลที่บันทึกต้องไม่ถูกกรองทิ้ง");
+=== โจทย์(html): ส่งออกไป Excel
+เขียน `toCsv(rows)` คืนข้อความ CSV หัวตาราง `note,amount,kind` แล้วบรรทัดละรายการ และเพิ่มปุ่ม `#export` ที่ดาวน์โหลดเป็นไฟล์
+
+ถ้าข้อความมีจุลภาค เครื่องหมาย `"` หรือขึ้นบรรทัดใหม่ ต้องครอบด้วย `"` และเปลี่ยน `"` ข้างในเป็น `""`
+--- hint
+สร้างไฟล์ด้วย `new Blob([...])`, `URL.createObjectURL` แล้วสั่ง `click()` บนลิงก์ที่มี `download` ใส่ `"\ufeff"` นำหน้า Excel จะอ่านภาษาไทยถูก
+--- solution
+<form id="form">
+  <input name="note" aria-label="รายการ" placeholder="เช่น กาแฟ">
+  <input name="amount" type="number" step="any" aria-label="จำนวนเงิน">
+  <select name="kind" aria-label="หมวด">
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+  <button>บันทึก</button>
+</form>
+<label>ดูหมวด
+  <select id="filter">
+    <option value="">ทั้งหมด</option>
+    <option>อาหาร</option>
+    <option>เดินทาง</option>
+    <option>อื่น ๆ</option>
+  </select>
+</label>
+<p id="total"></p>
+<ul id="list"></ul>
+<button id="export">ดาวน์โหลด CSV</button>
+
+<script>
+const form = document.querySelector("#form");
+const list = document.querySelector("#list");
+const filter = document.querySelector("#filter");
+let items = load();
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("spending"));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function change(next) {
+  items = next;
+  localStorage.setItem("spending", JSON.stringify(items));
+  render();
+}
+
+function row(item) {
+  const li = document.createElement("li");
+  li.append(`${item.note} ${item.amount} บาท (${item.kind}) `);
+  const remove = document.createElement("button");
+  remove.textContent = "ลบ";
+  remove.addEventListener("click", () => change(items.filter((other) => other.id !== item.id)));
+  li.append(remove);
+  return li;
+}
+
+const sum = (some) => some.reduce((total, item) => total + item.amount, 0);
+
+function render() {
+  const shown = items.filter((item) => !filter.value || item.kind === filter.value);
+  document.querySelector("#total").textContent = `รวม ${sum(shown).toLocaleString("en-US")} บาท`;
+  list.replaceChildren(...shown.map(row));
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const note = data.get("note").trim();
+  const amount = Number(data.get("amount"));
+  if (!note || !(amount > 0)) return;
+  change([...items, { id: crypto.randomUUID?.() ?? String(Math.random()), note, amount, kind: data.get("kind") }]);
+  form.reset();
+});
+
+function toCsv(rows) {
+  const cell = (value) => (/[",\n]/.test(value) ? `"${String(value).replaceAll('"', '""')}"` : String(value));
+  const lines = rows.map((item) => [item.note, item.amount, item.kind].map(cell).join(","));
+  return ["note,amount,kind", ...lines].join("\n");
+}
+
+document.querySelector("#export").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + toCsv(items)], { type: "text/csv" }));
+  link.download = "spending.csv";
+  link.click();
+});
+
+filter.addEventListener("change", render);
+render();
+</script>
+--- check
+$("#export");
+const csv = async rows => (await val(`toCsv(${JSON.stringify(rows)})`)).replace(/\r/g, "").trimEnd();
+need(await csv([]) === "note,amount,kind", `ไม่มีรายการควรได้แค่หัวตาราง แต่ได้ ${await csv([])}`);
+const got = await csv([{ note: "กาแฟ", amount: 60, kind: "อาหาร" }, { note: 'ข้าว, ไข่ "ดาว"', amount: 55.5, kind: "อาหาร" }]);
+need(got === 'note,amount,kind\nกาแฟ,60,อาหาร\n"ข้าว, ไข่ ""ดาว""",55.5,อาหาร', `ได้\n${got}`);
+need(/createObjectURL/.test(code) && /download/.test(code), "ปุ่มยังไม่ได้สร้างไฟล์ให้ดาวน์โหลด");
+=== บท: เกมตอบคำถามจับเวลา (JavaScript)
+**ใครใช้:** ครู คนเตรียมสอบ หรือร้านที่อยากมีเกมแจกส่วนลด เปลี่ยนแค่ชุดคำถามก็ใช้ได้ทันที
+
+**ผลที่ได้:** เกมที่มีคะแนน เวลา และสถิติสูงสุด
+
+## เกมคือ "สถานะ" ที่เดินไปเรื่อย ๆ
+ก่อนเขียน วาดบนกระดาษว่าเกมอยู่ในสถานะไหนได้บ้าง และอะไรทำให้เปลี่ยน
+
+```
+กำลังถาม --ตอบ/หมดเวลา--> เฉลย --กดต่อไป--> กำลังถาม ... --ข้อสุดท้าย--> จบเกม --เล่นใหม่--> กำลังถาม
+```
+
+บั๊กของเกมเกือบทั้งหมดคือ **กดปุ่มในสถานะที่ไม่ควรกดได้** เช่น ตอบซ้ำหลังเฉลยแล้วได้คะแนนเพิ่ม
+
+## เอาไปใช้จริง
+บันทึกเป็น `quiz.html` เปลี่ยน `QUESTIONS` เป็นเรื่องที่คุณกำลังอ่านสอบอยู่จริง ๆ แล้วส่งให้เพื่อนเล่น
+
+**ต่อยอดเอง (ไม่มีเฉลย):** สลับลำดับคำถาม, โหมดทบทวนเฉพาะข้อที่ผิด, เสียงตอนตอบถูก, โหลดคำถามจากไฟล์ JSON
+=== โจทย์(html): แสดงคำถาม
+เขียน `render()` ให้แสดงข้อที่ `now`
+
+- `#question` เป็น `ข้อ 1/3: cat แปลว่าอะไร`
+- `#choices` มีปุ่มตามจำนวนตัวเลือก เรียก `render()` ซ้ำแล้วปุ่มต้องไม่เพิ่ม
+--- start
+<p id="question"></p>
+<div id="choices"></div>
+
+<script>
+const QUESTIONS = [
+  { ask: "cat แปลว่าอะไร", choices: ["แมว", "หมา", "ปลา"], answer: 0 },
+  { ask: "red แปลว่าสีอะไร", choices: ["ฟ้า", "แดง", "เขียว"], answer: 1 },
+  { ask: "ten แปลว่าเท่าไร", choices: ["1", "5", "10"], answer: 2 },
+];
+const question = document.querySelector("#question");
+const choices = document.querySelector("#choices");
+let now = 0;
+
+function render() {
+}
+
+render();
+</script>
+--- hint
+`choices.replaceChildren(...ปุ่มใหม่)` ล้างของเก่าให้ในตัว
+--- solution
+<p id="question"></p>
+<div id="choices"></div>
+
+<script>
+const QUESTIONS = [
+  { ask: "cat แปลว่าอะไร", choices: ["แมว", "หมา", "ปลา"], answer: 0 },
+  { ask: "red แปลว่าสีอะไร", choices: ["ฟ้า", "แดง", "เขียว"], answer: 1 },
+  { ask: "ten แปลว่าเท่าไร", choices: ["1", "5", "10"], answer: 2 },
+];
+const question = document.querySelector("#question");
+const choices = document.querySelector("#choices");
+let now = 0;
+
+function render() {
+  const current = QUESTIONS[now];
+  question.textContent = `ข้อ ${now + 1}/${QUESTIONS.length}: ${current.ask}`;
+  choices.replaceChildren(...current.choices.map((text, i) => {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.addEventListener("click", () => choose(i));
+    return button;
+  }));
+}
+
+function choose(i) {
+}
+
+render();
+</script>
+--- check
+need(text("#question") === "ข้อ 1/3: cat แปลว่าอะไร", `#question เห็น ${text("#question")}`);
+need(all("#choices button").map(b => b.textContent.trim()).join() === "แมว,หมา,ปลา", "ปุ่มตัวเลือกยังไม่ครบ");
+await val("now = 2; render()");
+need(text("#question") === "ข้อ 3/3: ten แปลว่าเท่าไร" && all("#choices button").length === 3, "ไปข้อ 3 แล้ว render() ยังไม่ถูก หรือปุ่มเก่ายังค้าง");
+=== โจทย์(html): ตอบแล้วเฉลย
+- ตอบถูก `#result` เป็น `ถูกต้อง` ตอบผิดเป็น `ผิด คำตอบคือ แดง`
+- ตอบแล้วปุ่มตัวเลือกทุกปุ่มกดไม่ได้ และปุ่ม `#next` (`ข้อต่อไป`) จึงโผล่มา
+- กด `#next` ไปข้อถัดไป เฉลยเก่าหาย
+- นับคะแนนในตัวแปร `score`
+--- hint
+ซ่อนด้วย `next.hidden = true` และปิดปุ่มด้วย `button.disabled = true` ใน `render()` ต้องรีเซ็ตทุกอย่างกลับ
+--- solution
+<p id="question"></p>
+<div id="choices"></div>
+<p id="result" role="status"></p>
+<button id="next" hidden>ข้อต่อไป</button>
+
+<script>
+const QUESTIONS = [
+  { ask: "cat แปลว่าอะไร", choices: ["แมว", "หมา", "ปลา"], answer: 0 },
+  { ask: "red แปลว่าสีอะไร", choices: ["ฟ้า", "แดง", "เขียว"], answer: 1 },
+  { ask: "ten แปลว่าเท่าไร", choices: ["1", "5", "10"], answer: 2 },
+];
+const question = document.querySelector("#question");
+const choices = document.querySelector("#choices");
+const result = document.querySelector("#result");
+const next = document.querySelector("#next");
+let now = 0;
+let score = 0;
+
+function render() {
+  const current = QUESTIONS[now];
+  result.textContent = "";
+  next.hidden = true;
+  question.textContent = `ข้อ ${now + 1}/${QUESTIONS.length}: ${current.ask}`;
+  choices.replaceChildren(...current.choices.map((text, i) => {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.addEventListener("click", () => choose(i));
+    return button;
+  }));
+}
+
+function choose(i) {
+  const current = QUESTIONS[now];
+  const right = i === current.answer;
+  if (right) score++;
+  result.textContent = right ? "ถูกต้อง" : `ผิด คำตอบคือ ${current.choices[current.answer]}`;
+  for (const button of choices.children) button.disabled = true;
+  next.hidden = false;
+}
+
+next.addEventListener("click", () => {
+  if (now === QUESTIONS.length - 1) return;
+  now++;
+  render();
+});
+
+render();
+</script>
+--- check
+const pickOne = t => { const b = all("#choices button").find(b => b.textContent.trim() === t); need(b, `ไม่มีปุ่ม ${t}`); click(b); };
+const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+
+need(!shown("#next"), "ยังไม่ตอบ ปุ่ม #next ต้องซ่อนอยู่");
+pickOne("แมว");
+need(text("#result") === "ถูกต้อง", `ตอบถูกแต่เห็น ${text("#result")}`);
+need(all("#choices button").every(b => b.disabled), "ตอบแล้วปุ่มตัวเลือกต้องกดไม่ได้");
+click(all("#choices button")[0]);
+need((await val("score")) === 1, `score ควรเป็น 1 แต่เป็น ${await val("score")}`);
+need(shown("#next"), "ตอบแล้ว #next ต้องโผล่");
+click("#next");
+need(text("#question").startsWith("ข้อ 2/3") && text("#result") === "" && !shown("#next"), "ไปข้อใหม่แล้วเฉลยเก่ากับปุ่ม #next ต้องหาย");
+pickOne("ฟ้า");
+need(text("#result") === "ผิด คำตอบคือ แดง" && (await val("score")) === 1, `ตอบผิดแต่เห็น ${text("#result")}`);
+=== โจทย์(html): จบเกมและเล่นใหม่
+กด `#next` หลังข้อสุดท้าย
+
+- `#question` เป็น `ได้ 2 จาก 3 คะแนน สูงสุด 2` ไม่มีปุ่มตัวเลือก ไม่มี `#next`
+- คะแนนสูงสุดเก็บใน `localStorage` ชื่อ `best` และไม่ลดลงเมื่อเล่นแย่กว่าเดิม
+- ปุ่ม `#again` (`เล่นใหม่`) โผล่มา กดแล้วเริ่มข้อ 1 คะแนนเป็น 0
+--- hint
+แยกเป็นฟังก์ชัน `finish()` ใช้ `Math.max(score, Number(localStorage.getItem("best")) || 0)`
+--- solution
+<p id="question"></p>
+<div id="choices"></div>
+<p id="result" role="status"></p>
+<button id="next" hidden>ข้อต่อไป</button>
+<button id="again" hidden>เล่นใหม่</button>
+
+<script>
+const QUESTIONS = [
+  { ask: "cat แปลว่าอะไร", choices: ["แมว", "หมา", "ปลา"], answer: 0 },
+  { ask: "red แปลว่าสีอะไร", choices: ["ฟ้า", "แดง", "เขียว"], answer: 1 },
+  { ask: "ten แปลว่าเท่าไร", choices: ["1", "5", "10"], answer: 2 },
+];
+const question = document.querySelector("#question");
+const choices = document.querySelector("#choices");
+const result = document.querySelector("#result");
+const next = document.querySelector("#next");
+const again = document.querySelector("#again");
+let now = 0;
+let score = 0;
+
+function render() {
+  const current = QUESTIONS[now];
+  result.textContent = "";
+  next.hidden = true;
+  again.hidden = true;
+  question.textContent = `ข้อ ${now + 1}/${QUESTIONS.length}: ${current.ask}`;
+  choices.replaceChildren(...current.choices.map((text, i) => {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.addEventListener("click", () => choose(i));
+    return button;
+  }));
+}
+
+function choose(i) {
+  const current = QUESTIONS[now];
+  const right = i === current.answer;
+  if (right) score++;
+  result.textContent = right ? "ถูกต้อง" : `ผิด คำตอบคือ ${current.choices[current.answer]}`;
+  for (const button of choices.children) button.disabled = true;
+  next.hidden = false;
+}
+
+next.addEventListener("click", () => {
+  now++;
+  if (now < QUESTIONS.length) render();
+  else finish();
+});
+
+function finish() {
+  const best = Math.max(score, Number(localStorage.getItem("best")) || 0);
+  localStorage.setItem("best", best);
+  question.textContent = `ได้ ${score} จาก ${QUESTIONS.length} คะแนน สูงสุด ${best}`;
+  choices.replaceChildren();
+  result.textContent = "";
+  next.hidden = true;
+  again.hidden = false;
+}
+
+again.addEventListener("click", () => {
+  now = 0;
+  score = 0;
+  render();
+});
+
+render();
+</script>
+--- check
+const pickOne = t => { const b = all("#choices button").find(b => b.textContent.trim() === t); need(b, `ไม่มีปุ่ม ${t}`); click(b); };
+const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+
+const play = answers => { for (const a of answers) { pickOne(a); click("#next"); } };
+need(!shown("#again"), "ยังไม่จบ ปุ่ม #again ต้องซ่อน");
+play(["แมว", "แดง", "1"]);
+need(text("#question") === "ได้ 2 จาก 3 คะแนน สูงสุด 2", `จบแล้วเห็น ${text("#question")}`);
+need(all("#choices button").length === 0 && !shown("#next") && shown("#again"), "จบแล้วต้องเหลือแค่ปุ่ม เล่นใหม่");
+click("#again");
+need(text("#question").startsWith("ข้อ 1/3") && (await val("score")) === 0 && !shown("#again"), "เล่นใหม่ต้องเริ่มข้อ 1 คะแนน 0");
+play(["หมา", "แดง", "1"]);
+need(text("#question") === "ได้ 1 จาก 3 คะแนน สูงสุด 2", `เล่นรอบสองได้น้อยกว่า ควรเห็น สูงสุด 2 แต่เห็น ${text("#question")}`);
+need(localStorage.getItem("best") === "2", "best ใน localStorage ควรเป็น 2");
+=== โจทย์(html): จับเวลา
+แต่ละข้อมี 10 วินาที แสดงใน `#time` เป็น `เหลือ 10 วินาที`
+
+- เขียน `tick()` ที่ลดเวลาลง 1 แล้วให้ `setInterval` เรียกทุกวินาที
+- ถึง 0 ให้ถือว่าตอบผิด `#result` เป็น `หมดเวลา คำตอบคือ แมว`
+- ตอบแล้วเวลาต้องหยุด ขึ้นข้อใหม่เริ่ม 10 ใหม่ และ **ต้องไม่มีตัวจับเวลาซ้อนกัน**
+--- hint
+เก็บ `timer = setInterval(tick, 1000)` และ `clearInterval(timer)` ทั้งตอนตอบและก่อนตั้งตัวใหม่ ส่วนหมดเวลาเรียก `choose(-1)`
+--- solution
+<p id="time"></p>
+<p id="question"></p>
+<div id="choices"></div>
+<p id="result" role="status"></p>
+<button id="next" hidden>ข้อต่อไป</button>
+<button id="again" hidden>เล่นใหม่</button>
+
+<script>
+const QUESTIONS = [
+  { ask: "cat แปลว่าอะไร", choices: ["แมว", "หมา", "ปลา"], answer: 0 },
+  { ask: "red แปลว่าสีอะไร", choices: ["ฟ้า", "แดง", "เขียว"], answer: 1 },
+  { ask: "ten แปลว่าเท่าไร", choices: ["1", "5", "10"], answer: 2 },
+];
+const question = document.querySelector("#question");
+const choices = document.querySelector("#choices");
+const result = document.querySelector("#result");
+const next = document.querySelector("#next");
+const again = document.querySelector("#again");
+let now = 0;
+const time = document.querySelector("#time");
+let score = 0;
+let left = 0;
+let timer;
+
+function render() {
+  const current = QUESTIONS[now];
+  clearInterval(timer);
+  left = 10;
+  time.textContent = `เหลือ ${left} วินาที`;
+  timer = setInterval(tick, 1000);
+  result.textContent = "";
+  next.hidden = true;
+  again.hidden = true;
+  question.textContent = `ข้อ ${now + 1}/${QUESTIONS.length}: ${current.ask}`;
+  choices.replaceChildren(...current.choices.map((text, i) => {
+    const button = document.createElement("button");
+    button.textContent = text;
+    button.addEventListener("click", () => choose(i));
+    return button;
+  }));
+}
+
+function tick() {
+  left--;
+  time.textContent = `เหลือ ${left} วินาที`;
+  if (left === 0) choose(-1);
+}
+
+function choose(i) {
+  clearInterval(timer);
+  const current = QUESTIONS[now];
+  const right = i === current.answer;
+  if (right) score++;
+  result.textContent = right ? "ถูกต้อง" : `${i < 0 ? "หมดเวลา" : "ผิด"} คำตอบคือ ${current.choices[current.answer]}`;
+  for (const button of choices.children) button.disabled = true;
+  next.hidden = false;
+}
+
+next.addEventListener("click", () => {
+  now++;
+  if (now < QUESTIONS.length) render();
+  else finish();
+});
+
+function finish() {
+  const best = Math.max(score, Number(localStorage.getItem("best")) || 0);
+  localStorage.setItem("best", best);
+  question.textContent = `ได้ ${score} จาก ${QUESTIONS.length} คะแนน สูงสุด ${best}`;
+  choices.replaceChildren();
+  time.textContent = "";
+  result.textContent = "";
+  next.hidden = true;
+  again.hidden = false;
+}
+
+again.addEventListener("click", () => {
+  now = 0;
+  score = 0;
+  render();
+});
+
+render();
+</script>
+--- check
+const pickOne = t => { const b = all("#choices button").find(b => b.textContent.trim() === t); need(b, `ไม่มีปุ่ม ${t}`); click(b); };
+const shown = s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; };
+
+let live = new Set(); const st = setInterval, ct = clearInterval;
+window.setInterval = (f, ms) => { const id = st(f, ms); live.add(id); return id; };
+window.clearInterval = id => { live.delete(id); ct(id); };
+need(text("#time") === "เหลือ 10 วินาที", `ตอนเริ่มเห็น ${text("#time")}`);
+await val("tick()"); need(text("#time") === "เหลือ 9 วินาที", `ผ่านไป 1 วินาทีเห็น ${text("#time")}`);
+for (let i = 0; i < 9; i++) await val("tick()");
+need(text("#result") === "หมดเวลา คำตอบคือ แมว", `หมดเวลาแล้วเห็น ${text("#result")}`);
+click("#next");
+need(text("#time") === "เหลือ 10 วินาที", "ข้อใหม่ต้องเริ่มที่ 10 วินาที");
+need(live.size === 1, `ควรมีตัวจับเวลาเดียว แต่มี ${live.size}`);
+await wait(1150); need(text("#time") === "เหลือ 9 วินาที", "เวลาไม่เดินเอง ใช้ setInterval ทุก 1000 มิลลิวินาที");
+pickOne("แดง"); need(live.size === 0, "ตอบแล้วต้องหยุดจับเวลา");
+click("#next"); pickOne("10"); click("#next");
+need(live.size === 0 && text("#question").startsWith("ได้ 2 จาก 3"), "จบเกมแล้วต้องไม่มีตัวจับเวลาค้าง");
+click("#again"); need(live.size === 1 && text("#time") === "เหลือ 10 วินาที", "เล่นใหม่ต้องจับเวลาใหม่");
+=== บท: โมดูลคิดเงินที่เชื่อถือได้ (TypeScript)
+**ใครใช้:** โปรแกรมขายหน้าร้าน เว็บขายของ หรือเพื่อนในทีมที่เรียกใช้ฟังก์ชันของคุณโดยไม่ต้องอ่านข้างใน
+
+**ผลที่ได้:** โมดูลที่ **ใช้ผิดแล้วโปรแกรมเตือนก่อนรัน** และทดสอบทุกกรณีแล้ว
+
+## เรื่องเงินพลาดไม่ได้
+- **ตกลงกติกาก่อนเขียน** ส่วนลดหักก่อนหรือหลังภาษี ปัดเศษเมื่อไร สองข้อนี้ต้องถามเจ้าของร้าน ห้ามเดาเอง ในโปรเจกต์นี้ตกลงว่า *ลดก่อน แล้วค่อยบวก VAT 7% ปัดเป็นสตางค์ทุกขั้น*
+- **ทศนิยมในคอมพิวเตอร์ไม่เป๊ะ** `0.1 + 0.2` ได้ `0.30000000000000004` จึงต้องปัด
+- **คิดกรณีแปลกให้ครบ** ส่วนลดมากกว่ายอด ตะกร้าว่าง
+
+## เอาไปใช้จริง
+1. ติดตั้ง Node.js แล้วบันทึกเป็น `bill.ts` รันด้วย `node bill.ts` (Node รุ่นใหม่รัน TypeScript ได้เลย)
+2. เรียกจากไฟล์อื่นด้วย `import { makeBill } from "./bill.ts"`
+
+ก่อนใช้กับร้านจริง ให้คนที่ทำบัญชีเทียบผลกับบิลจริงอย่างน้อย 10 ใบ
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ซื้อ 2 แถม 1, ราคาที่รวม VAT แล้ว, พิมพ์ใบเสร็จเป็นข้อความ
+=== โจทย์(ts): ชนิดของสินค้าและยอดก่อนลด
+สร้างชนิด `Item` มี `name` (ข้อความ), `price` และ `quantity` (ตัวเลข) แล้วเขียน `subtotal(items)` คืนยอดรวม
+
+ฟังก์ชันสัญญาว่าจะไม่แก้รายการที่ส่งมา จึงให้รับเป็น `readonly Item[]`
+--- start
+export function subtotal(items) {
+  return 0;
+}
+
+console.log(subtotal([{ name: "ลาเต้", price: 65, quantity: 2 }]));
+--- hint
+`items.reduce((sum, item) => sum + item.price * item.quantity, 0)`
+--- solution
+export type Item = { name: string; price: number; quantity: number };
+
+export function subtotal(items: readonly Item[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+console.log(subtotal([{ name: "ลาเต้", price: 65, quantity: 2 }]));
+--- check
+await run();
+await eq('subtotal([{ name: "ก", price: 65, quantity: 2 }, { name: "ข", price: 10.5, quantity: 1 }])', 140.5);
+await eq("subtotal([])", 0);
+--- types
+const okItem: Item = { name: "a", price: 1, quantity: 1 };
+const frozen: readonly Item[] = [okItem];
+const totalIsNumber: number = subtotal(frozen);
+// @ts-expect-error
+const badItem: Item = { name: "a", price: "1", quantity: 1 };
+// @ts-expect-error
+subtotal([{ name: "a" }]);
+=== โจทย์(ts): ส่วนลดหลายแบบ
+สร้างชนิด `Discount` ที่เป็นได้สามแบบ
+
+- `{ kind: "percent", percent: 10 }`
+- `{ kind: "baht", amount: 50 }`
+- `{ kind: "none" }`
+
+แล้วเขียน `discountOf(total, discount)` คืน **จำนวนเงินที่ลด** ลดเป็นบาทต้องไม่เกินยอด
+--- hint
+เขียนเป็น union ที่มี `kind` ร่วมกัน แล้ว `switch (discount.kind)` TypeScript จะรู้เองว่าในแต่ละกรณีมีช่องอะไร
+--- solution
+export type Item = { name: string; price: number; quantity: number };
+
+export function subtotal(items: readonly Item[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+export type Discount =
+  | { kind: "percent"; percent: number }
+  | { kind: "baht"; amount: number }
+  | { kind: "none" };
+
+export function discountOf(total: number, discount: Discount): number {
+  switch (discount.kind) {
+    case "percent":
+      return total * (discount.percent / 100);
+    case "baht":
+      return Math.min(discount.amount, total);
+    case "none":
+      return 0;
+  }
+}
+
+console.log(discountOf(200, { kind: "percent", percent: 10 }));
+--- check
+await run();
+await eq('discountOf(200, { kind: "percent", percent: 10 })', 20);
+await eq('discountOf(200, { kind: "baht", amount: 50 })', 50);
+await eq('discountOf(30, { kind: "baht", amount: 50 })', 30);
+await eq('discountOf(200, { kind: "none" })', 0);
+--- types
+const d1: Discount = { kind: "percent", percent: 10 };
+const d2: Discount = { kind: "none" };
+// @ts-expect-error
+const d3: Discount = { kind: "percent", amount: 10 };
+// @ts-expect-error
+const d4: Discount = { kind: "free" };
+=== โจทย์(ts): ออกบิล
+เขียน `makeBill(items, discount)` คืนชนิด `Bill` ที่มี `subtotal`, `discount`, `vat`, `total`
+
+- VAT 7% คิดจากยอดหลังหักส่วนลด
+- **ทุกตัวเลขปัดเป็นทศนิยม 2 ตำแหน่ง**
+- ไม่ส่งส่วนลดมา ถือว่าไม่ลด
+--- hint
+ทำฟังก์ชัน `round` ใช้ร่วมกัน: `Math.round(baht * 100) / 100` และให้ค่าเริ่มต้น `discount: Discount = { kind: "none" }`
+--- solution
+export type Item = { name: string; price: number; quantity: number };
+
+export function subtotal(items: readonly Item[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+export type Discount =
+  | { kind: "percent"; percent: number }
+  | { kind: "baht"; amount: number }
+  | { kind: "none" };
+
+export function discountOf(total: number, discount: Discount): number {
+  switch (discount.kind) {
+    case "percent":
+      return total * (discount.percent / 100);
+    case "baht":
+      return Math.min(discount.amount, total);
+    case "none":
+      return 0;
+  }
+}
+
+export type Bill = { subtotal: number; discount: number; vat: number; total: number };
+
+const round = (baht: number): number => Math.round((baht + Number.EPSILON) * 100) / 100;
+
+export function makeBill(items: readonly Item[], discount: Discount = { kind: "none" }): Bill {
+  const before = round(subtotal(items));
+  const off = round(discountOf(before, discount));
+  const vat = round((before - off) * 0.07);
+  return { subtotal: before, discount: off, vat, total: round(before - off + vat) };
+}
+
+console.log(makeBill([{ name: "ลาเต้", price: 65, quantity: 2 }]));
+--- check
+await run();
+const one = (p, q = 1) => `[{ name: "ก", price: ${p}, quantity: ${q} }]`;
+await eq(`makeBill(${one(65, 2)})`, { subtotal: 130, discount: 0, vat: 9.1, total: 139.1 });
+await eq(`makeBill(${one(100)}, { kind: "percent", percent: 10 })`, { subtotal: 100, discount: 10, vat: 6.3, total: 96.3 });
+await eq(`makeBill(${one(0.1, 3)})`, { subtotal: 0.3, discount: 0, vat: 0.02, total: 0.32 });
+await eq(`makeBill(${one(33.33)}, { kind: "percent", percent: 15 })`, { subtotal: 33.33, discount: 5, vat: 1.98, total: 30.31 });
+await eq(`makeBill(${one(20)}, { kind: "baht", amount: 50 })`, { subtotal: 20, discount: 20, vat: 0, total: 0 });
+await eq("makeBill([])", { subtotal: 0, discount: 0, vat: 0, total: 0 });
+--- types
+const bill1: Bill = makeBill([]);
+const allNumbers: number = bill1.subtotal + bill1.discount + bill1.vat + bill1.total;
+=== โจทย์(ts): รับข้อมูลจากไฟล์
+เขียน `readItems(text)` แปลงข้อความ JSON เป็น `Item[]` โดย **ไม่เชื่อข้อมูลจากข้างนอก**
+
+- ไม่ใช่ JSON โยน error `ไฟล์ไม่ใช่ JSON`
+- ไม่ใช่ array โยน `ต้องเป็นรายการ`
+- รายการไหนผิด โยน `รายการที่ 2 ไม่ถูกต้อง` (นับจาก 1)
+
+รายการที่ถูก: `name` ไม่ว่าง `price` ไม่ติดลบ `quantity` เป็นจำนวนเต็มตั้งแต่ 1
+--- hint
+รับค่าจาก `JSON.parse` เป็น `unknown` แล้วเขียนตัวตรวจ `function isItem(value: unknown): value is Item`
+--- solution
+export type Item = { name: string; price: number; quantity: number };
+
+export function subtotal(items: readonly Item[]): number {
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+export type Discount =
+  | { kind: "percent"; percent: number }
+  | { kind: "baht"; amount: number }
+  | { kind: "none" };
+
+export function discountOf(total: number, discount: Discount): number {
+  switch (discount.kind) {
+    case "percent":
+      return total * (discount.percent / 100);
+    case "baht":
+      return Math.min(discount.amount, total);
+    case "none":
+      return 0;
+  }
+}
+
+export type Bill = { subtotal: number; discount: number; vat: number; total: number };
+
+const round = (baht: number): number => Math.round((baht + Number.EPSILON) * 100) / 100;
+
+export function makeBill(items: readonly Item[], discount: Discount = { kind: "none" }): Bill {
+  const before = round(subtotal(items));
+  const off = round(discountOf(before, discount));
+  const vat = round((before - off) * 0.07);
+  return { subtotal: before, discount: off, vat, total: round(before - off + vat) };
+}
+
+function isItem(value: unknown): value is Item {
+  if (typeof value !== "object" || value === null) return false;
+  const { name, price, quantity } = value as Record<string, unknown>;
+  return (
+    typeof name === "string" && name.trim() !== "" &&
+    typeof price === "number" && price >= 0 &&
+    typeof quantity === "number" && Number.isInteger(quantity) && quantity > 0
+  );
+}
+
+export function readItems(text: string): Item[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("ไฟล์ไม่ใช่ JSON");
+  }
+  if (!Array.isArray(data)) throw new Error("ต้องเป็นรายการ");
+  return data.map((value: unknown, i) => {
+    if (!isItem(value)) throw new Error(`รายการที่ ${i + 1} ไม่ถูกต้อง`);
+    return value;
+  });
+}
+
+console.log(makeBill(readItems('[{"name":"ลาเต้","price":65,"quantity":2}]')));
+--- check
+await run();
+const text = v => `readItems(${JSON.stringify(typeof v === "string" ? v : JSON.stringify(v))})`;
+const good = { name: "ลาเต้", price: 65, quantity: 2 };
+await eq(text([good, { ...good, price: 0 }]), [good, { ...good, price: 0 }]);
+await eq(text([]), []);
+const fails = async (v, message) => {
+  const got = await val(`(() => { try { ${text(v)}; return "ไม่ได้โยน error"; } catch (e) { return e.message; } })()`);
+  need(got === message, `ส่ง ${JSON.stringify(v)} ควรโยน "${message}" แต่ได้ "${got}"`);
+};
+await fails("พัง{", "ไฟล์ไม่ใช่ JSON");
+await fails({ a: 1 }, "ต้องเป็นรายการ");
+await fails("null", "ต้องเป็นรายการ");
+for (const bad of [null, 5, {}, { ...good, name: " " }, { ...good, price: "65" }, { ...good, price: -1 }, { ...good, quantity: 0 }, { ...good, quantity: 1.5 }]) await fails([good, bad], "รายการที่ 2 ไม่ถูกต้อง");

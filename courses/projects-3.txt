@@ -1,0 +1,712 @@
+=== บท: กระดานงานของทีม (React)
+**ใครใช้:** ทีมเล็ก ๆ ที่อยากเห็นว่าใครทำอะไรอยู่ แบบเดียวกับ Trello
+
+**ผลที่ได้:** กระดานสามคอลัมน์ เพิ่ม ย้าย ลบ ค้นหา และจำไว้หลังปิดหน้า
+
+## แบ่ง component ก่อนเขียน
+วาดหน้าจอแล้วลากกรอบ สิ่งที่ซ้ำหรือมีหน้าที่ของตัวเองคือหนึ่ง component
+
+```
+App  ← เก็บ cards ไว้ที่นี่ที่เดียว
+├─ AddCard   (รู้แค่ข้อความที่กำลังพิมพ์)
+└─ Column ×3 (รับการ์ดมาแสดง)
+```
+
+**ข้อมูลไหลลง เหตุการณ์ไหลขึ้น** `Column` ไม่ย้ายการ์ดเอง แต่บอก `App` ว่า "มีคนอยากย้ายใบนี้"
+
+## เอาไปใช้จริง
+บนเครื่องของคุณสร้างโปรเจกต์ด้วยคำสั่งด้านล่าง แล้ววางโค้ดลงใน `src/App.jsx` เติม `export default App;` ไว้ท้ายไฟล์
+
+```
+npm create vite@latest board -- --template react
+cd board
+npm install
+npm run dev
+```
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ลากวางด้วยเมาส์, กำหนดส่ง, สีป้าย, แก้ชื่อการ์ด
+=== โจทย์(jsx): วาดกระดาน
+แสดง `START` เป็นสามคอลัมน์ แต่ละคอลัมน์เป็น `<section>` มี `<h2>` แบบ `ต้องทำ (1)` ตัวเลขคือจำนวนการ์ด และการ์ดเป็น `<li>`
+
+แยก component ชื่อ `Column`
+--- start
+const COLUMNS = ["ต้องทำ", "กำลังทำ", "เสร็จแล้ว"];
+const START = [
+  { id: 1, title: "ออกแบบเมนู", column: 0 },
+  { id: 2, title: "ถ่ายรูปสินค้า", column: 1 },
+  { id: 3, title: "จดโดเมน", column: 2 },
+];
+
+function App() {
+  return <main></main>;
+}
+--- hint
+`COLUMNS.map((name, i) => <Column key={name} name={name} cards={START.filter((card) => card.column === i)} />)`
+--- solution
+const COLUMNS = ["ต้องทำ", "กำลังทำ", "เสร็จแล้ว"];
+const START = [
+  { id: 1, title: "ออกแบบเมนู", column: 0 },
+  { id: 2, title: "ถ่ายรูปสินค้า", column: 1 },
+  { id: 3, title: "จดโดเมน", column: 2 },
+];
+
+function Column({ name, cards }) {
+  return (
+    <section aria-label={name}>
+      <h2>{name} ({cards.length})</h2>
+      <ul>
+        {cards.map((card) => <li key={card.id}>{card.title}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+function App() {
+  return (
+    <main style={{ display: "flex", gap: 16 }}>
+      {COLUMNS.map((name, i) => (
+        <Column key={name} name={name} cards={START.filter((card) => card.column === i)} />
+      ))}
+    </main>
+  );
+}
+--- check
+const col = n => { const s = all("section")[n]; need(s, "ต้องมี 3 คอลัมน์ แต่ละคอลัมน์เป็น <section>"); return s; };
+const head = n => col(n).querySelector("h2")?.textContent.trim();
+const cards = n => [...col(n).querySelectorAll("li")].map(li => li.firstChild.textContent.trim());
+const button = label => { const b = all("button").find(b => b.getAttribute("aria-label") === label); need(b, `ไม่มีปุ่มที่ aria-label เป็น "${label}"`); return b; };
+
+need(all("section").length === 3, `ควรมี 3 คอลัมน์ แต่มี ${all("section").length}`);
+[["ต้องทำ (1)", "ออกแบบเมนู"], ["กำลังทำ (1)", "ถ่ายรูปสินค้า"], ["เสร็จแล้ว (1)", "จดโดเมน"]].forEach(([h, c], n) => {
+  need(head(n) === h, `หัวคอลัมน์ควรเป็น ${h} แต่เป็น ${head(n)}`);
+  need(cards(n).join() === c, `${h} ควรมีการ์ด ${c}`);
+});
+need(/<Column/.test(code), "แยก component ชื่อ Column");
+=== โจทย์(jsx): เพิ่มงาน
+เพิ่มฟอร์มที่มีช่อง `aria-label="งานใหม่"` และปุ่ม `เพิ่ม` งานใหม่ไปต่อท้ายคอลัมน์แรก
+
+- ช่องว่างหรือมีแต่ช่องว่าง ไม่เพิ่ม
+- เพิ่มแล้วล้างช่อง
+- `id` ต้องไม่ซ้ำ แม้เพิ่มเร็ว ๆ
+--- hint
+ย้าย `START` เข้า `useState` ใน `App` แล้วส่งฟังก์ชัน `onAdd` ลงไปให้ component ฟอร์ม
+--- solution
+import { useState } from "react";
+
+const COLUMNS = ["ต้องทำ", "กำลังทำ", "เสร็จแล้ว"];
+const START = [
+  { id: 1, title: "ออกแบบเมนู", column: 0 },
+  { id: 2, title: "ถ่ายรูปสินค้า", column: 1 },
+  { id: 3, title: "จดโดเมน", column: 2 },
+];
+
+function AddCard({ onAdd }) {
+  const [title, setTitle] = useState("");
+  function submit(event) {
+    event.preventDefault();
+    if (!title.trim()) return;
+    onAdd(title.trim());
+    setTitle("");
+  }
+  return (
+    <form onSubmit={submit}>
+      <input aria-label="งานใหม่" value={title} onChange={(event) => setTitle(event.target.value)} />
+      <button>เพิ่ม</button>
+    </form>
+  );
+}
+
+function Column({ name, cards }) {
+  return (
+    <section aria-label={name}>
+      <h2>{name} ({cards.length})</h2>
+      <ul>
+        {cards.map((card) => <li key={card.id}>{card.title}</li>)}
+      </ul>
+    </section>
+  );
+}
+
+function App() {
+  const [cards, setCards] = useState(START);
+  const add = (title) => setCards([...cards, { id: Math.max(0, ...cards.map((card) => card.id)) + 1, title, column: 0 }]);
+  return (
+    <>
+      <AddCard onAdd={add} />
+      <main style={{ display: "flex", gap: 16 }}>
+        {COLUMNS.map((name, i) => (
+          <Column key={name} name={name} cards={cards.filter((card) => card.column === i)} />
+        ))}
+      </main>
+    </>
+  );
+}
+--- check
+const col = n => { const s = all("section")[n]; need(s, "ต้องมี 3 คอลัมน์ แต่ละคอลัมน์เป็น <section>"); return s; };
+const head = n => col(n).querySelector("h2")?.textContent.trim();
+const cards = n => [...col(n).querySelectorAll("li")].map(li => li.firstChild.textContent.trim());
+const button = label => { const b = all("button").find(b => b.getAttribute("aria-label") === label); need(b, `ไม่มีปุ่มที่ aria-label เป็น "${label}"`); return b; };
+
+const input = $("input[aria-label=งานใหม่]");
+const add = async t => { type(input, t); await wait(20); submit("form"); await wait(20); };
+await add(" โทรหาช่าง "); await add("โทรหาช่าง");
+need(input.value === "", "เพิ่มแล้วต้องล้างช่อง");
+await add("   ");
+need(cards(0).join() === "ออกแบบเมนู,โทรหาช่าง,โทรหาช่าง", `คอลัมน์แรกมี ${cards(0).join()}`);
+need(head(0) === "ต้องทำ (3)", `หัวคอลัมน์ควรเป็น ต้องทำ (3) แต่เป็น ${head(0)}`);
+need(!logs.some(l => /same key|unique/.test(l)), "React เตือนเรื่อง key ซ้ำ ใช้ id ที่ไม่ซ้ำ");
+=== โจทย์(jsx): ย้ายและลบ
+ทุกการ์ดมีสามปุ่ม พร้อม `aria-label` (คนที่ใช้โปรแกรมอ่านจอจะได้รู้ว่าปุ่มไหนของใบไหน)
+
+- `ย้าย ออกแบบเมนู ไปซ้าย` และ `ย้าย ออกแบบเมนู ไปขวา` คอลัมน์ริมสุดต้องกดไม่ได้ (`disabled`)
+- `ลบ ออกแบบเมนู`
+
+ชื่อการ์ดต้องเป็นสิ่งแรกใน `<li>`
+--- hint
+`App` ทำ `move(id, step)` ด้วย `cards.map(...)` ที่คืนใบใหม่ `{ ...card, column: card.column + step }` แล้วส่งลงไปเป็น props
+--- solution
+import { useState } from "react";
+
+const COLUMNS = ["ต้องทำ", "กำลังทำ", "เสร็จแล้ว"];
+const START = [
+  { id: 1, title: "ออกแบบเมนู", column: 0 },
+  { id: 2, title: "ถ่ายรูปสินค้า", column: 1 },
+  { id: 3, title: "จดโดเมน", column: 2 },
+];
+
+function AddCard({ onAdd }) {
+  const [title, setTitle] = useState("");
+  function submit(event) {
+    event.preventDefault();
+    if (!title.trim()) return;
+    onAdd(title.trim());
+    setTitle("");
+  }
+  return (
+    <form onSubmit={submit}>
+      <input aria-label="งานใหม่" value={title} onChange={(event) => setTitle(event.target.value)} />
+      <button>เพิ่ม</button>
+    </form>
+  );
+}
+
+function Column({ name, cards, onMove, onRemove }) {
+  return (
+    <section aria-label={name}>
+      <h2>{name} ({cards.length})</h2>
+      <ul>
+        {cards.map((card) => (
+          <li key={card.id}>
+            {card.title}{" "}
+            <button aria-label={`ย้าย ${card.title} ไปซ้าย`} disabled={card.column === 0} onClick={() => onMove(card.id, -1)}>←</button>
+            <button aria-label={`ย้าย ${card.title} ไปขวา`} disabled={card.column === COLUMNS.length - 1} onClick={() => onMove(card.id, 1)}>→</button>
+            <button aria-label={`ลบ ${card.title}`} onClick={() => onRemove(card.id)}>ลบ</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function App() {
+  const [cards, setCards] = useState(START);
+  const add = (title) => setCards([...cards, { id: Math.max(0, ...cards.map((card) => card.id)) + 1, title, column: 0 }]);
+  const move = (id, step) => setCards(cards.map((card) => (card.id === id ? { ...card, column: card.column + step } : card)));
+  const remove = (id) => setCards(cards.filter((card) => card.id !== id));
+  return (
+    <>
+      <AddCard onAdd={add} />
+      <main style={{ display: "flex", gap: 16 }}>
+        {COLUMNS.map((name, i) => (
+          <Column key={name} name={name} cards={cards.filter((card) => card.column === i)} onMove={move} onRemove={remove} />
+        ))}
+      </main>
+    </>
+  );
+}
+--- check
+const col = n => { const s = all("section")[n]; need(s, "ต้องมี 3 คอลัมน์ แต่ละคอลัมน์เป็น <section>"); return s; };
+const head = n => col(n).querySelector("h2")?.textContent.trim();
+const cards = n => [...col(n).querySelectorAll("li")].map(li => li.firstChild.textContent.trim());
+const button = label => { const b = all("button").find(b => b.getAttribute("aria-label") === label); need(b, `ไม่มีปุ่มที่ aria-label เป็น "${label}"`); return b; };
+
+need(button("ย้าย ออกแบบเมนู ไปซ้าย").disabled && button("ย้าย จดโดเมน ไปขวา").disabled, "คอลัมน์ริมสุดต้องย้ายออกไปไม่ได้");
+click(button("ย้าย ออกแบบเมนู ไปขวา")); await wait(20);
+need(cards(0).length === 0 && cards(1).includes("ออกแบบเมนู") && cards(1).length === 2, "ย้ายไปขวาแล้วต้องไปอยู่ กำลังทำ");
+click(button("ย้าย ออกแบบเมนู ไปขวา")); await wait(20);
+click(button("ย้าย จดโดเมน ไปซ้าย")); await wait(20);
+need(cards(2).join() === "ออกแบบเมนู" && cards(1).includes("จดโดเมน"), "ย้ายไปซ้ายยังไม่ถูก");
+click(button("ลบ ถ่ายรูปสินค้า")); await wait(20);
+need(cards(1).join() === "จดโดเมน" && head(1) === "กำลังทำ (1)", "ลบแล้วต้องหายเฉพาะใบนั้น และตัวเลขต้องลด");
+=== โจทย์(jsx): จำไว้และค้นหา
+- ทุกครั้งที่การ์ดเปลี่ยน บันทึกลง `localStorage` ชื่อ `board` และตอนเปิดให้เริ่มจากที่บันทึกไว้ ไม่มีหรือเสียให้ใช้ `START`
+- ช่อง `aria-label="ค้นหา"` แสดงเฉพาะการ์ดที่ชื่อมีคำนั้น ไม่สนตัวพิมพ์ โดยของที่บันทึกต้องไม่หาย
+--- hint
+`useState(loadCards)` เรียกแค่ครั้งแรก, `useEffect(..., [cards])` สำหรับบันทึก ส่วนผลค้นหาคำนวณตอนวาด ไม่ต้องเป็น state
+--- solution
+import { useEffect, useState } from "react";
+
+const COLUMNS = ["ต้องทำ", "กำลังทำ", "เสร็จแล้ว"];
+const START = [
+  { id: 1, title: "ออกแบบเมนู", column: 0 },
+  { id: 2, title: "ถ่ายรูปสินค้า", column: 1 },
+  { id: 3, title: "จดโดเมน", column: 2 },
+];
+
+function loadCards() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("board"));
+    return Array.isArray(saved) ? saved : START;
+  } catch {
+    return START;
+  }
+}
+
+function AddCard({ onAdd }) {
+  const [title, setTitle] = useState("");
+  function submit(event) {
+    event.preventDefault();
+    if (!title.trim()) return;
+    onAdd(title.trim());
+    setTitle("");
+  }
+  return (
+    <form onSubmit={submit}>
+      <input aria-label="งานใหม่" value={title} onChange={(event) => setTitle(event.target.value)} />
+      <button>เพิ่ม</button>
+    </form>
+  );
+}
+
+function Column({ name, cards, onMove, onRemove }) {
+  return (
+    <section aria-label={name}>
+      <h2>{name} ({cards.length})</h2>
+      <ul>
+        {cards.map((card) => (
+          <li key={card.id}>
+            {card.title}{" "}
+            <button aria-label={`ย้าย ${card.title} ไปซ้าย`} disabled={card.column === 0} onClick={() => onMove(card.id, -1)}>←</button>
+            <button aria-label={`ย้าย ${card.title} ไปขวา`} disabled={card.column === COLUMNS.length - 1} onClick={() => onMove(card.id, 1)}>→</button>
+            <button aria-label={`ลบ ${card.title}`} onClick={() => onRemove(card.id)}>ลบ</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function App() {
+  const [cards, setCards] = useState(loadCards);
+  const [search, setSearch] = useState("");
+  const shown = cards.filter((card) => card.title.toLowerCase().includes(search.trim().toLowerCase()));
+
+  useEffect(() => {
+    localStorage.setItem("board", JSON.stringify(cards));
+  }, [cards]);
+
+  const add = (title) => setCards([...cards, { id: Math.max(0, ...cards.map((card) => card.id)) + 1, title, column: 0 }]);
+  const move = (id, step) => setCards(cards.map((card) => (card.id === id ? { ...card, column: card.column + step } : card)));
+  const remove = (id) => setCards(cards.filter((card) => card.id !== id));
+  return (
+    <>
+      <AddCard onAdd={add} />
+      <input type="search" aria-label="ค้นหา" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <main style={{ display: "flex", gap: 16 }}>
+        {COLUMNS.map((name, i) => (
+          <Column key={name} name={name} cards={shown.filter((card) => card.column === i)} onMove={move} onRemove={remove} />
+        ))}
+      </main>
+    </>
+  );
+}
+--- check
+const col = n => { const s = all("section")[n]; need(s, "ต้องมี 3 คอลัมน์ แต่ละคอลัมน์เป็น <section>"); return s; };
+const head = n => col(n).querySelector("h2")?.textContent.trim();
+const cards = n => [...col(n).querySelectorAll("li")].map(li => li.firstChild.textContent.trim());
+const button = label => { const b = all("button").find(b => b.getAttribute("aria-label") === label); need(b, `ไม่มีปุ่มที่ aria-label เป็น "${label}"`); return b; };
+
+const saved = () => JSON.parse(localStorage.getItem("board") ?? "[]");
+type("input[aria-label=งานใหม่]", "Logo ร้าน"); await wait(20); submit("form"); await wait(30);
+need(saved().some(c => c.title === "Logo ร้าน"), "เพิ่มแล้วยังไม่ได้บันทึกลง localStorage ชื่อ board");
+type("input[aria-label=ค้นหา]", "logo"); await wait(30);
+need(cards(0).join() === "Logo ร้าน" && cards(1).length === 0, `ค้นหา logo แล้วเห็น ${[0, 1, 2].flatMap(cards).join()}`);
+click(button("ย้าย Logo ร้าน ไปขวา")); await wait(20);
+type("input[aria-label=ค้นหา]", ""); await wait(30);
+need(cards(1).length === 2 && cards(0).length === 1, "ย้ายขณะค้นหาแล้วการ์ดใบอื่นหาย");
+need(saved().length === 4 && saved().find(c => c.title === "Logo ร้าน").column === 1, "ที่บันทึกไว้ต้องครบ 4 ใบ และย้ายตาม");
+need(/localStorage\.getItem\(["'`]board/.test(code), "ตอนเปิดยังไม่ได้อ่านของที่บันทึกไว้");
+=== บท: หลังบ้านของแอปโน้ต (Node.js)
+**ใครใช้:** หน้าเว็บหรือแอปมือถือที่อยากให้ข้อมูล **ตรงกันทุกเครื่อง** ซึ่ง `localStorage` ทำไม่ได้
+
+**ผลที่ได้:** API ที่รับ ตรวจ แก้ ลบ และเก็บข้อมูลไว้แม้เซิร์ฟเวอร์ปิด
+
+## ออกแบบก่อน: ตารางนี้คือสัญญากับคนทำหน้าเว็บ
+| ทำอะไร | คำขอ | ตอบกลับ |
+| --- | --- | --- |
+| ดูทั้งหมด | `GET /notes` | 200 กับรายการ |
+| เพิ่ม | `POST /notes` | 201 กับโน้ตใหม่ หรือ 400 |
+| ติ๊กเสร็จ | `PATCH /notes/:id` | 200 หรือ 400, 404 |
+| ลบ | `DELETE /notes/:id` | 204 หรือ 404 |
+
+## เอาไปใช้จริง
+```
+npm init -y
+npm pkg set type=module
+npm install express
+node server.js
+```
+
+บันทึกโค้ดเป็น `server.js` แล้วเปิด `http://localhost:3000/notes`
+
+API นี้ **ยังไม่มีระบบล็อกอิน** ใครเรียกได้ก็แก้ได้ อย่าเพิ่งเปิดให้คนนอกใช้
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ค้นหาด้วย `?q=`, แก้ข้อความ, เปลี่ยนจากไฟล์เป็น SQLite, ระบบผู้ใช้
+=== โจทย์(node): ดูและเพิ่มโน้ต
+- `GET /notes` ตอบรายการทั้งหมด (เริ่มต้นว่าง)
+- `POST /notes` รับ `{ "text": "ซื้อนม" }` ตอบ 201 กับ `{ "id": 1, "text": "ซื้อนม", "done": false }`
+
+`id` นับเพิ่มทีละหนึ่งและ **ไม่ใช้ซ้ำ**
+--- start
+import express from "express";
+
+const app = express();
+
+app.listen(3000);
+--- hint
+อย่าลืม `app.use(express.json())` ก่อนเส้นทาง และเก็บ `let nextId = 1` แยกจากความยาวของ array
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+const notes = [];
+let nextId = 1;
+
+app.get("/notes", (req, res) => res.json(notes));
+
+app.post("/notes", (req, res) => {
+  const note = { id: nextId++, text: req.body.text, done: false };
+  notes.push(note);
+  res.status(201).json(note);
+});
+
+app.listen(3000);
+--- check
+await run();
+const first = await request("GET", "/notes");
+need(first.status === 200 && Array.isArray(first.json) && first.json.length === 0, `GET /notes ตอนเริ่มควรได้ [] แต่ได้ ${first.status} ${first.text}`);
+const a = await request("POST", "/notes", { text: "ซื้อนม" });
+need(a.status === 201 && a.json?.id === 1 && a.json.text === "ซื้อนม" && a.json.done === false, `POST ควรได้ 201 แต่ได้ ${a.status} ${a.text}`);
+const b = await request("POST", "/notes", { text: "โทรหาแม่" });
+need(b.json?.id === 2, "id ตัวที่สองควรเป็น 2");
+need((await request("GET", "/notes")).json.length === 2, "GET /notes ต้องเห็นโน้ตทั้งสอง");
+=== โจทย์(node): ไม่เชื่อข้อมูลที่ส่งมา
+- `text` ต้องเป็นข้อความ ตัดช่องว่างหัวท้ายแล้วยาว 1 ถึง 200 ไม่ใช่นั้นตอบ 400 กับ `{ "error": "ข้อความต้องยาว 1 ถึง 200 ตัวอักษร" }`
+- เส้นทางที่ไม่มี ตอบ 404 กับ `{ "error": "ไม่พบเส้นทางนี้" }`
+- ส่ง JSON พัง ตอบ 400 กับ `{ "error": "JSON ไม่ถูกต้อง" }` ห้ามส่งรายละเอียดข้างในออกไป
+--- hint
+ตัวจัดการ error ต้องมี **สี่** ตัวแปร `(error, req, res, next)` และอยู่ท้ายสุด ต่อจากตัวที่ตอบ 404 ส่วน `express.json()` ใส่ `error.status = 400` มาให้แล้ว
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+const notes = [];
+let nextId = 1;
+
+const cleanText = (value) => (typeof value === "string" ? value.trim() : "");
+
+app.get("/notes", (req, res) => res.json(notes));
+
+app.post("/notes", (req, res) => {
+  const text = cleanText(req.body?.text);
+  if (!text || text.length > 200) return res.status(400).json({ error: "ข้อความต้องยาว 1 ถึง 200 ตัวอักษร" });
+  const note = { id: nextId++, text, done: false };
+  notes.push(note);
+  res.status(201).json(note);
+});
+
+app.use((req, res) => res.status(404).json({ error: "ไม่พบเส้นทางนี้" }));
+
+app.use((error, req, res, next) => {
+  const status = error.status ?? 500;
+  res.status(status).json({ error: status === 400 ? "JSON ไม่ถูกต้อง" : "เซิร์ฟเวอร์มีปัญหา" });
+});
+
+app.listen(3000);
+--- check
+await run();
+for (const body of [undefined, {}, { text: "" }, { text: "   " }, { text: 5 }, { text: null }, { text: "ก".repeat(201) }]) {
+  const r = await request("POST", "/notes", body);
+  need(r.status === 400 && r.json?.error === "ข้อความต้องยาว 1 ถึง 200 ตัวอักษร", `ส่ง ${JSON.stringify(body)?.slice(0, 40)} ควรได้ 400 แต่ได้ ${r.status} ${r.text}`);
+}
+const ok = await request("POST", "/notes", { text: "  ซื้อนม " });
+need(ok.status === 201 && ok.json.text === "ซื้อนม", "ต้องตัดช่องว่างหัวท้ายก่อนเก็บ");
+need((await request("POST", "/notes", { text: "ก".repeat(200) })).status === 201, "200 ตัวอักษรพอดีต้องผ่าน");
+const lost = await request("GET", "/nothing");
+need(lost.status === 404 && lost.json?.error === "ไม่พบเส้นทางนี้", `เส้นทางที่ไม่มีควรได้ 404 แต่ได้ ${lost.status} ${lost.text}`);
+const bad = await request("POST", "/notes", "{พัง", { "content-type": "application/json" });
+need(bad.status === 400 && bad.json?.error === "JSON ไม่ถูกต้อง", `JSON พังควรได้ 400 แต่ได้ ${bad.status} ${bad.text}`);
+=== โจทย์(node): ติ๊กเสร็จและลบ
+- `PATCH /notes/:id` รับ `{ "done": true }` ตอบโน้ตที่แก้แล้ว ถ้า `done` ไม่ใช่ true/false ตอบ 400
+- `DELETE /notes/:id` ตอบ 204 ไม่มีเนื้อหา
+- ไม่มี id นั้น ตอบ 404 กับ `{ "error": "ไม่พบโน้ต" }`
+--- hint
+สองเส้นทางหาโน้ตเหมือนกัน แยกเป็น middleware `findNote(req, res, next)` แล้ววางไว้หน้าตัวตอบ เส้นทางใหม่ต้องอยู่ **ก่อน** ตัวที่ตอบ 404
+--- solution
+import express from "express";
+
+const app = express();
+app.use(express.json());
+
+const notes = [];
+let nextId = 1;
+
+const cleanText = (value) => (typeof value === "string" ? value.trim() : "");
+
+app.get("/notes", (req, res) => res.json(notes));
+
+app.post("/notes", (req, res) => {
+  const text = cleanText(req.body?.text);
+  if (!text || text.length > 200) return res.status(400).json({ error: "ข้อความต้องยาว 1 ถึง 200 ตัวอักษร" });
+  const note = { id: nextId++, text, done: false };
+  notes.push(note);
+  res.status(201).json(note);
+});
+
+function findNote(req, res, next) {
+  req.note = notes.find((note) => note.id === Number(req.params.id));
+  if (!req.note) return res.status(404).json({ error: "ไม่พบโน้ต" });
+  next();
+}
+
+app.patch("/notes/:id", findNote, (req, res) => {
+  const { done } = req.body ?? {};
+  if (typeof done !== "boolean") return res.status(400).json({ error: "done ต้องเป็น true หรือ false" });
+  req.note.done = done;
+  res.json(req.note);
+});
+
+app.delete("/notes/:id", findNote, (req, res) => {
+  notes.splice(notes.indexOf(req.note), 1);
+  res.status(204).end();
+});
+
+app.use((req, res) => res.status(404).json({ error: "ไม่พบเส้นทางนี้" }));
+
+app.use((error, req, res, next) => {
+  const status = error.status ?? 500;
+  res.status(status).json({ error: status === 400 ? "JSON ไม่ถูกต้อง" : "เซิร์ฟเวอร์มีปัญหา" });
+});
+
+app.listen(3000);
+--- check
+await run();
+for (const text of ["ก", "ข", "ค"]) await request("POST", "/notes", { text });
+const p = await request("PATCH", "/notes/2", { done: true });
+need(p.status === 200 && p.json?.done === true && p.json.text === "ข", `PATCH /notes/2 ได้ ${p.status} ${p.text}`);
+need((await request("GET", "/notes")).json.map(n => n.done).join() === "false,true,false", "PATCH ต้องแก้เฉพาะตัวนั้น");
+for (const body of [undefined, {}, { done: "true" }, { done: 1 }]) need((await request("PATCH", "/notes/2", body)).status === 400, `PATCH ด้วย ${JSON.stringify(body)} ควรได้ 400`);
+const d = await request("DELETE", "/notes/3");
+need(d.status === 204 && !d.text, `DELETE ควรได้ 204 ไม่มีเนื้อหา แต่ได้ ${d.status} ${d.text}`);
+for (const [m, id] of [["DELETE", 3], ["PATCH", 99], ["DELETE", "abc"]]) {
+  const r = await request(m, "/notes/" + id, m === "PATCH" ? { done: true } : undefined);
+  need(r.status === 404 && r.json?.error === "ไม่พบโน้ต", `${m} /notes/${id} ควรได้ 404 แต่ได้ ${r.status} ${r.text}`);
+}
+need((await request("POST", "/notes", { text: "ง" })).json.id === 4, "ลบ id 3 แล้วตัวใหม่ต้องเป็น 4 ห้ามใช้ id ซ้ำ");
+=== โจทย์(node): ปิดแล้วเปิดใหม่ ข้อมูลยังอยู่
+- ทุกครั้งที่เปลี่ยน บันทึกทั้งหมดลง `notes.json` **ก่อน** ตอบกลับ
+- เขียน `load()` อ่านไฟล์นี้ตอนเริ่ม ไม่มีไฟล์คืน `[]`
+- เพิ่มพร้อมกันหลายคำขอ ไฟล์ต้องครบ
+--- hint
+`catch` เฉพาะ `error.code === "ENOENT"` ถ้าไฟล์เสียให้โยนต่อ จะได้ไม่เขียนทับข้อมูลจริงด้วยรายการว่าง และให้ `save()` ต่อคิวกันด้วย `.then()`
+--- solution
+import express from "express";
+import { readFile, writeFile } from "node:fs/promises";
+
+const FILE = "notes.json";
+
+async function load() {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+let queue = Promise.resolve();
+function save() {
+  queue = queue.catch(() => {}).then(() => writeFile(FILE, JSON.stringify(notes)));
+  return queue;
+}
+
+const app = express();
+app.use(express.json());
+
+const notes = await load();
+let nextId = Math.max(0, ...notes.map((note) => note.id)) + 1;
+
+const cleanText = (value) => (typeof value === "string" ? value.trim() : "");
+
+app.get("/notes", (req, res) => res.json(notes));
+
+app.post("/notes", async (req, res) => {
+  const text = cleanText(req.body?.text);
+  if (!text || text.length > 200) return res.status(400).json({ error: "ข้อความต้องยาว 1 ถึง 200 ตัวอักษร" });
+  const note = { id: nextId++, text, done: false };
+  notes.push(note);
+  await save();
+  res.status(201).json(note);
+});
+
+function findNote(req, res, next) {
+  req.note = notes.find((note) => note.id === Number(req.params.id));
+  if (!req.note) return res.status(404).json({ error: "ไม่พบโน้ต" });
+  next();
+}
+
+app.patch("/notes/:id", findNote, async (req, res) => {
+  const { done } = req.body ?? {};
+  if (typeof done !== "boolean") return res.status(400).json({ error: "done ต้องเป็น true หรือ false" });
+  req.note.done = done;
+  await save();
+  res.json(req.note);
+});
+
+app.delete("/notes/:id", findNote, async (req, res) => {
+  notes.splice(notes.indexOf(req.note), 1);
+  await save();
+  res.status(204).end();
+});
+
+app.use((req, res) => res.status(404).json({ error: "ไม่พบเส้นทางนี้" }));
+
+app.use((error, req, res, next) => {
+  const status = error.status ?? 500;
+  res.status(status).json({ error: status === 400 ? "JSON ไม่ถูกต้อง" : "เซิร์ฟเวอร์มีปัญหา" });
+});
+
+app.listen(3000);
+--- check
+await run();
+const saved = () => JSON.parse(file("notes.json") ?? "null");
+await Promise.all(["ก", "ข", "ค", "ง"].map(text => request("POST", "/notes", { text })));
+need(saved()?.length === 4, `เพิ่ม 4 ตัวพร้อมกัน ไฟล์ควรมี 4 แต่มี ${saved()?.length ?? "ไม่มีไฟล์"}`);
+await request("PATCH", "/notes/1", { done: true });
+need(saved().find(n => n.id === 1).done === true, "PATCH แล้วยังไม่ได้บันทึก");
+await request("DELETE", "/notes/2");
+need(!saved().some(n => n.id === 2), "DELETE แล้วยังไม่ได้บันทึก");
+const again = await val("load()");
+need(Array.isArray(again) && again.length === 3, "load() ต้องคืนรายการจากไฟล์");
+need(/=\s*await load\(\)/.test(code), "ตอนเริ่มต้องใช้ข้อมูลจาก load()");
+=== บท: รายงานที่เจ้าของร้านใช้ตัดสินใจ (SQL)
+**ใครใช้:** เจ้าของร้านที่ถามเป็นภาษาคน ไม่ใช่ภาษา SQL
+
+**ผลที่ได้:** สี่รายงานที่ตอบคำถามจริง และเข้าใจว่าทำไม **คำถามเดียวกันได้ตัวเลขไม่เท่ากัน**
+
+## งานจริงคือการแปลคำถาม
+เจ้าของถามว่า "ยอดขายเดือนนี้เท่าไร" ก่อนเขียน SQL ต้องรู้ก่อนว่า
+
+- รวมออเดอร์ที่ **ยกเลิก** ไหม
+- ใช้ราคา **ตอนขาย** หรือราคา **ปัจจุบัน** (`order_items.price` กับ `products.price` ไม่เท่ากัน)
+- นับวันที่สั่ง หรือวันที่ส่ง
+
+ในโปรเจกต์นี้ตกลงว่า **ไม่รวมที่ยกเลิก ใช้ราคาตอนขาย นับวันที่สั่ง**
+
+> เขียนข้อตกลงไว้ข้างรายงานเสมอ อีกสามเดือนจะมีคนถามว่าทำไมตัวเลขไม่ตรงกับบัญชี
+
+ทุกขั้นเป็นรายงานแยกกัน เริ่มเขียนใหม่ได้เลย
+
+## เอาไปใช้จริง
+โหลดโปรแกรมฟรีชื่อ **DB Browser for SQLite** นำเข้าไฟล์ CSV จากร้าน แล้วใช้คำสั่งเดียวกันนี้ได้
+
+**ต่อยอดเอง (ไม่มีเฉลย):** ลูกค้าที่ซื้อซ้ำกี่เปอร์เซ็นต์, สินค้าที่มักถูกซื้อคู่กัน, วันไหนของสัปดาห์ขายดี
+=== โจทย์(sql): ยอดขายรายเดือน
+"แต่ละเดือน **ขายได้เท่าไร กี่ออเดอร์**"
+
+คอลัมน์ `month` (เช่น `2026-01`), `total`, `orders` เรียงจากเดือนเก่าไปใหม่
+--- start
+SELECT *
+FROM orders
+JOIN order_items ON order_items.order_id = orders.id;
+--- hint
+`strftime('%Y-%m', ordered_on)` ให้เดือน และนับ `COUNT(DISTINCT orders.id)` เพราะหนึ่งออเดอร์มีหลายแถวหลัง JOIN
+--- solution
+SELECT strftime('%Y-%m', orders.ordered_on) AS month,
+       SUM(order_items.quantity * order_items.price) AS total,
+       COUNT(DISTINCT orders.id) AS orders
+FROM orders
+JOIN order_items ON order_items.order_id = orders.id
+WHERE orders.status <> 'ยกเลิก'
+GROUP BY month
+ORDER BY month;
+--- check
+match(`SELECT substr(o.ordered_on, 1, 7) AS month, SUM(i.quantity * i.price) AS total, COUNT(DISTINCT o.id) AS orders FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status != 'ยกเลิก' GROUP BY 1 ORDER BY 1`, { ordered: true, names: true });
+=== โจทย์(sql): ของไหนควรเติม ของไหนควรเลิกขาย
+"สินค้า **ทุกตัว** ขายไปกี่ชิ้น ตัวที่ไม่เคยขายได้เลยก็อยากเห็น"
+
+คอลัมน์ `name`, `sold` เรียงขายดีก่อน เท่ากันเรียงตามชื่อ (อย่าลืมว่าไม่รวมออเดอร์ที่ยกเลิก)
+--- start
+SELECT name
+FROM products;
+--- hint
+เงื่อนไขของตารางฝั่งขวาใน `LEFT JOIN` ต้องอยู่ใน `ON` ถ้าย้ายไป `WHERE` สินค้าที่ไม่เคยขายจะหายไป แล้วเปลี่ยน NULL เป็น 0 ด้วย `COALESCE`
+--- solution
+SELECT products.name, COALESCE(SUM(order_items.quantity), 0) AS sold
+FROM products
+LEFT JOIN order_items ON order_items.product_id = products.id
+  AND order_items.order_id IN (SELECT id FROM orders WHERE status <> 'ยกเลิก')
+GROUP BY products.id
+ORDER BY sold DESC, products.name;
+--- check
+match(`SELECT p.name, (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE i.product_id = p.id AND o.status != 'ยกเลิก') AS sold FROM products p ORDER BY sold DESC, p.name`, { ordered: true, names: true });
+=== โจทย์(sql): ลูกค้าที่กำลังจะหายไป
+"ใครบ้างที่ **ไม่ได้ซื้อตั้งแต่ 15 กุมภาพันธ์ 2026** จะส่งคูปองไปให้ รวมคนที่ไม่เคยซื้อเลยด้วย"
+
+คอลัมน์ `name`, `last_order` (วันที่ซื้อล่าสุด ไม่เคยซื้อเป็น NULL) เรียงตาม `last_order` แล้วตามชื่อ
+--- start
+SELECT customers.name, orders.ordered_on AS last_order
+FROM customers
+JOIN orders ON orders.customer_id = customers.id
+WHERE orders.ordered_on < '2026-02-15';
+--- hint
+หาวันล่าสุดของแต่ละคนด้วย `MAX` ก่อน แล้วกรองกลุ่มด้วย `HAVING` ถ้ากรองด้วย `WHERE ordered_on < ...` จะได้คนที่ซื้อล่าสุดเมื่อวานมาด้วย
+--- solution
+SELECT customers.name, MAX(orders.ordered_on) AS last_order
+FROM customers
+LEFT JOIN orders ON orders.customer_id = customers.id AND orders.status <> 'ยกเลิก'
+GROUP BY customers.id
+HAVING last_order IS NULL OR last_order < '2026-02-15'
+ORDER BY last_order, customers.name;
+--- check
+match(`WITH last AS (SELECT c.id, c.name, (SELECT MAX(o.ordered_on) FROM orders o WHERE o.customer_id = c.id AND o.status != 'ยกเลิก') AS last_order FROM customers c) SELECT name, last_order FROM last WHERE last_order IS NULL OR last_order < '2026-02-15' ORDER BY last_order, name`, { ordered: true, names: true });
+=== โจทย์(sql): รายงานที่ใช้ซ้ำได้
+เจ้าของอยากเปิดดูทุกเดือน และรู้ว่า **เพิ่มหรือลดจากเดือนก่อนเท่าไร**
+
+1. สร้าง view ชื่อ `monthly_sales` มีคอลัมน์ `month`, `total`
+2. เลือก `month`, `total`, `change` จาก view (เดือนแรก `change` เป็น NULL) เรียงตามเดือน
+--- start
+SELECT strftime('%Y-%m', ordered_on) AS month
+FROM orders;
+--- hint
+`CREATE VIEW ชื่อ AS SELECT ...` เก็บคำสั่งไว้เรียกเหมือนตาราง และ `LAG(total) OVER (ORDER BY month)` ให้ค่าของแถวก่อนหน้า
+--- solution
+CREATE VIEW monthly_sales AS
+SELECT strftime('%Y-%m', orders.ordered_on) AS month,
+       SUM(order_items.quantity * order_items.price) AS total
+FROM orders
+JOIN order_items ON order_items.order_id = orders.id
+WHERE orders.status <> 'ยกเลิก'
+GROUP BY month;
+
+SELECT month, total, total - LAG(total) OVER (ORDER BY month) AS change
+FROM monthly_sales
+ORDER BY month;
+--- check
+const base = `SELECT substr(o.ordered_on, 1, 7) AS month, SUM(i.quantity * i.price) AS total FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status != 'ยกเลิก' GROUP BY 1`;
+state("SELECT month, total FROM monthly_sales ORDER BY month", `CREATE VIEW monthly_sales AS ${base}`);
+match(`WITH m AS (${base}) SELECT month, total, total - LAG(total) OVER (ORDER BY month) AS change FROM m ORDER BY month`, { ordered: true, names: true });

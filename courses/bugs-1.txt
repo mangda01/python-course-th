@@ -1,0 +1,342 @@
+=== บท: Python รันผ่านแต่ผลผิด
+งานจริงใช้เวลาหาบั๊กมากกว่าเขียนโค้ดใหม่ และบั๊กที่ยากไม่ใช่แบบที่ขึ้นตัวแดง แต่คือแบบที่ **รันผ่านแล้วได้คำตอบผิด**
+
+## ขั้นตอนที่ใช้ได้กับทุกบั๊ก
+1. **ทำให้เกิดซ้ำได้** หาข้อมูลที่เล็กที่สุดที่ยังผิดอยู่
+2. **บอกให้ชัด** ว่าควรได้อะไร แต่ได้อะไร
+3. **แบ่งครึ่ง** พิมพ์ค่ากลางทางดู ถ้าตรงนี้ถูกแล้ว แปลว่าผิดหลังจากนี้
+4. **แก้ทีละจุด** แล้วรันใหม่ ถ้าไม่หายให้ย้อนกลับก่อนลองอย่างอื่น
+5. **หาว่าทำไม** ถ้าหายแต่อธิบายไม่ได้ แปลว่ายังไม่ได้แก้จริง
+
+## พิมพ์ค่ากลางทาง
+โค้ดนี้ควรได้ค่าเฉลี่ย 20 แต่ได้ 10 ดูว่าแต่ละรอบเกิดอะไร
+
+```python
+def average(numbers):
+    total = 0
+    for n in numbers:
+        total = n
+        print(f"{n=} {total=}")
+    return total / len(numbers)
+
+print(average([10, 20, 30]))
+```
+
+`f"{total=}"` พิมพ์ทั้งชื่อและค่า เห็นทันทีว่า `total` ไม่ได้สะสม ต้องเป็น `total += n`
+
+> อ่านโจทย์แต่ละข้อเหมือนมีคนใช้งานแจ้งมา ลองรันดูอาการก่อน แล้วค่อยหาสาเหตุ
+=== โจทย์(python): คนสุดท้ายหายไป
+ร้านแจ้งว่า "พิมพ์รายชื่อคิวแล้ว **คนสุดท้ายไม่เคยขึ้น**"
+
+`queue_text(names)` ควรคืนข้อความแบบ `1. มะลิ` คนละบรรทัด ครบทุกคน
+--- start
+def queue_text(names):
+    lines = []
+    for i in range(len(names) - 1):
+        lines.append(f"{i + 1}. {names[i]}")
+    return "\n".join(lines)
+
+print(queue_text(["มะลิ", "ต้น", "ฟ้า"]))
+--- hint
+`range(3)` ให้ 0, 1, 2 อยู่แล้ว ลองพิมพ์ `list(range(len(names) - 1))` ดู
+--- solution
+def queue_text(names):
+    lines = []
+    for i, name in enumerate(names, 1):
+        lines.append(f"{i}. {name}")
+    return "\n".join(lines)
+
+print(queue_text(["มะลิ", "ต้น", "ฟ้า"]))
+--- check
+run()
+eq("queue_text(['ก', 'ข', 'ค'])", "1. ก\n2. ข\n3. ค")
+eq("queue_text(['ก'])", "1. ก")
+eq("queue_text([])", "")
+=== โจทย์(python): ลูกค้าใหม่ได้ของเก่ามาด้วย
+"เปิดตะกร้าใหม่ให้ลูกค้าคนที่สอง แต่ **มีของของคนแรกติดมาด้วย**"
+
+`add_item(item, cart)` ถ้าไม่ส่งตะกร้ามา ต้องเริ่มจากตะกร้าว่างทุกครั้ง
+--- start
+def add_item(item, cart=[]):
+    cart.append(item)
+    return cart
+
+print(add_item("กาแฟ"))
+print(add_item("ชาไทย"))
+--- hint
+ค่าเริ่มต้นใน `def` ถูกสร้าง **ครั้งเดียว** ตอนสร้างฟังก์ชัน list ใบเดิมจึงถูกใช้ซ้ำ ให้ใช้ `None` เป็นค่าเริ่มต้นแทน
+--- solution
+def add_item(item, cart=None):
+    if cart is None:
+        cart = []
+    cart.append(item)
+    return cart
+
+print(add_item("กาแฟ"))
+print(add_item("ชาไทย"))
+--- check
+run()
+eq("add_item('ก')", ["ก"])
+eq("add_item('ข')", ["ข"])
+eq("add_item('ค', ['ก'])", ["ก", "ค"])
+run()
+need(val("(lambda c: add_item('ก', c) is c)([])"), "ถ้าส่งตะกร้าว่างมา ต้องใส่ของลงในตะกร้าใบนั้น อย่าเช็กด้วย if not cart")
+=== โจทย์(python): ลบสินค้าหมดแล้วยังเหลือ
+"สั่งลบสินค้าที่หมด แต่ **บางตัวยังอยู่** โดยเฉพาะเวลาหมดติดกันสองตัว"
+
+`in_stock(items)` รับ list ของ dict ที่มี `name` กับ `stock` คืนเฉพาะตัวที่ `stock` มากกว่า 0 และ **ห้ามแก้ list ที่ส่งเข้ามา**
+--- start
+def in_stock(items):
+    for item in items:
+        if item["stock"] == 0:
+            items.remove(item)
+    return items
+
+print(in_stock([
+    {"name": "ลาเต้", "stock": 5},
+    {"name": "ชาไทย", "stock": 0},
+    {"name": "โกโก้", "stock": 0},
+]))
+--- hint
+ลบของออกจาก list ระหว่างที่กำลังวนอยู่ ทำให้ตัวถัดไปเลื่อนขึ้นมาและถูกข้าม สร้าง list ใหม่ด้วย list comprehension แทน
+--- solution
+def in_stock(items):
+    return [item for item in items if item["stock"] > 0]
+
+print(in_stock([
+    {"name": "ลาเต้", "stock": 5},
+    {"name": "ชาไทย", "stock": 0},
+    {"name": "โกโก้", "stock": 0},
+]))
+--- check
+run()
+eq("[i['name'] for i in in_stock([{'name': 'ก', 'stock': 0}, {'name': 'ข', 'stock': 0}, {'name': 'ค', 'stock': 2}])]", ["ค"])
+eq("in_stock([])", [])
+eq("(lambda a: (in_stock(a), len(a))[1])([{'name': 'ก', 'stock': 0}, {'name': 'ข', 'stock': 1}])", 2)
+=== โจทย์(python): ส่วนลดคิดผิดบางยอด
+กติกาส่วนลด: ยอดตั้งแต่ 1000 ลด 10% ตั้งแต่ 5000 ลด 20%
+
+"ลูกค้าซื้อ 6000 แต่ **ได้ลดแค่ 10%** และลูกค้าซื้อ 1000 พอดี **ไม่ได้ลดเลย**" มีบั๊กมากกว่าหนึ่งจุด
+--- start
+def pay(total):
+    if total > 1000:
+        return total * 0.9
+    elif total > 5000:
+        return total * 0.8
+    return total
+
+for t in (500, 1000, 6000):
+    print(t, pay(t))
+--- hint
+`if` / `elif` หยุดที่เงื่อนไขแรกที่เป็นจริง ต้องเช็กยอดที่ **มากกว่า** ก่อน และคำว่า "ตั้งแต่" รวมค่านั้นด้วย
+--- solution
+def pay(total):
+    if total >= 5000:
+        return total * 0.8
+    elif total >= 1000:
+        return total * 0.9
+    return total
+
+for t in (500, 1000, 6000):
+    print(t, pay(t))
+--- check
+run()
+for t, want in ((0, 0), (999, 999), (1000, 900.0), (4999, 4499.1), (5000, 4000.0), (6000, 4800.0)):
+    eq(f"pay({t})", want)
+=== โจทย์(python): เรียงอันดับแล้วเพี้ยน
+"ตารางคะแนนเรียงแปลก ๆ คนได้ **100 อยู่ใต้คนได้ 95**"
+
+`ranking(lines)` รับ list ของข้อความแบบ `ชื่อ,คะแนน` คืน list ของชื่อ เรียงคะแนนมากไปน้อย คะแนนเท่ากันเรียงตามลำดับเดิม และต้องทนช่องว่างรอบ ๆ ได้ เช่น `มะลิ , 95`
+--- start
+def ranking(lines):
+    rows = [line.split(",") for line in lines]
+    rows.sort(key=lambda row: row[1], reverse=True)
+    return [row[0] for row in rows]
+
+print(ranking(["มะลิ,95", "ต้น,100", "ฟ้า,8"]))
+--- hint
+ค่าที่ได้จาก `split` เป็น **ข้อความ** ข้อความเทียบทีละตัวอักษร `"95"` จึงมากกว่า `"100"` ส่วนช่องว่างในชื่อใช้ `.strip()`
+--- solution
+def ranking(lines):
+    rows = []
+    for line in lines:
+        name, score = line.split(",")
+        rows.append((name.strip(), int(score)))
+    rows.sort(key=lambda row: row[1], reverse=True)
+    return [name for name, score in rows]
+
+print(ranking(["มะลิ,95", "ต้น,100", "ฟ้า,8"]))
+--- check
+run()
+eq("ranking(['ก,95', 'ข,100', 'ค,8'])", ["ข", "ก", "ค"])
+eq("ranking(['ก , 5', 'ข, 40', 'ค ,5'])", ["ข", "ก", "ค"])
+eq("ranking([])", [])
+=== บท: หน้าเว็บเพี้ยนโดยไม่มี error
+HTML กับ CSS **ไม่เคยขึ้น error** เบราว์เซอร์อ่านไม่เข้าใจก็ข้ามเงียบ ๆ จึงต้องรู้วิธีส่องดู
+
+## เครื่องมือในเบราว์เซอร์
+เปิดเว็บใดก็ได้ในคอม คลิกขวาที่ของที่เพี้ยน แล้วเลือก **ตรวจสอบ** (Inspect)
+
+- แท็บ **Elements** เห็น HTML ที่เบราว์เซอร์เข้าใจจริง ซึ่งอาจไม่ตรงกับที่พิมพ์
+- ช่อง **Styles** เห็นทุกกฎที่มีผล กฎที่ถูกขีดฆ่าคือแพ้กฎอื่น กฎที่มีเครื่องหมายเตือนคือเขียนผิด
+- ช่อง **Computed** เห็นขนาดจริงของกล่อง
+
+## คำถามที่ควรไล่
+1. กฎนี้ถูกใช้ไหม ถ้าไม่เห็นใน Styles แปลว่า selector ไม่ตรง
+2. ถูกกฎอื่นทับไหม
+3. กล่องกว้างเท่าที่คิดไหม ใส่ `outline: 2px solid red` ชั่วคราวเพื่อดูขอบ
+
+```html
+<style>
+.card { width: 200px; padding: 20px; outline: 2px solid red; }
+</style>
+<div class="card">กล่องนี้กว้างจริงเท่าไร</div>
+```
+
+กว้าง 240 ไม่ใช่ 200 เพราะ padding ถูกบวกเพิ่ม ถ้าอยากให้รวมอยู่ใน 200 ใช้ `box-sizing: border-box`
+=== โจทย์(html): ปุ่มไม่เปลี่ยนสี
+"ใส่สีปุ่มแล้ว **ยังเป็นสีเทา** เหมือนเดิม"
+
+แก้เฉพาะใน `<style>` ให้ปุ่มมีพื้นหลังสี `teal` และตัวอักษรสี `white`
+--- start
+<style>
+#buy { background: teal; color: white; }
+</style>
+<button class="buy">สั่งซื้อ</button>
+--- hint
+`#` ใช้หา id ส่วน class ใช้ `.`
+--- solution
+<style>
+.buy { background: teal; color: white; }
+</style>
+<button class="buy">สั่งซื้อ</button>
+--- check
+need(css("button", "background-color") === color("teal"), "พื้นหลังปุ่มยังไม่ใช่ teal");
+need(css("button", "color") === color("white"), "ตัวอักษรยังไม่ใช่ white");
+need($("button").className === "buy" && !$("button").id && !$("button").getAttribute("style"), "แก้เฉพาะใน <style>");
+=== โจทย์(html): การ์ดล้นจอมือถือ
+"เปิดในมือถือแล้ว **ต้องเลื่อนไปทางขวา** ถึงจะเห็นครบ"
+
+ทำให้การ์ดกว้างไม่เกิน 600px บนจอใหญ่ และไม่ล้นบนจอ 320px
+--- start
+<style>
+body { margin: 0; }
+.card { width: 600px; padding: 24px; border: 1px solid #ccc; }
+</style>
+<div class="card">
+  <h1>โปรวันนี้</h1>
+  <p>ลาเต้ลดเหลือ 50 บาท ทุกวันศุกร์</p>
+</div>
+--- hint
+ใช้ `max-width` แทน `width` และให้ padding รวมอยู่ในความกว้างด้วย `box-sizing: border-box`
+--- solution
+<style>
+body { margin: 0; }
+.card { max-width: 600px; box-sizing: border-box; padding: 24px; border: 1px solid #ccc; }
+</style>
+<div class="card">
+  <h1>โปรวันนี้</h1>
+  <p>ลาเต้ลดเหลือ 50 บาท ทุกวันศุกร์</p>
+</div>
+--- check
+await width(320);
+need(document.documentElement.scrollWidth <= 320, "จอ 320px ยังล้นออกด้านข้าง");
+need(box(".card").width > 250, "การ์ดแคบเกินไปบนมือถือ");
+await width(1000);
+need(box(".card").width <= 602 && box(".card").width > 500, `จอใหญ่การ์ดควรกว้างไม่เกิน 600 แต่กว้าง ${Math.round(box(".card").width)}`);
+need(parseFloat(css(".card", "padding-left")) >= 20, "padding หายไป");
+=== โจทย์(html): หัวข้อไม่อยู่กลาง
+"สั่ง `justify-content: center` แล้ว **ไม่เห็นอยู่กลางเลย**"
+
+ให้ข้อความใน `.hero` อยู่กลางทั้งแนวนอนและแนวตั้ง
+--- start
+<style>
+.hero {
+  height: 200px;
+  background: #e6f1eb;
+  justify-content: center;
+  align-items: center;
+}
+.hero h1 { margin: 0; }
+</style>
+<div class="hero"><h1>กาแฟดี</h1></div>
+--- hint
+`justify-content` กับ `align-items` ทำงานเมื่อกล่องแม่เป็น flex หรือ grid
+--- solution
+<style>
+.hero {
+  display: flex;
+  height: 200px;
+  background: #e6f1eb;
+  justify-content: center;
+  align-items: center;
+}
+.hero h1 { margin: 0; }
+</style>
+<div class="hero"><h1>กาแฟดี</h1></div>
+--- check
+const a = box(".hero"), b = document.createRange(); b.selectNodeContents($(".hero h1")); const r = b.getBoundingClientRect();
+need(Math.abs((r.left + r.right) / 2 - (a.left + a.right) / 2) < 3, "ข้อความยังไม่อยู่กลางแนวนอน");
+need(Math.abs((r.top + r.bottom) / 2 - (a.top + a.bottom) / 2) < 6, "ข้อความยังไม่อยู่กลางแนวตั้ง");
+need(Math.round(a.height) === 200, "กล่องต้องสูง 200px เท่าเดิม");
+=== โจทย์(html): กดชื่อช่องแล้วไม่เกิดอะไร
+"กดคำว่า อีเมล แล้ว **ช่องไม่ถูกเลือก** และโปรแกรมอ่านหน้าจอก็อ่านชื่อช่องไม่ได้"
+
+แก้ให้ทั้งสองช่องผูกกับชื่อของตัวเองถูกต้อง
+--- start
+<form>
+  <label for="name">ชื่อ</label>
+  <input id="fullname" type="text">
+  <label>อีเมล</label>
+  <input id="email" type="email">
+</form>
+--- hint
+ค่าใน `for` ของ label ต้องตรงกับ `id` ของ input ทุกตัวอักษร
+--- solution
+<form>
+  <label for="fullname">ชื่อ</label>
+  <input id="fullname" type="text">
+  <label for="email">อีเมล</label>
+  <input id="email" type="email">
+</form>
+--- check
+const labels = all("label"), inputs = all("input");
+need(labels.length === 2 && inputs.length === 2, "ต้องมี 2 ชื่อ 2 ช่องเหมือนเดิม");
+need(labels[0].control === inputs[0], "ชื่อ ยังไม่ผูกกับช่องแรก");
+need(labels[1].control === inputs[1], "อีเมล ยังไม่ผูกกับช่องที่สอง");
+=== โจทย์(html): เมนูทับข้อความ
+"แถบเมนูติดบนจอสวยแล้ว แต่ **หัวข้อแรกโดนบัง** และเวลาเลื่อน **รูปลอยทับเมนู**"
+
+ให้เมนูติดบนจอเหมือนเดิม หัวข้อไม่โดนบัง และเมนูอยู่บนสุดเสมอ
+--- start
+<style>
+body { margin: 0; }
+nav { position: fixed; top: 0; left: 0; right: 0; height: 50px; background: teal; color: white; }
+h1 { margin: 0; }
+.photo { position: relative; height: 120px; background: orange; }
+.long { height: 900px; }
+</style>
+<nav>ร้านกาแฟ</nav>
+<h1>เมนูวันนี้</h1>
+<div class="photo">รูป</div>
+<div class="long"></div>
+--- hint
+ของที่เป็น `fixed` ไม่กินที่ ต้องเว้นที่ให้ด้วย `padding-top` ที่ body ส่วนใครอยู่บนใครกำหนดด้วย `z-index`
+--- solution
+<style>
+body { margin: 0; padding-top: 50px; }
+nav { position: fixed; top: 0; left: 0; right: 0; height: 50px; background: teal; color: white; z-index: 1; }
+h1 { margin: 0; }
+.photo { position: relative; height: 120px; background: orange; }
+.long { height: 900px; }
+</style>
+<nav>ร้านกาแฟ</nav>
+<h1>เมนูวันนี้</h1>
+<div class="photo">รูป</div>
+<div class="long"></div>
+--- check
+need(box("h1").top >= box("nav").bottom - 1, "หัวข้อยังโดนเมนูบัง");
+scrollTo(0, box(".photo").top + 10); await wait(50);
+need(Math.abs(box("nav").top) < 1, "เลื่อนแล้วเมนูต้องยังติดอยู่บนจอ");
+const top = document.elementFromPoint(20, 25);
+need(top === $("nav"), "เลื่อนแล้วรูปยังทับเมนู");
