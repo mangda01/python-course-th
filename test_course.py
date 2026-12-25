@@ -15,7 +15,8 @@ problems = []
 for name in COURSES:
     for n, chapter in enumerate(load_course(name), 1):
         where = f"{name} บท {n}"
-        if len(chapter["quiz"]) < 5 or len(chapter["tasks"]) != 3:
+        practice = name in ("bugs", "projects")  # ชุดฝึกไม่มีแบบทดสอบ มีแต่โจทย์
+        if (len(chapter["quiz"]) < 5 or len(chapter["tasks"]) != 3) and not (practice and len(chapter["tasks"]) >= 4):
             problems.append(f"{where}: มี {len(chapter['quiz'])} คำถาม {len(chapter['tasks'])} โจทย์")
         if chapter["lesson"].count("```") % 2:
             problems.append(f"{where}: ``` ไม่ครบคู่")
@@ -25,6 +26,10 @@ for name in COURSES:
         for task in chapter["tasks"]:
             if missing := {"start", "hint", "solution", "check"} - task.keys():
                 problems.append(f"{where} โจทย์ {task['title']}: ขาด {missing}")
+            # โจทย์ Python ในคอร์สอื่นตรวจได้ตรงนี้เลย
+            if task.get("lang") == "python":
+                jobs.append((f"{where} {task['title']} เฉลย", task["solution"], "", task["check"], "pass"))
+                jobs.append((f"{where} {task['title']} โค้ดตั้งต้น", task["start"], "", task["check"], "fail"))
 for n, lesson in enumerate(load_lessons(), 1):
     for q, (question, right, wrong, why) in enumerate(lesson["quiz"], 1):
         if len({right, *wrong}) != len(wrong) + 1 or not (question and why):

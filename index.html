@@ -44,6 +44,18 @@ th, td { border-bottom: 1px solid var(--line); padding: 6px 18px 6px 0; text-ali
 blockquote { margin: 16px 0; padding: 10px 16px; background: var(--tint); border-radius: 6px; }
 .ed { margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
 .ed textarea { display: block; width: 100%; border: 0; padding: 12px 14px; background: var(--code); color: inherit; font-size: 15px; line-height: 1.6; resize: vertical; tab-size: 4; white-space: pre; overflow-x: auto; }
+.code { display: flex; background: var(--code); }
+.code textarea { flex: 1; min-width: 0; padding-left: 8px; }
+.gut { flex: none; margin: 0; padding: 12px 6px 12px 10px; border-radius: 0; color: var(--soft); text-align: right; white-space: pre; overflow: hidden; user-select: none; }
+.gut b { color: var(--bad); }
+.doc { padding: 4px 16px 14px; border-top: 1px solid var(--line); background: var(--tint); font-size: 16px; }
+.doc p { margin: 8px 0; }
+.doc pre { padding: 8px 12px; }
+.doc del, .doc ins { display: block; text-decoration: none; }
+.doc del { color: var(--bad); }
+.doc ins { color: var(--accent); }
+.doc .bar, .bar.plain { padding: 0; }
+input.name { width: 100%; font: inherit; font-size: 26px; font-weight: 700; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
 .ed label { display: block; padding: 8px 14px 0; font-size: 14px; color: var(--soft); }
 .ed label textarea { margin: 4px 0 0; border-radius: 6px; padding: 6px 10px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
@@ -104,6 +116,7 @@ body.home > nav { display: none; }
 <main id="main" tabindex="-1">กำลังโหลดบทเรียน…</main>
 <script src="node-sim.js"></script>
 <script src="engines.js"></script>
+<script src="doctor.js"></script>
 <script>
 const PASS = 0.8;
 const SHOP = `ทุกครั้งที่กดรัน ฐานข้อมูลเริ่มจากข้อมูลชุดเดิมเสมอ
@@ -122,7 +135,13 @@ const COURSES = {
   node: { title: "Node.js", lang: "node", about: "ใช้ JavaScript ทำหลังบ้าน: ไฟล์ เซิร์ฟเวอร์ และ API ด้วย Express" },
   sql: { title: "SQL", lang: "sql", about: "ถามและจัดการข้อมูลในฐานข้อมูล ใช้คู่กับทุกภาษา", aside: ["ดูตารางของร้านที่ใช้ในคอร์สนี้", SHOP] },
   git: { title: "Git และ Terminal", lang: "sh", about: "เก็บประวัติโค้ด ทำงานเป็นทีม และสั่งงานด้วยคำสั่ง" },
+  bugs: { title: "คลินิกซ่อมโค้ด", practice: true, unit: "ชุด", about: "โค้ดพังมาให้ซ่อม 40 ข้อ ทักษะที่ใช้ทุกวันเวลาทำงานจริง" },
+  projects: { title: "โปรเจกต์จริง", practice: true, unit: "โปรเจกต์", about: "สร้างของที่ใช้ได้จริง 12 ชิ้น ทำทีละขั้น มีตัวตรวจทุกขั้น" },
+  work: { title: "เอาไปใช้จริง", practice: true, about: "ติดตั้งเครื่องมือ แตกปัญหา หาบั๊ก ใช้ AI ให้เป็น จนนำงานขึ้นเว็บ" },
 };
+// แผ่นอ้างอิงของแต่ละภาษา เช่นตารางตัวอย่างของ SQL
+const asideOf = lang => Object.values(COURSES).find(c => c.lang === lang)?.aside;
+const unitOf = id => COURSES[id].unit ?? "บท";
 const EMPTY = '{"quiz":{},"done":{},"code":{}}';
 const progressOf = id => JSON.parse(localStorage.getItem(id + "-course") || EMPTY);
 let course, saved;
@@ -200,24 +219,90 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
   const size = make("label", { className: "size", hidden: true }, "ความกว้างจอ", slider);
   const out = make("pre", { className: "out" });
   out.setAttribute("aria-live", "polite");
+  const gut = make("pre", { className: "gut", ariaHidden: "true" });
+  const doc = make("div", { className: "doc", hidden: true });
+  doc.setAttribute("aria-live", "polite");
   const run = make("button", { textContent: "▶ รัน", title: "Ctrl+Enter" });
   const bar = make("div", { className: "bar" }, run);
+  const number = wrong => {
+    gut.innerHTML = code.value.split("\n").map((_, i) => i + 1 === wrong ? `<b>${i + 1}</b>` : i + 1).join("\n");
+  };
+  code.onscroll = () => { gut.scrollTop = code.scrollTop; };
   const fit = () => {
     const lines = Math.max(key ? 6 : 1, code.value.split("\n").length);
     code.rows = lines;
+    number();
     // เผื่อที่ให้แถบเลื่อนแนวนอน ไม่ให้บังบรรทัดสุดท้าย
     requestAnimationFrame(() => { if (code.scrollWidth > code.clientWidth) code.rows = lines + 1; });
     inputBox.hidden = !(lang === "python" && code.value.includes("input(") || lang === "node" && code.value.includes("process.argv"));
   };
   const bad = text => make("span", { className: "bad", textContent: text });
   slider.oninput = () => { view.style.width = slider.value >= view.parentElement.clientWidth ? "" : slider.value + "px"; };
+  const goTo = line => {
+    const before = code.value.split("\n").slice(0, line - 1).join("\n"), from = before.length + (line > 1);
+    code.focus();
+    code.setSelectionRange(from, from + (code.value.split("\n")[line - 1] ?? "").length);
+    code.scrollIntoView({ block: "nearest" });
+  };
+  // แก้ผ่าน execCommand เพื่อให้กด Ctrl+Z ย้อนได้
+  const applyFix = fixed => {
+    code.focus();
+    code.select();
+    if (!document.execCommand("insertText", false, fixed)) code.value = fixed;
+    code.oninput();
+    run.click();
+  };
+  let turn = 0;
+  const help = async ({ error, message, out: printed }) => {
+    const mine = turn, text = code.value;
+    const trouble = error ?? (lang === "sql" && /near "|no such |ambiguous|misuse of|unrecognized|incomplete/.test(message ?? "") ? message : null);
+    const found = await diagnose({ lang, code: text, error: trouble, out: printed });
+    if (mine !== turn || (!found && !trouble)) return;
+    const said = found?.say || /คำแนะนำ: (.*)/.exec(trouble ?? "")?.[1];
+    if (said) for (const b of out.querySelectorAll(".bad")) b.textContent = b.textContent.replace(/\n+คำแนะนำ: .*$/gm, "");
+    const parts = [], buttons = make("div", { className: "bar" });
+    if (found?.line) {
+      number(found.line);
+      parts.push(make("p", {}, make("strong", { textContent: `ดูที่บรรทัด ${found.line} ` })), make("pre", { textContent: text.split("\n")[found.line - 1]?.trim() || "(บรรทัดว่าง)" }));
+      const go = make("button", { textContent: `ไปที่บรรทัด ${found.line}` });
+      go.onclick = () => goTo(found.line);
+      buttons.append(go);
+    }
+    if (said) parts.push(make("p", { innerHTML: inline(said) }));
+    if (found?.fix) {
+      const old = text.split("\n"), made = found.fix.split("\n");
+      let a = 0, b = 0;
+      while (a < old.length && old[a] === made[a]) a++;
+      while (b < Math.min(old.length, made.length) - a && old.at(-1 - b) === made.at(-1 - b)) b++;
+      parts.push(make("p", { textContent: found.more ? "แก้จุดนี้ก่อน (ยังมีจุดอื่นอีก)" : "ลองแก้แบบนี้ ตรวจดูก่อนว่าตรงกับที่ตั้งใจ" }),
+        make("pre", {}, ...old.slice(a, old.length - b).map(l => make("del", { textContent: "− " + l })), ...made.slice(a, made.length - b).map(l => make("ins", { textContent: "+ " + l }))));
+      const fix = make("button", { className: "main", textContent: "แก้ให้แล้วรันใหม่" });
+      fix.onclick = () => applyFix(found.fix);
+      buttons.prepend(fix);
+    }
+    if (trouble) {
+      const ask = make("button", { textContent: "คัดลอกไว้ถามต่อ" });
+      ask.onclick = async () => {
+        const question = `กำลังฝึกเขียน ${LANG_NAME[lang]} แล้วโค้ดนี้มีปัญหา ช่วยอธิบายทีละขั้นว่าผิดเพราะอะไร และให้คำใบ้ก่อนเฉลย\n\nโค้ด:\n${text}\n\nข้อความที่ขึ้น:\n${trouble}`;
+        try { await navigator.clipboard.writeText(question); ask.textContent = "คัดลอกแล้ว ไปวางถาม AI หรือเพื่อนได้เลย"; } catch { ask.textContent = "คัดลอกไม่ได้ ให้เลือกข้อความเอง"; }
+      };
+      buttons.append(ask);
+    }
+    doc.replaceChildren(...parts, buttons);
+    doc.hidden = false;
+  };
   const busy = async (button, work, show) => {
+    turn++;
+    doc.hidden = true;
+    number();
     const engine = engineOf(lang);
     button.disabled = true;
     out.replaceChildren(!engine || engine.loaded() ? "กำลังรัน…" : `กำลังโหลด ${engine.name} ครั้งแรก รอสักครู่…`);
     const result = await work();
     button.disabled = false;
     out.replaceChildren(...show(result));
+    // หน้าเว็บรู้ผลหลังโหลดเสร็จ จึงให้ showView เป็นคนเรียกตัวช่วยเอง
+    if (!result.later && !result.passed) help(result);
   };
   const showView = async () => {
     const made = lang === "jsx" ? await reactPage(code.value) : { page: code.value };
@@ -226,12 +311,16 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
     view.hidden = false;
     size.hidden = !/@media|@container/.test(code.value);
     // ข้อความจาก console มาทีหลังได้เสมอ เช่นตอนผู้เรียนกดปุ่มในหน้า จึงต่อท้ายไปเรื่อย ๆ
+    let settled = false;
     await showPage(view, made.page, (data, box) => {
       if (data.log !== undefined) out.append(data.log + "\n");
       if (data.error) out.append(bad(data.error + "\n"));
+      // error ที่เกิดทีหลัง เช่นตอนผู้เรียนกดปุ่มในหน้า ก็ต้องช่วยอธิบาย
+      if (data.settled || (data.error && settled)) help(data.settled ?? data);
+      if (data.settled) settled = true;
       if (data.height) box.style.height = Math.min(600, Math.max(80, data.height + 20)) + "px";
     }, code.value);
-    return {};
+    return { later: true };
   };
   run.onclick = () => isPage
     ? busy(run, showView, r => r.error ? [bad(r.error)] : [])
@@ -241,7 +330,7 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
   if (onCheck) {
     const check = make("button", { className: "main", textContent: "ตรวจคำตอบ" });
     check.onclick = () => busy(check, () => runCode({ lang, code: code.value, task, at: onCheck.at }), r => {
-      if (r.passed) { onCheck.passed(); return [make("span", { className: "good", textContent: "✓ ผ่านแล้ว เก่งมาก" })]; }
+      if (r.passed) { onCheck.passed(code.value); return [make("span", { className: "good", textContent: "✓ ผ่านแล้ว เก่งมาก" })]; }
       return [bad("ยังไม่ผ่าน\n" + (r.message || r.error))];
     });
     bar.append(check);
@@ -261,17 +350,17 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
     } else delete code.dataset.leave;
   };
   fit();
-  return make("div", { className: "ed" }, code, inputBox, bar, size, view, out);
+  return make("div", { className: "ed" }, make("div", { className: "code" }, gut, code), inputBox, bar, size, view, out, doc);
 }
 
-function quizCard(n) {
-  const quiz = lessons[n].quiz;
+// ฟอร์มคำถาม ใช้ทั้งท้ายบทและหน้าทบทวน finish(ถูกไหมทีละข้อ) คืนข้อความต่อท้ายคะแนน
+function quizForm(quiz, { title, finish, again: label, restart, note }) {
   const form = make("form");
   const result = make("p");
   result.setAttribute("aria-live", "polite");
   const send = make("button", { className: "main", textContent: "ส่งคำตอบ" });
-  const again = make("button", { type: "button", textContent: "ทำใหม่", hidden: true });
-  quiz.forEach(([question, right, wrong, why], q) => {
+  const again = make("button", { type: "button", textContent: label, hidden: true });
+  quiz.forEach(([question, right, wrong], q) => {
     const legend = make("legend", {}, md(`${q + 1}. ${question}`.replace(/^(\d+)\. /, "ข้อ $1: ")));
     const options = [right, ...wrong].map(text => ({ text, at: Math.random() })).sort((a, b) => a.at - b.at);
     form.append(make("fieldset", {}, legend, ...options.map(({ text }) =>
@@ -280,36 +369,65 @@ function quizCard(n) {
   form.append(send, " ", again, result);
   form.onsubmit = e => {
     e.preventDefault();
-    let score = 0;
-    [...form.querySelectorAll("fieldset")].forEach((box, q) => {
+    const marks = [...form.querySelectorAll("fieldset")].map((box, q) => {
       const [, right, , why] = quiz[q];
       const ok = box.querySelector("input:checked").value === right;
-      score += ok;
       box.disabled = true;
       box.append(make("p", { className: ok ? "good" : "bad", innerHTML: `${ok ? "✓ ถูก" : "✗ ผิด คำตอบคือ " + inline(right)}: ${inline(why)}` }));
+      if (!ok && note) box.append(note(q));
+      return ok;
     });
-    saved.quiz[n] = Math.max(saved.quiz[n] || 0, score / quiz.length);
-    save(); menu();
-    result.textContent = `ได้ ${score} จาก ${quiz.length} ข้อ ` + (score / quiz.length >= PASS ? "ผ่านแบบทดสอบแล้ว" : "ต้องได้อย่างน้อย 80% ลองทบทวนแล้วทำใหม่");
+    result.textContent = `ได้ ${marks.filter(Boolean).length} จาก ${quiz.length} ข้อ ${finish(marks)}`;
     send.hidden = true; again.hidden = false;
   };
-  const card = make("section", { className: "card" }, make("h3", { textContent: "แบบทดสอบท้ายบท" }), form);
-  again.onclick = () => card.replaceWith(quizCard(n));
+  again.onclick = restart;
+  return make("section", { className: "card" }, make("h3", { textContent: title }), form);
+}
+
+function quizCard(n) {
+  const { quiz } = lessons[n], id = course;
+  const card = quizForm(quiz, {
+    title: "แบบทดสอบท้ายบท", again: "ทำใหม่", restart: () => card.replaceWith(quizCard(n)),
+    finish(marks) {
+      const score = marks.filter(Boolean).length / quiz.length;
+      marks.forEach((right, q) => remember(`${id}/${n + 1}/${q}`, right));
+      saved.quiz[n] = Math.max(saved.quiz[n] || 0, score);
+      save(); menu();
+      return score >= PASS ? "ผ่านแบบทดสอบแล้ว" : "ต้องได้อย่างน้อย 80% ลองทบทวนแล้วทำใหม่";
+    },
+  });
   return card;
 }
 
 function taskCard(n, t) {
-  const task = lessons[n].tasks[t], key = `${n}.${t}`;
-  const title = make("h3");
-  const label = () => { title.textContent = `โจทย์ ${t + 1}: ${task.title}${saved.done[key] ? " ✓" : ""}`; };
+  const task = lessons[n].tasks[t], key = `${n}.${t}`, before = `${n}.${t - 1}`, lang = task.lang ?? COURSES[course].lang;
+  const title = make("h3"), name = task.carry || lessons[n].tasks[t + 1]?.carry ? "ขั้นที่" : "โจทย์";
+  const label = () => { title.textContent = `${name} ${t + 1}: ${task.title}${saved.done[key] ? " ✓" : ""}`; };
   label();
-  return make("section", { className: "card" }, title, md(task.ask),
-    editor(task.start, { key, task, lang: task.lang ?? COURSES[course].lang, stdin: task.stdin || "", onCheck: { at: { lesson: n, task: t }, passed() { saved.done[key] = true; save(); label(); menu(); } } }),
+  const again = () => byId("task" + t).replaceWith(taskCard(n, t));
+  // ขั้นต่อของโปรเจกต์เริ่มจากโค้ดที่ผู้เรียนทำผ่านแล้วในขั้นก่อน
+  if (task.carry && !saved.done[before] && saved.code[key] === undefined) {
+    const skip = make("button", { textContent: "ข้ามมาทำขั้นนี้ โดยใช้เฉลยของขั้นก่อน" });
+    skip.onclick = () => { saved.code[key] = task.start; save(); again(); };
+    return make("section", { className: "card", id: "task" + t }, title, make("p", { textContent: "ผ่านขั้นก่อนหน้าแล้วขั้นนี้จะเปิด พร้อมโค้ดที่คุณเขียนไว้" }), skip);
+  }
+  const passed = code => {
+    saved.done[key] = true;
+    const next = lessons[n].tasks[t + 1];
+    if (next?.carry && saved.code[`${n}.${t + 1}`] === undefined) saved.code[`${n}.${t + 1}`] = code;
+    save(); label(); menu();
+    if (next?.carry) byId("task" + (t + 1)).replaceWith(taskCard(n, t + 1));
+  };
+  const own = make("button", { textContent: "เอาโค้ดนี้ไปต่อยอดเอง" });
+  own.onclick = () => newWork(lang, lessons[n].title, saved.code[key] ?? task.start);
+  return make("section", { className: "card", id: "task" + t }, title, md(task.ask),
+    editor(task.carry ? saved.code[before] ?? task.start : task.start, { key, task, lang, stdin: task.stdin || "", onCheck: { at: { course, lesson: n, task: t }, passed } }),
     make("details", {}, make("summary", { textContent: "คำใบ้" }), md(task.hint)),
-    make("details", {}, make("summary", { textContent: "ดูเฉลย (ลองเองก่อนนะ)" }), make("pre", { textContent: task.solution })));
+    make("details", {}, make("summary", { textContent: "ดูเฉลย (ลองเองก่อนนะ)" }), make("pre", { textContent: task.solution })),
+    task.carry && !lessons[n].tasks[t + 1] ? own : "");
 }
 
-const passedIn = (list, store, n) => (store.quiz[n] || 0) >= PASS && list[n].tasks.every((_, t) => store.done[`${n}.${t}`]);
+const passedIn = (list, store, n) => (!list[n].quiz.length || (store.quiz[n] || 0) >= PASS) && list[n].tasks.every((_, t) => store.done[`${n}.${t}`]);
 const passed = n => passedIn(lessons, saved, n);
 const link = n => `#${course}/${n + 1}`;
 let chapter = 0;
@@ -318,7 +436,7 @@ function menu() {
   const count = lessons.filter((_, n) => passed(n)).length;
   const percent = Math.round(count / lessons.length * 100);
   byId("bar").value = percent;
-  byId("percent").textContent = `${percent}% ผ่านแล้ว ${count} จาก ${lessons.length} บท`;
+  byId("percent").textContent = `${percent}% ผ่านแล้ว ${count} จาก ${lessons.length} ${unitOf(course)}`;
   byId("list").replaceChildren(...lessons.map((l, n) => {
     const a = make("a", { href: link(n), className: passed(n) ? "passed" : "" }, make("span", { textContent: passed(n) ? "✓" : n + 1 }), l.title);
     if (n === chapter) a.setAttribute("aria-current", "page");
@@ -332,24 +450,25 @@ const load = id => loaded[id] ??= fetch(COURSES[id].file ?? `${id}.json`)
   .catch(e => { delete loaded[id]; throw e; });
 
 function showCourse(n) {
-  const l = lessons[n], { title, aside } = COURSES[course];
+  const l = lessons[n], { title, lang } = COURSES[course], aside = asideOf(lang ?? l.tasks[0].lang);
   chapter = n;
-  document.title = `${title} บทที่ ${n + 1} ${l.title}`;
+  document.title = `${title} ${unitOf(course)}ที่ ${n + 1} ${l.title}`;
   byId("course").textContent = title;
   const next = make("div", { className: "next" },
-    n ? make("a", { href: link(n - 1), textContent: "← บทก่อนหน้า" }) : "",
-    n < lessons.length - 1 ? make("a", { href: link(n + 1), textContent: "บทถัดไป →" }) : make("a", { href: "#", textContent: "เลือกคอร์สต่อไป →" }));
-  byId("main").replaceChildren(make("h2", { textContent: `บทที่ ${n + 1} ${l.title}` }),
+    n ? make("a", { href: link(n - 1), textContent: `← ${unitOf(course)}ก่อนหน้า` }) : "",
+    n < lessons.length - 1 ? make("a", { href: link(n + 1), textContent: `${unitOf(course)}ถัดไป →` }) : make("a", { href: "#", textContent: "เลือกคอร์สต่อไป →" }));
+  byId("main").replaceChildren(make("h2", { textContent: `${unitOf(course)}ที่ ${n + 1} ${l.title}` }),
     aside ? make("details", {}, make("summary", { textContent: aside[0] }), md(aside[1])) : "",
-    md(l.lesson), quizCard(n), ...l.tasks.map((_, t) => taskCard(n, t)), next);
+    md(l.lesson), l.quiz.length ? quizCard(n) : "", ...l.tasks.map((_, t) => taskCard(n, t)), next);
   menu();
 }
 
 async function showHome() {
+  const at = location.hash;
   document.title = "เรียนเขียนโปรแกรม 0–100";
   const ids = Object.keys(COURSES);
   const lists = await Promise.all(ids.map(load));
-  if (location.hash.length > 1) return;
+  if (location.hash !== at) return;
   const cards = ids.map((id, i) => {
     const list = lists[i], store = progressOf(id), count = list.filter((_, n) => passedIn(list, store, n)).length;
     const first = list.findIndex((_, n) => !passedIn(list, store, n));
@@ -357,32 +476,49 @@ async function showHome() {
     return make("li", {}, make("a", { href: `#${id}/${Math.max(0, first) + 1}` },
       make("h3", { textContent: COURSES[id].title }), make("p", { textContent: COURSES[id].about }),
       make("progress", { max: list.length, value: count, ariaLabel: `ความคืบหน้า ${COURSES[id].title}` }),
-      make("small", { textContent: count ? `ผ่านแล้ว ${count} จาก ${list.length} บท` : begun ? `กำลังเรียน จาก ${list.length} บท` : `${list.length} บท` })));
+      make("small", { textContent: count || begun ? `ผ่านแล้ว ${count} จาก ${list.length} ${unitOf(id)}` : `${list.length} ${unitOf(id)}` })));
   });
+  const due = (await dueItems()).length;
+  if (location.hash !== at) return;
+  const group = practice => make("ul", { className: "courses" }, ...cards.filter((_, i) => !!COURSES[ids[i]].practice === practice));
+  const tile = (href, title, about, note) => make("li", {}, make("a", { href }, make("h3", { textContent: title }), make("p", { textContent: about }), make("small", { textContent: note })));
+  const works = progressOf("code").works?.length ?? 0;
   byId("main").replaceChildren(make("h2", { textContent: "เรียนเขียนโปรแกรม 0–100" }),
-    md("ทุกบทมีเนื้อหาภาษาไทย ตัวอย่างที่แก้แล้วกดรันได้เลย แบบทดสอบ และโจทย์ที่ตรวจให้อัตโนมัติ ไม่ต้องติดตั้งอะไร"),
-    make("ul", { className: "courses" }, ...cards),
+    md("เรียนจากบทเรียน ฝึกซ่อมโค้ด แล้วสร้างของจริงด้วยตัวเอง ทุกอย่างรันและตรวจได้ในหน้านี้ ไม่ต้องติดตั้งอะไร"),
+    make("ul", { className: "courses" },
+      tile("#code", "เขียนโค้ดเอง", "หน้าว่างให้เขียนอะไรก็ได้ 8 ภาษา โค้ดพังมีตัวช่วยบอกจุดผิด", works ? `มี ${works} งาน` : "เริ่มงานแรก"),
+      tile("#review", "ทบทวนวันนี้", "คำถามจากบทที่เรียนแล้ว กลับมาถามก่อนที่จะลืม", due ? `ถึงกำหนด ${due} ข้อ` : "ยังไม่มีข้อที่ถึงกำหนด")),
+    make("h3", { textContent: "เรียนพื้นฐาน" }), group(false),
+    make("h3", { textContent: "ฝึกให้ทำเป็น" }), group(true),
     md(`## เริ่มจากไหนดี
 - **อยากทำเว็บ:** HTML และ CSS → JavaScript → Git → TypeScript → React → Node.js → SQL
 - **อยากทำงานกับข้อมูล งานอัตโนมัติ หรือ AI:** Python → SQL → Git
 - **ยังไม่แน่ใจ:** เริ่มที่ Python แล้วค่อยเลือกทาง
 
-เรียนทีละภาษาให้จบก่อน ภาษาที่สองจะง่ายขึ้นมาก เพราะแนวคิดอย่างตัวแปร เงื่อนไข ลูป และฟังก์ชันใช้เหมือนกันเกือบทั้งหมด`));
+## เรียนอย่างไรให้ทำเป็น
+1. **เรียนวันละบท** พิมพ์ตัวอย่างเอง แล้วแก้ให้ต่างจากเดิมก่อนไปต่อ อย่าคัดลอกวาง
+2. **ทบทวนทุกวัน** วันละ 10 ข้อ ใช้เวลาไม่ถึง 5 นาที
+3. **จบภาษาหนึ่งแล้ว** ทำคลินิกซ่อมโค้ดชุดของภาษานั้น ฝึกอ่าน error จนไม่กลัวมัน
+4. **ทำโปรเจกต์จริง** ของภาษานั้น โดยเปิดเฉลยให้น้อยที่สุด ติดได้ นั่นคือตอนที่กำลังเก่งขึ้น
+5. **สร้างของตัวเองหนึ่งชิ้น** ในหน้าเขียนโค้ดเอง แล้วเรียนคอร์ส "เอาไปใช้จริง" เพื่อนำมันขึ้นเว็บ
+
+ตัววัดว่าทำเป็นแล้วไม่ใช่จำนวนบทที่จบ แต่คือสร้างของที่คนอื่นใช้ได้ โดยไม่มีเฉลยให้ดู`));
 }
 
-// ที่อยู่: # หน้ารวม, #js/3 คอร์สและบท, #3 ลิงก์แบบเดิมของคอร์ส Python
+// ที่อยู่: # หน้ารวม, #code/2 งานของฉัน, #review ทบทวน, #js/3 คอร์สและบท, #3 ลิงก์แบบเดิมของคอร์ส Python
 async function route() {
   const [, id = "python", number = 1] = /^#(?:([a-z]+)\/?)?(\d+)?$/.exec(location.hash) ?? [];
-  const home = location.hash.length < 2 || !COURSES[id];
+  const own = id === "code" || id === "review", home = location.hash.length < 2 || own || !COURSES[id];
   document.body.classList.toggle("home", home);
   try {
-    if (home) await showHome();
+    if (own) await (id === "code" ? showCode(location.hash.split("/")[1]) : showReview());
+    else if (home) await showHome();
     else {
       const list = await load(id);
       course = id;
       saved = progressOf(id);
       lessons = list;
-      engineOf(COURSES[id].lang)?.start();
+      engineOf(COURSES[id].lang ?? list[Math.min(list.length, Math.max(1, number)) - 1].tasks[0].lang)?.start();
       showCourse(Math.min(lessons.length, Math.max(1, number)) - 1);
     }
   } catch (e) {
@@ -392,7 +528,8 @@ async function route() {
   scrollTo(0, 0);
 }
 onhashchange = async () => { await route(); byId("main").focus({ preventScroll: true }); };
-route();
 </script>
+<script src="practice.js"></script>
+<script>route();</script>
 </body>
 </html>

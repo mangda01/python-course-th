@@ -6,19 +6,22 @@
 <pre id="log">กำลังตรวจ… (เลือกบางคอร์สได้ เช่น test.html?js,sql)</pre>
 <script src="node-sim.js"></script>
 <script src="engines.js"></script>
+<script src="doctor.js"></script>
+<script src="doctor-test.js"></script>
 <script>
 // รันทุกเฉลย โค้ดตั้งต้น และตัวอย่าง ด้วยตัวรันเดียวกับหน้าเรียน: เฉลยต้องผ่าน โค้ดตั้งต้นต้องไม่ผ่าน ตัวอย่างต้องรันได้
-const LANGS = { python: "python", html: "html", js: "js", ts: "ts", react: "jsx", node: "node", sql: "sql", git: "sh" };
-const only = location.search.length > 1 ? location.search.slice(1).split(",") : Object.keys(LANGS);
+const LANGS = { python: "python", html: "html", js: "js", ts: "ts", react: "jsx", node: "node", sql: "sql", git: "sh", bugs: "", projects: "", work: "" };
+const only = location.search.length > 1 ? location.search.slice(1).split(",") : [...Object.keys(LANGS), "doctor"];
 const T = { total: 0, done: 0, bad: [], outputs: {} };
 const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.failed ? "error" : "ok";
 (async () => {
   const jobs = [];
   for (const id of only) {
+    if (id === "doctor") { jobs.push(...BROKEN.map((b, i) => [`หมอโค้ด ${i + 1}`, b])); continue; }
     const list = await (await fetch(id === "python" ? "lessons.json" : id + ".json")).json();
     list.forEach((l, n) => {
       l.tasks.forEach((task, t) => {
-        const lang = task.lang ?? LANGS[id], at = { lesson: n, task: t };
+        const lang = task.lang ?? LANGS[id], at = { course: id, lesson: n, task: t };
         jobs.push([`${id} ${n + 1} โจทย์ ${t + 1} เฉลย`, { lang, code: task.solution, task, at }, "pass"]);
         jobs.push([`${id} ${n + 1} โจทย์ ${t + 1} ตั้งต้น`, { lang, code: task.start, task, at }, "fail"]);
       });
@@ -30,12 +33,30 @@ const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.fa
   T.total = jobs.length;
   const next = async () => {
     for (let job; job = jobs.shift();) {
-      const [name, work, want] = job, r = await runCode(work);
+      const [name, work, want] = job;
+      if (!want) { await examine(name, work); continue; }
+      const r = await runCode(work);
       T.outputs[name] = r;
       if (got(r, work.task) !== want) T.bad.push(`${name}: ควรเป็น ${want}\n${r.message ?? r.error ?? r.failed ?? r.out}`);
-      document.getElementById("log").textContent = `ตรวจ ${++T.done} จาก ${T.total} พบปัญหา ${T.bad.length}\n\n${T.bad.join("\n\n")}`;
+      // โค้ดที่ถูกอยู่แล้ว หมอโค้ดต้องเงียบ
+      if (want === "ok" || want === "pass") {
+        const plainRun = want === "pass" ? null : r;
+        const d = work.lang === "sh" ? null : await diagnose({ lang: work.lang, code: work.code, out: plainRun ? plainRun.out : "มี" });
+        if (d) T.bad.push(`${name}: หมอโค้ดทักโค้ดที่ถูกอยู่แล้ว บรรทัด ${d.line} ${d.say}`);
+      }
+      show();
     }
   };
+  const show = () => document.getElementById("log").textContent = `ตรวจ ${++T.done} จาก ${T.total} พบปัญหา ${T.bad.length}\n\n${T.bad.join("\n\n")}`;
+  async function examine(name, [lang, code, line, fixed, word]) {
+    const r = await runCode({ lang, code, stdin: "20\n" });
+    const d = await diagnose({ lang, code, error: r.error, out: r.out });
+    T.outputs[name] = { code, d, r };
+    const wrong = !d ? "ไม่พูดอะไรเลย" : d.line !== line ? `ชี้บรรทัด ${d.line} ควรเป็น ${line}` : !d.say.includes(word) ? `คำอธิบายไม่มี "${word}"`
+      : fixed !== null && d.fix !== fixed ? `แก้เป็น:\n${d.fix}` : fixed && (await runCode({ lang, code: fixed, stdin: "20\n" })).error ? "โค้ดที่แก้แล้วยังพัง" : "";
+    if (wrong) T.bad.push(`${name} (${lang}): ${wrong}\n--- โค้ด\n${code}\n--- error\n${r.error ?? r.out}\n--- ได้\n${d?.say}`);
+    show();
+  }
   await Promise.all(Array.from({ length: 6 }, next));
   T.finished = true;
 })();

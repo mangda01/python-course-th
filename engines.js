@@ -314,6 +314,7 @@ function jsWorker() {
       ...tools, run, printed, code: source,
       request: (...a) => node.request(...a), sim: () => node,
       file: name => node.disk.get("/app/" + name),
+      put: (name, text) => { node.disk.set("/app/" + name, text); },
     }, explain);
     postMessage({ ...result, syntax: broken });
   };

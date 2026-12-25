@@ -14,7 +14,7 @@ PORT = 8765
 HOST = f"127.0.0.1:{PORT}"
 URL = f"http://{HOST}"
 TIMEOUT = 10
-COURSES = ("html", "js", "ts", "react", "node", "sql", "git")
+COURSES = ("html", "js", "ts", "react", "node", "sql", "git", "bugs", "projects", "work")
 STATIC = {".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".html": "text/html"}
 PARTS = re.compile(r"^--- (start|hint|solution|check|types|setup|stdin)$", re.M)
 
@@ -47,6 +47,8 @@ def load_course(name):
                 task = {"title": title, "ask": ask.strip(), **{k: v.strip("\n") for k, v in zip(parts[::2], parts[1::2])}}
                 if lang := re.fullmatch(r"โจทย์\((\w+)\)", kind):
                     task["lang"] = lang[1]
+                if "start" not in task:  # ขั้นต่อของโปรเจกต์ เริ่มจากโค้ดของขั้นก่อน
+                    task |= {"start": chapters[-1]["tasks"][-1]["solution"], "carry": True}
                 chapters[-1]["tasks"].append(task)
     return chapters
 
@@ -100,7 +102,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             job = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             check = None
             if "task" in job:
-                check = load_lessons()[job["lesson"]]["tasks"][job["task"]]["check"]
+                name = job.get("course", "python")
+                if name != "python" and name not in COURSES:
+                    raise ValueError(name)
+                chapters = load_lessons() if name == "python" else load_course(name)
+                check = chapters[job["lesson"]]["tasks"][job["task"]]["check"]
             result = run_code(job["code"], job.get("stdin", ""), check)
         except (KeyError, IndexError, TypeError, ValueError):
             self.send_error(400)
