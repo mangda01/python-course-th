@@ -112,7 +112,9 @@ async function races({ ev, until, go, ok, sleep }) {
   await fill("#task0", "lessons[0].tasks[0].solution"); await click("#task0", "ตรวจคำตอบ"); await fill("#task0", "'พังแล้ว('"); await until("progressOf('projects').done['0.0']", 60000);
   ok("แก้โค้ดระหว่างรอตรวจ ขั้นต่อไปได้โค้ดที่ผ่านจริง", await ev("progressOf('projects').code['0.1']===lessons[0].tasks[0].solution"));
 
-  await open("#python/2"); await fill("#task1", "'a = 1\\nb = 2\\nprint(a+b)'"); await click("#task1", "ดูทีละบรรทัด"); await fill("#task1", "'x = 9'"); await until("document.querySelector('#task1 .lines .now')", 60000);
+  await open("#python/2"); await fill("#task1", "'a = 1\\nb = 2\\nprint(a+b)'"); 
+  // กดแล้วแก้ในคำสั่งเดียว ถ้าแยกกัน Python อาจตอบก่อน แล้วภาพถูกล้างตามปกติเมื่อโค้ดเปลี่ยน
+  await ev(btn("#task1", "ดูทีละบรรทัด") + ".click();(()=>{const c=document.querySelector('#task1 .code textarea');c.value='x = 9';c.oninput()})()"); await until("document.querySelector('#task1 .lines .now')", 60000);
   ok("แก้โค้ดระหว่างรอ ภาพยังตรงกับโค้ดที่กดดู", await ev("document.querySelectorAll('#task1 .lines li').length===3"));
 
   await ev("(()=>{const p=progressOf('python');p.done['0.0']=true;p.quiz[0]=1;localStorage.setItem('python-course',JSON.stringify(p))})()"); await fill("#task0", "'print(1)'");
