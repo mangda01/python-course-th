@@ -108,7 +108,7 @@ async function showReview() {
     quizForm(now.map(i => i.item), {
       title: "คำถาม",
       note: q => make("a", { href: now[q].from, textContent: `กลับไปอ่าน ${now[q].title}` }),
-      finish: marks => { marks.forEach((right, q) => remember(now[q].key, right)); return items.length > now.length ? "ยังมีข้อที่ถึงกำหนดเหลืออยู่" : "ครบแล้วสำหรับวันนี้"; },
+      finish: marks => { mark("review/" + now[0].key); marks.forEach((right, q) => remember(now[q].key, right)); return items.length > now.length ? "ยังมีข้อที่ถึงกำหนดเหลืออยู่" : "ครบแล้วสำหรับวันนี้"; },
       again: "ทำรอบต่อไป", restart: showReview,
     }));
 }

@@ -4,6 +4,7 @@ Python: เฉลยต้องผ่าน โค้ดตั้งต้น�
 ภาษาอื่น: ตรวจแค่ว่าเนื้อหาครบ ส่วนการรันจริงให้เปิด test.html ในเบราว์เซอร์
 """
 import json
+import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -40,16 +41,26 @@ for n, lesson in enumerate(load_lessons(), 1):
     for e, (arg, code) in enumerate(re.findall(r"^```python ?(.*)\n([\s\S]*?)\n```$", lesson["lesson"], re.M), 1):
         stdin = arg.partition("in=")[2].replace("|", "\n") + "\n"
         jobs.append((f"บท {n} ตัวอย่าง {e}", code, stdin, None, "error" if arg.startswith("error") else "ok"))
+        if n != 7 or e != 2:  # บท 7 ตัวอย่าง 2 ตั้งใจให้วนไม่จบ
+            jobs.append((f"บท {n} ตัวอย่าง {e} ทีละบรรทัด", code, stdin, None, "walk"))
 
 
 def test(job):
     name, code, stdin, check, want = job
+    if want == "walk":  # ดูทีละบรรทัดต้องได้ผลเหมือนกดรัน และทุกขั้นชี้บรรทัดที่มีจริง
+        plain, walked = run_code(code, stdin), run_code(code, stdin, trace=True)
+        steps, lines = walked.get("steps"), len(code.split("\n"))
+        same = walked.get("more") or (plain["out"], bool(plain["error"])) == (walked.get("out"), bool(walked.get("error")))
+        if "SyntaxError" in (plain["error"] or ""):
+            return None if walked["error"] == plain["error"] else f"{name}: {walked}"
+        good = steps and (same or "random" in code) and all(1 <= s["line"] <= lines and s["note"] for s in steps)
+        return None if good else f"{name}: ดูทีละบรรทัดไม่ตรงกับรัน\n{plain}\n{str(walked)[:600]}"
     result = run_code(code, stdin, check)
     got = ("pass" if result.get("passed") else "fail") if check else ("error" if result["error"] else "ok")
     return None if got == want else f"{name}: ควรเป็น {want} แต่เป็น {got}\n{result}"
 
 
-with ThreadPoolExecutor(8) as pool:
+with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 2)) as pool:
     problems += filter(None, pool.map(test, jobs))
 print("\n".join(problems))
 print(f"ตรวจ {len(jobs)} รายการ พบปัญหา {len(problems)}")

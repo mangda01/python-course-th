@@ -5,33 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>เรียนเขียนโปรแกรม 0–100</title>
 <style>
+@font-face { font-family: Kodchasan; font-weight: 700; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/kodchasan@5/files/kodchasan-thai-700-normal.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: Kodchasan; font-weight: 700; font-display: swap; src: url(https://cdn.jsdelivr.net/npm/@fontsource/kodchasan@5/files/kodchasan-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f5f7f4, #111714);
-  --card: light-dark(#ffffff, #1a221e);
-  --ink: light-dark(#18211c, #e4ebe6);
-  --soft: light-dark(#56635b, #9dada3);
-  --line: light-dark(#d9e0da, #2e3a33);
-  --accent: light-dark(#0a6b4b, #5fd3a4);
-  --on-accent: light-dark(#ffffff, #0c1a14);
+  --bg: light-dark(#eff5f6, #10191d);
+  --card: light-dark(#ffffff, #18252a);
+  --ink: light-dark(#14262c, #e2ecee);
+  --soft: light-dark(#50656c, #9bb0b6);
+  --line: light-dark(#d0dde0, #2c3f46);
+  --accent: light-dark(#0b6a70, #63d0ce);
+  --on-accent: light-dark(#ffffff, #0b1a1d);
+  --ok: light-dark(#0a6b4b, #5fd3a4);
   --bad: light-dark(#a8321f, #ff9d8a);
-  --tint: light-dark(#e6f1eb, #1d3329);
-  --code: light-dark(#eef2ee, #0c110e);
+  --cat: #f29b45;
+  --code: light-dark(#e9f0f2, #0b1215);
 }
+[data-c=python] { --accent: light-dark(#235f9f, #8dbcf2); }
+[data-c=html] { --accent: light-dark(#ad4018, #ffa27c); }
+[data-c=js] { --accent: light-dark(#765e00, #ecc94b); }
+[data-c=ts] { --accent: light-dark(#3a53bd, #a9b8ff); }
+[data-c=react] { --accent: light-dark(#0a6b84, #6cd3ee); }
+[data-c=node] { --accent: light-dark(#2c742c, #8fd486); }
+[data-c=sql] { --accent: light-dark(#853a92, #e0a3ec); }
+[data-c=git] { --accent: light-dark(#ad3445, #ff9fa8); }
+[data-c=bugs] { --accent: light-dark(#596800, #c3d45a); }
+[data-c=projects] { --accent: light-dark(#985000, #ffb36b); }
+:root, [data-c] { --tint: color-mix(in srgb, var(--accent) 11%, var(--card)); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.8 "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 16px; border-right: 1px solid var(--line); }
+nav { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 24px 16px; border-right: 1px solid var(--line); }
 nav h1 { font-size: 21px; margin: 0 8px 12px; }
 nav p { margin: 4px 8px 16px; font-size: 14px; color: var(--soft); }
-progress { display: block; width: calc(100% - 16px); margin: 0 8px; height: 10px; accent-color: var(--accent); }
+progress { --fill: var(--accent); appearance: none; display: block; width: calc(100% - 16px); margin: 0 8px; height: 10px; border: 0; border-radius: 99px; overflow: hidden; background: var(--line); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--fill); border-radius: 99px; }
+progress::-moz-progress-bar { background: var(--fill); border-radius: 99px; }
 nav ol { list-style: none; margin: 0; padding: 0; }
 nav a { display: flex; gap: 10px; padding: 6px 8px; border-radius: 6px; color: inherit; text-decoration: none; font-size: 15px; line-height: 1.5; }
 nav a:hover { background: var(--tint); }
 nav a[aria-current] { background: var(--tint); font-weight: 700; }
 nav a span { flex: 0 0 1.6em; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
-nav a.passed span { color: var(--accent); font-weight: 700; }
+nav a.passed span { color: var(--ok); font-weight: 700; }
 main { max-width: 820px; width: 100%; margin: 0 auto; padding: 40px 32px 96px; }
+h1, h2, h3, h4, .brand, legend, .cheer strong, .map strong { font-family: Kodchasan, "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif; }
 h2 { font-size: 32px; line-height: 1.35; margin: 0 0 8px; text-wrap: balance; }
 h3 { font-size: 23px; line-height: 1.4; margin: 44px 0 8px; }
 h4 { font-size: 18px; margin: 28px 0 4px; }
@@ -53,22 +71,22 @@ blockquote { margin: 16px 0; padding: 10px 16px; background: var(--tint); border
 .doc pre { padding: 8px 12px; }
 .doc del, .doc ins { display: block; text-decoration: none; }
 .doc del { color: var(--bad); }
-.doc ins { color: var(--accent); }
+.doc ins { color: var(--ok); }
 .doc .bar, .bar.plain { padding: 0; }
 input.name { width: 100%; font: inherit; font-size: 26px; font-weight: 700; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; }
 .ed label { display: block; padding: 8px 14px 0; font-size: 14px; color: var(--soft); }
 .ed label textarea { margin: 4px 0 0; border-radius: 6px; padding: 6px 10px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
-button { font: inherit; font-size: 15px; padding: 4px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
+button { font: inherit; font-size: 15px; padding: 5px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; cursor: pointer; }
 button:hover { border-color: var(--accent); }
 button.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 button:disabled { opacity: .6; cursor: wait; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
 .out { margin: 0; border-radius: 0; border-top: 1px solid var(--line); background: var(--card); max-height: 420px; overflow: auto; }
 .out:empty { display: none; }
-.good { color: var(--accent); }
+.good { color: var(--ok); }
 .bad { color: var(--bad); }
-section.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 24px 20px; margin-top: 24px; }
+section.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px 24px 20px; margin-top: 24px; }
 fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 16px 0; min-width: 0; }
 fieldset:first-of-type { border-top: 0; }
 legend { float: left; width: 100%; font-weight: 700; }
@@ -88,13 +106,121 @@ iframe.offstage { position: fixed; left: 0; top: 0; width: 800px; height: 600px;
 .size input { flex: 1; accent-color: var(--accent); }
 body.home { display: block; }
 body.home > nav { display: none; }
+.soft { color: var(--soft); }
+#top { grid-column: 1 / -1; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 8px; margin-right: auto; color: inherit; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.brand .cat { width: 38px; }
+.chip { padding: 2px 12px; border-radius: 99px; background: color-mix(in srgb, var(--cat) 24%, var(--card)); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.round { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+.icon, .cat { display: inline-block; flex: none; line-height: 0; }
+.icon { width: 24px; }
+.icon svg, .cat svg { width: 100%; }
+.cat .ln { stroke: #33200f; }
+.tag { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; color: var(--accent); font-weight: 700; font-size: 15px; }
+.btn { display: inline-block; padding: 8px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; font-weight: 700; }
+.btn:hover { border-color: var(--accent); }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.main:hover { filter: brightness(1.1); }
+
+body.home main { max-width: 1080px; }
+.now-row { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+.hero, .day { border-radius: 20px; padding: 24px; }
+.hero { display: flex; gap: 24px; align-items: center; background: var(--tint); }
+.hero > div { flex: 1; min-width: 0; }
+.hero > .cat { width: 150px; animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.hero h2 { margin: 0; }
+.hero p { margin: 2px 0 14px; }
+.hero p.soft { margin: 0; }
+@keyframes pop { from { transform: scale(.7) rotate(-8deg); } }
+.beads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+.beads i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 45%, var(--card)); }
+.beads .ok { background: var(--accent); border-color: var(--accent); }
+.beads .here { background: var(--cat); border-color: var(--cat); outline: 3px solid color-mix(in srgb, var(--cat) 35%, transparent); }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.pick { display: flex; flex-direction: column; padding: 12px 16px; border-radius: 12px; text-align: left; font-size: 15px; line-height: 1.5; }
+.pick strong { font-size: 17px; }
+.day { background: var(--card); border: 1px solid var(--line); }
+.day h3 { margin: 0 0 8px; }
+.day p { margin: 10px 0 4px; font-size: 15px; }
+.day progress { width: 100%; margin: 0 0 12px; --fill: var(--cat); }
+.day select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-size: 15px; }
+.day > small { display: block; margin-top: 8px; color: var(--soft); font-size: 13px; line-height: 1.5; }
+.week { display: flex; justify-content: space-between; list-style: none; margin: 0; padding: 0; }
+.week li { display: grid; justify-items: center; gap: 4px; line-height: 1.2; color: var(--soft); }
+.week i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); }
+.week .on i { background: var(--cat); border-color: var(--cat); }
+.week .now { color: var(--ink); font-weight: 700; }
+.week .now i { border-color: var(--cat); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 20px; }
+.tabs [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.mapbox { position: relative; padding: 30px 12px 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.road { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.road .base { stroke: var(--line); stroke-width: 22; }
+.road .dash { stroke: var(--card); stroke-width: 2; stroke-dasharray: 8 12; }
+.road .gone { stroke: var(--cat); stroke-width: 22; }
+.map { position: relative; display: grid; gap: 26px 8px; list-style: none; margin: 0; padding: 0; }
+.map a { position: relative; display: flex; flex-direction: column; align-items: center; color: inherit; text-decoration: none; text-align: center; line-height: 1.4; }
+.disc { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 14px; border-radius: 50%; color: var(--accent); background: radial-gradient(closest-side, var(--tint) 82%, transparent 84%), conic-gradient(var(--accent) var(--part), var(--line) 0); transition: transform .15s; }
+.disc .icon { width: 32px; }
+.map a:hover .disc, .courses a:hover .icon { transform: translateY(-3px); }
+.map strong, .map small { padding: 0 6px; background: var(--card); }
+.map small { color: var(--soft); }
+.map a > .cat { position: absolute; top: -28px; z-index: 1; width: 46px; }
+
 .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 20px 0; }
-.courses a { display: block; height: 100%; padding: 16px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: inherit; text-decoration: none; }
+.courses a { display: flex; gap: 16px; height: 100%; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; }
 .courses a:hover { border-color: var(--accent); }
+.courses a > div { flex: 1; min-width: 0; }
+.courses .icon { width: 48px; height: 48px; padding: 11px; border-radius: 14px; background: var(--tint); color: var(--accent); transition: transform .15s; }
 .courses h3 { margin: 0; font-size: 20px; }
 .courses p { margin: 4px 0 10px; font-size: 15px; line-height: 1.6; }
 .courses progress { width: 100%; margin: 0; }
 .courses small { color: var(--soft); }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 20px; list-style: none; padding: 0; margin: 16px 0; }
+.badges li { display: flex; gap: 12px; align-items: center; color: var(--soft); }
+.badges .icon { width: 48px; height: 48px; padding: 11px; border-radius: 50%; border: 2px dashed var(--line); }
+.badges .won { color: var(--ink); }
+.badges .won .icon { border: 0; padding: 13px; background: var(--cat); color: #33200f; }
+.badges strong, .badges small { display: block; line-height: 1.5; }
+
+#cheers { position: fixed; right: 16px; bottom: 16px; z-index: 9; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }
+.cheer { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 8px 28px rgb(0 0 0 / .18); animation: rise .35s cubic-bezier(.3, 1.5, .5, 1); }
+.cheer > div { flex: 1; min-width: 0; line-height: 1.5; }
+.cheer .cat { width: 62px; }
+.cheer p { margin: 0; font-size: 15px; }
+.cheer a { color: var(--accent); font-weight: 700; }
+.cheer button { align-self: flex-start; padding: 0 9px; border: 0; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.bit { position: fixed; z-index: 10; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
+.comfort { display: flex; gap: 12px; align-items: center; margin-top: 10px; font-family: "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif; }
+.comfort:not(.good) { color: var(--ink); }
+.comfort.good { margin: 0; font-weight: 700; }
+.comfort .cat { width: 48px; }
+
+.steps { border-top: 1px solid var(--line); padding: 4px 14px 16px; }
+.steps .bar { align-items: center; padding: 8px 0; }
+.steps button:disabled { cursor: default; }
+.steps input { width: 100%; margin: 0; accent-color: var(--accent); }
+.steps .note { min-height: 3.6em; margin: 8px 0; padding: 8px 14px; border-radius: 10px; background: var(--tint); font-size: 16px; overflow-wrap: anywhere; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.lines { position: relative; margin: 0; padding: 8px 0; max-height: 420px; overflow: auto; border-radius: 10px; background: var(--code); list-style: none; counter-reset: n; font-size: 15px; line-height: 1.7; }
+.lines li { counter-increment: n; width: max-content; min-width: 100%; padding-right: 12px; border-left: 4px solid transparent; }
+.lines li::before { content: counter(n); display: inline-block; width: 2em; margin-right: 10px; text-align: right; color: var(--soft); font-family: Consolas, monospace; }
+.lines code { background: none; padding: 0; font-size: 15px; white-space: pre; }
+.lines .now { background: color-mix(in srgb, var(--cat) 32%, transparent); border-color: var(--cat); }
+.stage h4 { margin: 0 0 6px; font-size: 15px; }
+.stage section { margin-bottom: 12px; }
+.stage section + section { padding: 10px; border: 2px solid var(--accent); border-radius: 12px; }
+.stage p { margin: 0; font-size: 15px; }
+.var { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; font: 15px/1.6 Consolas, "Leelawadee UI", monospace; }
+.var small { color: var(--soft); font-size: 12px; }
+.value { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.var > .value:not(:has(.cell)) { padding: 0 10px; border-radius: 7px; background: var(--tint); }
+.cell { display: inline-grid; justify-items: center; padding: 0 9px 2px; border-radius: 7px; background: var(--tint); line-height: 1.5; }
+.fresh { border-color: var(--cat); }
+.fresh .value:not(:has(.cell)), .fresh .cell { background: color-mix(in srgb, var(--cat) 38%, var(--card)); }
+.screen { min-height: 3.2em; max-height: 200px; overflow: auto; margin: 0; border-radius: 10px; background: #0b1215; color: #d9f2e6; }
 .next { display: flex; justify-content: space-between; margin-top: 40px; }
 .next a { color: var(--accent); font-weight: 700; }
 @media (max-width: 860px) {
@@ -102,10 +228,18 @@ body.home > nav { display: none; }
   nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   nav ol { max-height: 220px; overflow-y: auto; }
   main { padding: 24px 16px 64px; }
+  .now-row, .stage { grid-template-columns: minmax(0, 1fr); }
+  #top { gap: 8px; padding: 0 12px; }
+  .hero { flex-direction: column; align-items: stretch; padding: 20px; gap: 6px; }
+  .hero > .cat { width: 84px; }
+  .hero h2 { font-size: 25px; }
 }
+@media (max-width: 350px) { .chip { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body class="home">
+<header id="top"></header>
 <nav aria-label="บทเรียน">
   <a class="home" href="#">← คอร์สทั้งหมด</a>
   <h1 id="course"></h1>
@@ -114,6 +248,7 @@ body.home > nav { display: none; }
   <ol id="list"></ol>
 </nav>
 <main id="main" tabindex="-1">กำลังโหลดบทเรียน…</main>
+<div id="cheers" role="status"></div>
 <script src="node-sim.js"></script>
 <script src="engines.js"></script>
 <script src="doctor.js"></script>
@@ -173,7 +308,7 @@ function md(text) {
       i++;
       const arg = rest.join(" ");
       root.append(RUNNABLE.includes(kind)
-        ? editor(code, { lang: kind, stdin: (arg.split("in=")[1] ?? "").replaceAll("|", "\n") })
+        ? editor(code, { lang: kind, walk: rest.includes("steps"), stdin: (arg.split("in=")[1] ?? "").replaceAll("|", "\n") })
         : make("pre", { textContent: code }));
     } else if (/^##+ /.test(line)) {
       const level = line.indexOf(" ");
@@ -209,7 +344,7 @@ function resultTable({ columns, rows, total, note }) {
   return make("div", {}, table, make("small", { textContent: total > rows.length ? `แสดง ${rows.length} จาก ${total} แถว` : `${total} แถว` }));
 }
 
-function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
+function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
   const isPage = lang === "html" || lang === "jsx";
   const code = make("textarea", { value: (key && saved.code[key]) ?? start, spellcheck: false, autocapitalize: "off", ariaLabel: "ช่องเขียนโค้ด" });
   const input = make("textarea", { value: stdin, rows: Math.max(1, stdin.split("\n").length), spellcheck: false });
@@ -223,7 +358,7 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
   const doc = make("div", { className: "doc", hidden: true });
   doc.setAttribute("aria-live", "polite");
   const run = make("button", { textContent: "▶ รัน", title: "Ctrl+Enter" });
-  const bar = make("div", { className: "bar" }, run);
+  const bar = make("div", { className: "bar" }, run), steps = make("div");
   const number = wrong => {
     gut.innerHTML = code.value.split("\n").map((_, i) => i + 1 === wrong ? `<b>${i + 1}</b>` : i + 1).join("\n");
   };
@@ -294,6 +429,7 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
   const busy = async (button, work, show) => {
     turn++;
     doc.hidden = true;
+    steps.replaceChildren();
     number();
     const engine = engineOf(lang);
     button.disabled = true;
@@ -322,23 +458,34 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
     }, code.value);
     return { later: true };
   };
-  run.onclick = () => isPage
+  run.onclick = () => {
+    if (key && course === "code") mark("code/" + key);  // งานที่เขียนเองก็นับเป็นการเรียน
+    return isPage
     ? busy(run, showView, r => r.error ? [bad(r.error)] : [])
     : busy(run, () => runCode({ lang, code: code.value, stdin: input.value + "\n", setup: task?.setup }), r => [
       ...(r.results ? r.results.map(resultTable) : [r.out || (r.error ? "" : "(รันสำเร็จ แต่ไม่มีอะไรถูกพิมพ์ออกมา)")]),
       ...(r.error ? [bad(r.error)] : [])]);
+  };
+  if (lang === "python") {
+    const see = make("button", { textContent: "ดูทีละบรรทัด", className: walk ? "main" : "" });
+    see.onclick = () => busy(see, () => runCode({ lang, code: code.value, stdin: input.value + "\n", trace: true }), r => {
+      if (r.steps?.length) steps.replaceChildren(stepper(code.value, r));
+      return r.error ? [bad(r.error)] : [];
+    });
+    bar.append(see);
+  }
   if (onCheck) {
     const check = make("button", { className: "main", textContent: "ตรวจคำตอบ" });
     check.onclick = () => busy(check, () => runCode({ lang, code: code.value, task, at: onCheck.at }), r => {
-      if (r.passed) { onCheck.passed(code.value); return [make("span", { className: "good", textContent: "✓ ผ่านแล้ว เก่งมาก" })]; }
-      return [bad("ยังไม่ผ่าน\n" + (r.message || r.error))];
+      if (r.passed) { onCheck.passed(code.value); return [make("div", { className: "comfort good" }, cat("happy"), "✓ ผ่านแล้ว เก่งมาก")]; }
+      return [bad("ยังไม่ผ่าน\n" + (r.message || r.error)), make("div", { className: "comfort" }, cat("think"), comfort([onCheck.at.course, onCheck.at.lesson + 1, onCheck.at.task + 1].join("/"), lang))];
     });
     bar.append(check);
   }
   const reset = make("button", { textContent: "คืนโค้ดเดิม" });
   reset.onclick = () => { code.value = start; code.oninput(); };
   bar.append(reset);
-  code.oninput = () => { fit(); if (key) { saved.code[key] = code.value; save(); } };
+  code.oninput = () => { fit(); steps.replaceChildren(); if (key) { saved.code[key] = code.value; save(); } };
   code.onkeydown = e => {
     if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); run.click(); }
     // กด Esc ก่อนแล้วค่อย Tab เพื่อออกจากช่องด้วยคีย์บอร์ด
@@ -350,7 +497,7 @@ function editor(start, { lang, stdin = "", key, task, onCheck } = {}) {
     } else delete code.dataset.leave;
   };
   fit();
-  return make("div", { className: "ed" }, make("div", { className: "code" }, gut, code), inputBox, bar, size, view, out, doc);
+  return make("div", { className: "ed" }, make("div", { className: "code" }, gut, code), inputBox, bar, size, view, out, steps, doc);
 }
 
 // ฟอร์มคำถาม ใช้ทั้งท้ายบทและหน้าทบทวน finish(ถูกไหมทีละข้อ) คืนข้อความต่อท้ายคะแนน
@@ -393,6 +540,7 @@ function quizCard(n) {
       marks.forEach((right, q) => remember(`${id}/${n + 1}/${q}`, right));
       saved.quiz[n] = Math.max(saved.quiz[n] || 0, score);
       save(); menu();
+      if (score >= PASS) celebrate(card, `${id}/${n + 1}/quiz`, passed(n));
       return score >= PASS ? "ผ่านแบบทดสอบแล้ว" : "ต้องได้อย่างน้อย 80% ลองทบทวนแล้วทำใหม่";
     },
   });
@@ -411,17 +559,18 @@ function taskCard(n, t) {
     skip.onclick = () => { saved.code[key] = task.start; save(); again(); };
     return make("section", { className: "card", id: "task" + t }, title, make("p", { textContent: "ผ่านขั้นก่อนหน้าแล้วขั้นนี้จะเปิด พร้อมโค้ดที่คุณเขียนไว้" }), skip);
   }
-  const passed = code => {
+  const pass = code => {
     saved.done[key] = true;
     const next = lessons[n].tasks[t + 1];
     if (next?.carry && saved.code[`${n}.${t + 1}`] === undefined) saved.code[`${n}.${t + 1}`] = code;
     save(); label(); menu();
+    celebrate(byId("task" + t), `${course}/${n + 1}/${t + 1}`, passed(n));
     if (next?.carry) byId("task" + (t + 1)).replaceWith(taskCard(n, t + 1));
   };
   const own = make("button", { textContent: "เอาโค้ดนี้ไปต่อยอดเอง" });
   own.onclick = () => newWork(lang, lessons[n].title, saved.code[key] ?? task.start);
   return make("section", { className: "card", id: "task" + t }, title, md(task.ask),
-    editor(task.carry ? saved.code[before] ?? task.start : task.start, { key, task, lang, stdin: task.stdin || "", onCheck: { at: { course, lesson: n, task: t }, passed } }),
+    editor(task.carry ? saved.code[before] ?? task.start : task.start, { key, task, lang, stdin: task.stdin || "", onCheck: { at: { course, lesson: n, task: t }, passed: pass } }),
     make("details", {}, make("summary", { textContent: "คำใบ้" }), md(task.hint)),
     make("details", {}, make("summary", { textContent: "ดูเฉลย (ลองเองก่อนนะ)" }), make("pre", { textContent: task.solution })),
     task.carry && !lessons[n].tasks[t + 1] ? own : "");
@@ -457,52 +606,10 @@ function showCourse(n) {
   const next = make("div", { className: "next" },
     n ? make("a", { href: link(n - 1), textContent: `← ${unitOf(course)}ก่อนหน้า` }) : "",
     n < lessons.length - 1 ? make("a", { href: link(n + 1), textContent: `${unitOf(course)}ถัดไป →` }) : make("a", { href: "#", textContent: "เลือกคอร์สต่อไป →" }));
-  byId("main").replaceChildren(make("h2", { textContent: `${unitOf(course)}ที่ ${n + 1} ${l.title}` }),
+  byId("main").replaceChildren(make("p", { className: "tag" }, icon(course), `${title} · ประมาณ ${minutesOf(l)} นาที`), make("h2", { textContent: `${unitOf(course)}ที่ ${n + 1} ${l.title}` }),
     aside ? make("details", {}, make("summary", { textContent: aside[0] }), md(aside[1])) : "",
     md(l.lesson), l.quiz.length ? quizCard(n) : "", ...l.tasks.map((_, t) => taskCard(n, t)), next);
   menu();
-}
-
-async function showHome() {
-  const at = location.hash;
-  document.title = "เรียนเขียนโปรแกรม 0–100";
-  const ids = Object.keys(COURSES);
-  const lists = await Promise.all(ids.map(load));
-  if (location.hash !== at) return;
-  const cards = ids.map((id, i) => {
-    const list = lists[i], store = progressOf(id), count = list.filter((_, n) => passedIn(list, store, n)).length;
-    const first = list.findIndex((_, n) => !passedIn(list, store, n));
-    const begun = Object.keys(store.quiz).length || Object.keys(store.done).length;
-    return make("li", {}, make("a", { href: `#${id}/${Math.max(0, first) + 1}` },
-      make("h3", { textContent: COURSES[id].title }), make("p", { textContent: COURSES[id].about }),
-      make("progress", { max: list.length, value: count, ariaLabel: `ความคืบหน้า ${COURSES[id].title}` }),
-      make("small", { textContent: count || begun ? `ผ่านแล้ว ${count} จาก ${list.length} ${unitOf(id)}` : `${list.length} ${unitOf(id)}` })));
-  });
-  const due = (await dueItems()).length;
-  if (location.hash !== at) return;
-  const group = practice => make("ul", { className: "courses" }, ...cards.filter((_, i) => !!COURSES[ids[i]].practice === practice));
-  const tile = (href, title, about, note) => make("li", {}, make("a", { href }, make("h3", { textContent: title }), make("p", { textContent: about }), make("small", { textContent: note })));
-  const works = progressOf("code").works?.length ?? 0;
-  byId("main").replaceChildren(make("h2", { textContent: "เรียนเขียนโปรแกรม 0–100" }),
-    md("เรียนจากบทเรียน ฝึกซ่อมโค้ด แล้วสร้างของจริงด้วยตัวเอง ทุกอย่างรันและตรวจได้ในหน้านี้ ไม่ต้องติดตั้งอะไร"),
-    make("ul", { className: "courses" },
-      tile("#code", "เขียนโค้ดเอง", "หน้าว่างให้เขียนอะไรก็ได้ 8 ภาษา โค้ดพังมีตัวช่วยบอกจุดผิด", works ? `มี ${works} งาน` : "เริ่มงานแรก"),
-      tile("#review", "ทบทวนวันนี้", "คำถามจากบทที่เรียนแล้ว กลับมาถามก่อนที่จะลืม", due ? `ถึงกำหนด ${due} ข้อ` : "ยังไม่มีข้อที่ถึงกำหนด")),
-    make("h3", { textContent: "เรียนพื้นฐาน" }), group(false),
-    make("h3", { textContent: "ฝึกให้ทำเป็น" }), group(true),
-    md(`## เริ่มจากไหนดี
-- **อยากทำเว็บ:** HTML และ CSS → JavaScript → Git → TypeScript → React → Node.js → SQL
-- **อยากทำงานกับข้อมูล งานอัตโนมัติ หรือ AI:** Python → SQL → Git
-- **ยังไม่แน่ใจ:** เริ่มที่ Python แล้วค่อยเลือกทาง
-
-## เรียนอย่างไรให้ทำเป็น
-1. **เรียนวันละบท** พิมพ์ตัวอย่างเอง แล้วแก้ให้ต่างจากเดิมก่อนไปต่อ อย่าคัดลอกวาง
-2. **ทบทวนทุกวัน** วันละ 10 ข้อ ใช้เวลาไม่ถึง 5 นาที
-3. **จบภาษาหนึ่งแล้ว** ทำคลินิกซ่อมโค้ดชุดของภาษานั้น ฝึกอ่าน error จนไม่กลัวมัน
-4. **ทำโปรเจกต์จริง** ของภาษานั้น โดยเปิดเฉลยให้น้อยที่สุด ติดได้ นั่นคือตอนที่กำลังเก่งขึ้น
-5. **สร้างของตัวเองหนึ่งชิ้น** ในหน้าเขียนโค้ดเอง แล้วเรียนคอร์ส "เอาไปใช้จริง" เพื่อนำมันขึ้นเว็บ
-
-ตัววัดว่าทำเป็นแล้วไม่ใช่จำนวนบทที่จบ แต่คือสร้างของที่คนอื่นใช้ได้ โดยไม่มีเฉลยให้ดู`));
 }
 
 // ที่อยู่: # หน้ารวม, #code/2 งานของฉัน, #review ทบทวน, #js/3 คอร์สและบท, #3 ลิงก์แบบเดิมของคอร์ส Python
@@ -510,6 +617,8 @@ async function route() {
   const [, id = "python", number = 1] = /^#(?:([a-z]+)\/?)?(\d+)?$/.exec(location.hash) ?? [];
   const own = id === "code" || id === "review", home = location.hash.length < 2 || own || !COURSES[id];
   document.body.classList.toggle("home", home);
+  document.body.dataset.c = home ? "" : id;
+  topBar();
   try {
     if (own) await (id === "code" ? showCode(location.hash.split("/")[1]) : showReview());
     else if (home) await showHome();
@@ -527,8 +636,10 @@ async function route() {
   }
   scrollTo(0, 0);
 }
-onhashchange = async () => { await route(); byId("main").focus({ preventScroll: true }); };
+onhashchange = async () => { byId("cheers").replaceChildren(); await route(); byId("main").focus({ preventScroll: true }); };
 </script>
+<script src="steps.js"></script>
+<script src="home.js"></script>
 <script src="practice.js"></script>
 <script>route();</script>
 </body>

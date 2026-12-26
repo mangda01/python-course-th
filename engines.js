@@ -518,7 +518,7 @@ async function runPage({ code, source = code, check }) {
 }
 
 // ---------- ประตูเดียวที่หน้าเว็บและ test.html เรียก ----------
-async function runCode({ lang, code, stdin = "", setup = "", task, at }) {
+async function runCode({ lang, code, stdin = "", setup = "", task, at, trace }) {
   const check = task?.check;
   if (lang === "js") return runJs({ code, check });
   if (lang === "ts") return runTs({ code, check, types: task?.types });
@@ -530,9 +530,9 @@ async function runCode({ lang, code, stdin = "", setup = "", task, at }) {
   }
   if (lang === "sh") return ENGINES.sh.run({ code, check, setup: task?.setup ?? setup });
   if (lang === "sql") return ENGINES.sql.run({ code, check });
-  if (!LOCAL) return ENGINES.python.run({ code, stdin, check });
+  if (!LOCAL) return ENGINES.python.run({ code, stdin, check, trace });
   try {
-    const reply = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, stdin, ...at }) });
+    const reply = await fetch("/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, stdin, trace, ...at }) });
     if (!reply.ok) throw new Error(reply.status);
     return await reply.json();
   } catch {

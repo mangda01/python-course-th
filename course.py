@@ -53,8 +53,8 @@ def load_course(name):
     return chapters
 
 
-def run_code(code, stdin="", check=None):
-    job = json.dumps({"code": code, "stdin": stdin, "check": check})
+def run_code(code, stdin="", check=None, trace=False):
+    job = json.dumps({"code": code, "stdin": stdin, "check": check, "trace": trace})
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         try:
             done = subprocess.run(
@@ -107,7 +107,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError(name)
                 chapters = load_lessons() if name == "python" else load_course(name)
                 check = chapters[job["lesson"]]["tasks"][job["task"]]["check"]
-            result = run_code(job["code"], job.get("stdin", ""), check)
+            result = run_code(job["code"], job.get("stdin", ""), check, bool(job.get("trace")))
         except (KeyError, IndexError, TypeError, ValueError):
             self.send_error(400)
             return
@@ -119,6 +119,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     allow_reuse_address = False  # บน Windows ค่า True ทำให้เปิดซ้อนพอร์ตเดิมได้
+    request_queue_size = 64  # หน้าเว็บขอหลายไฟล์พร้อมกัน
 
 
 if __name__ == "__main__":
