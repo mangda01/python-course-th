@@ -1,5 +1,6 @@
 // ตรวจชนิดและแปลง TypeScript กับ JSX เป็น JavaScript (ไม่ได้รันโค้ดของผู้เรียน)
-importScripts("https://cdn.jsdelivr.net/npm/typescript@6.0.3/lib/typescript.js");
+// ลองใหม่ครั้งคี่ (?1 ?3) ใช้เซิร์ฟเวอร์สำรองที่มีไฟล์เดียวกัน
+importScripts(`https://${/[13579]$/.test(location.search) ? "fastly" : "cdn"}.jsdelivr.net/npm/typescript@6.0.3/lib/typescript.js`);
 
 const OPTIONS = {
   strict: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,

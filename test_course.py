@@ -44,6 +44,11 @@ for n, lesson in enumerate(load_lessons(), 1):
         if n != 7 or e != 2:  # บท 7 ตัวอย่าง 2 ตั้งใจให้วนไม่จบ
             jobs.append((f"บท {n} ตัวอย่าง {e} ทีละบรรทัด", code, stdin, None, "walk"))
 
+# โค้ดที่รันได้ปกติ แต่เคยทำให้ดูทีละบรรทัดพังตอนแปลงค่าเป็นข้อความ
+jobs.append(("เลขหลายพันหลัก ทีละบรรทัด", "x = 10 ** 5000\nprint('ok')", "", None, "walk"))
+jobs.append(("error ที่แปลงเป็นข้อความไม่ได้ ทีละบรรทัด",
+             "class E(Exception):\n    def __str__(self):\n        return 1 / 0\ntry:\n    raise E()\nexcept E:\n    print('ok')", "", None, "walk"))
+
 
 def test(job):
     name, code, stdin, check, want = job

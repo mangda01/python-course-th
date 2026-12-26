@@ -5,6 +5,7 @@
 <style>iframe.offstage { position: fixed; left: 0; top: 0; width: 800px; height: 600px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }</style>
 <pre id="log">กำลังตรวจ… (เลือกบางคอร์สได้ เช่น test.html?js,sql)</pre>
 <script src="node-sim.js"></script>
+<script src="download.js"></script>
 <script src="engines.js"></script>
 <script src="doctor.js"></script>
 <script src="doctor-test.js"></script>
@@ -22,7 +23,28 @@ const LOAD = [
   ["ค้างตลอดต้องบอก แล้วกดใหม่ได้", () => answers(fake("hang", "hang", "ready"), 2), "บอกว่าโหลดไม่ได้,ok"],
   ["พังไปก่อนกดรัน กดครั้งแรกต้องได้", async () => { const e = fake("broken", "broken", "ready"); e.start(); await new Promise(r => setTimeout(r, 1500)); return answers(e, 1); }, "ok"],
 ];
-const T = { total: 0, done: 0, bad: [], outputs: {} };
+// เซิร์ฟเวอร์ปลอม: ส่งครบ ขาดกลางทาง ค้างกลางทาง หรือไม่ตอบเลย
+const servers = kinds => (url, { signal }) => {
+  const kind = kinds[url[0]];
+  const cut = new Promise((_, no) => signal.addEventListener("abort", () => no(signal.reason)));
+  if (kind === "silent") return cut;
+  return Promise.resolve(new Response(new ReadableStream({ async start(c) {
+    c.enqueue(new Uint8Array(10));
+    if (kind === "broken") return c.error(new TypeError("network error"));
+    if (kind === "stuck") return cut.catch(e => c.error(e));
+    c.enqueue(new Uint8Array(5)); c.close();
+  } })));
+};
+const fetched = (...kinds) => downloadAll(kinds.map((_, i) => `${i}/`), ["a", "b"], { stall: 300, get: servers(kinds) })
+  .then(({ host, files }) => `${host} ${[...files.values()].map(f => f.size)}`, () => "บอกว่าโหลดไม่ได้");
+LOAD.push(
+  ["เซิร์ฟเวอร์แรกปกติ", () => fetched("good", "good"), "0/ 15,15"],
+  ["ไฟล์ขาดกลางทาง ใช้เซิร์ฟเวอร์สำรอง", () => fetched("broken", "good"), "1/ 15,15"],
+  ["ไฟล์ค้างกลางทาง ใช้เซิร์ฟเวอร์สำรอง", () => fetched("stuck", "good"), "1/ 15,15"],
+  ["เซิร์ฟเวอร์ไม่ตอบ ใช้เซิร์ฟเวอร์สำรอง", () => fetched("silent", "good"), "1/ 15,15"],
+  ["เสียทั้งคู่ต้องบอก", () => fetched("stuck", "broken"), "บอกว่าโหลดไม่ได้"],
+);
+const T = { total: 0, done: 0, bad: [], again: [], outputs: {} };
 const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.failed ? "error" : "ok";
 (async () => {
   const jobs = [];
@@ -42,39 +64,44 @@ const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.fa
     });
   }
   T.total = jobs.length;
-  const next = async () => {
-    for (let job; job = jobs.shift();) {
-      const [name, work, want] = job;
-      if (!want) { await examine(name, work); continue; }
-      if (typeof work === "function") {
-        const r = await Promise.race([work(), new Promise(r => setTimeout(r, 8000, "ค้างไม่จบ"))]);
-        if (r !== want) T.bad.push(`${name}: ได้ ${r} ควรเป็น ${want}`);
-        show();
-        continue;
-      }
-      const r = await runCode(work);
-      T.outputs[name] = r;
-      if (got(r, work.task) !== want) T.bad.push(`${name}: ควรเป็น ${want}\n${r.message ?? r.error ?? r.failed ?? r.out}`);
-      // โค้ดที่ถูกอยู่แล้ว หมอโค้ดต้องเงียบ
-      if (want === "ok" || want === "pass") {
-        const plainRun = want === "pass" ? null : r;
-        const d = work.lang === "sh" ? null : await diagnose({ lang: work.lang, code: work.code, out: plainRun ? plainRun.out : "มี" });
-        if (d) T.bad.push(`${name}: หมอโค้ดทักโค้ดที่ถูกอยู่แล้ว บรรทัด ${d.line} ${d.say}`);
-      }
-      show();
+  // ตรวจหนึ่งรายการ คืนข้อความปัญหา หรือค่าว่างถ้าไม่มี
+  const attempt = async ([name, work, want]) => {
+    if (!want) return examine(name, work);
+    if (typeof work === "function") {
+      const r = await Promise.race([work(), new Promise(r => setTimeout(r, 8000, "ค้างไม่จบ"))]);
+      return r === want ? "" : `${name}: ได้ ${r} ควรเป็น ${want}`;
     }
+    const r = await runCode(work);
+    T.outputs[name] = r;
+    if (got(r, work.task) !== want) return `${name}: ควรเป็น ${want}\n${r.message ?? r.error ?? r.failed ?? r.out}`;
+    if (want !== "ok" && want !== "pass" || work.lang === "sh") return "";
+    // โค้ดที่ถูกอยู่แล้ว หมอโค้ดต้องเงียบ
+    const d = await diagnose({ lang: work.lang, code: work.code, out: want === "ok" ? r.out : "มี" });
+    return d ? `${name}: หมอโค้ดทักโค้ดที่ถูกอยู่แล้ว บรรทัด ${d.line} ${d.say}` : "";
   };
-  const show = () => document.getElementById("log").textContent = `ตรวจ ${++T.done} จาก ${T.total} พบปัญหา ${T.bad.length}\n\n${T.bad.join("\n\n")}`;
   async function examine(name, [lang, code, line, fixed, word]) {
     const r = await runCode({ lang, code, stdin: "20\n" });
     const d = await diagnose({ lang, code, error: r.error, out: r.out });
     T.outputs[name] = { code, d, r };
     const wrong = !d ? "ไม่พูดอะไรเลย" : d.line !== line ? `ชี้บรรทัด ${d.line} ควรเป็น ${line}` : !d.say.includes(word) ? `คำอธิบายไม่มี "${word}"`
       : fixed !== null && d.fix !== fixed ? `แก้เป็น:\n${d.fix}` : fixed && (await runCode({ lang, code: fixed, stdin: "20\n" })).error ? "โค้ดที่แก้แล้วยังพัง" : "";
-    if (wrong) T.bad.push(`${name} (${lang}): ${wrong}\n--- โค้ด\n${code}\n--- error\n${r.error ?? r.out}\n--- ได้\n${d?.say}`);
+    return wrong && `${name} (${lang}): ${wrong}\n--- โค้ด\n${code}\n--- error\n${r.error ?? r.out}\n--- ได้\n${d?.say}`;
+  }
+  const show = () => document.getElementById("log").textContent = `ตรวจ ${T.done} จาก ${T.total} พบปัญหา ${T.bad.length}\n\n${T.bad.join("\n\n")}${T.again.length ? `\n\nพลาดตอนรันพร้อมกันหลายข้อ แต่ผ่านเมื่อรันทีละข้อ:\n${T.again.join("\n")}` : ""}`;
+  const missed = [];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let job; job = jobs.shift();) {
+      if (await attempt(job)) missed.push(job);
+      T.done++;
+      show();
+    }
+  }));
+  // โจทย์ที่จับเวลาอาจพลาดเพราะเครื่องรับหลายข้อพร้อมกัน จึงตรวจซ้ำทีละข้อแบบที่ผู้เรียนใช้จริง
+  for (const job of missed) {
+    const problem = await attempt(job);
+    problem ? T.bad.push(problem) : T.again.push(job[0]);
     show();
   }
-  await Promise.all(Array.from({ length: 6 }, next));
   T.finished = true;
 })();
 </script>

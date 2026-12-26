@@ -110,7 +110,7 @@ function cheer(mood, title, text, more) {
   setTimeout(() => card.remove(), more ? 12000 : 6000);
 }
 function confetti(from) {
-  if (still()) return;
+  if (still() || !from.isConnected) return;
   const { left, top, width } = from.getBoundingClientRect(), colors = ["#f29b45", "#2f9e78", "#3b7dd8", "#d9577a", "#ecc94b"];
   for (let i = 0; i < 24; i++) {
     const bit = make("i", { className: "bit" });

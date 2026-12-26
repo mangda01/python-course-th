@@ -98,6 +98,12 @@ class Short(reprlib.Repr):
     def __init__(self):
         super().__init__(maxlevel=2, maxlist=6, maxtuple=6, maxdict=4, maxset=6, maxstring=40, maxother=40)
 
+    def repr1(self, x, level):
+        try:
+            return super().repr1(x, level)
+        except Exception:  # เช่นเลขหลายพันหลักที่ Python ไม่ยอมแปลงเป็นข้อความ
+            return f"{type(x).__name__}(…)"
+
     def repr_instance(self, x, level):
         # ไม่เรียก __repr__ ของผู้เรียน เพราะอาจพังหรือพิมพ์อะไรออกมา
         return f"{type(x).__name__}(…)" if type(x).__module__ == "__main__" else super().repr_instance(x, level)
@@ -211,8 +217,12 @@ class Tracer:
                 state["last"] = line
         elif event == "exception":
             kind, value, _ = arg
+            try:
+                said = str(value)
+            except Exception:  # __str__ ของผู้เรียนพังเองได้
+                said = ""
             if kind is not StopIteration and state["last"]:
-                self.add(frame.f_lineno, f"บรรทัดนี้เกิด {tick(kind.__name__)}: {tick(str(value) or kind.__name__)}")
+                self.add(frame.f_lineno, f"บรรทัดนี้เกิด {tick(kind.__name__)}: {tick(said or kind.__name__)}")
             state["last"] = None
         elif event == "return":
             self.finish(frame, None, arg)

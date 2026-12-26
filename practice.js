@@ -15,12 +15,8 @@ const LANG_NAME = { python: "Python", html: "HTML, CSS และ JavaScript", js
 const FILE_END = { python: "py", html: "html", js: "js", ts: "ts", jsx: "jsx", node: "mjs", sql: "sql", sh: "sh" };
 
 function newWork(lang, name, code) {
-  const store = progressOf("code");
-  store.works ??= [];
-  const id = String(Math.max(0, ...store.works.map(w => Number(w.id))) + 1);
-  store.works.push({ id, lang, name });
-  store.code[id] = code;
-  localStorage.setItem("code-course", JSON.stringify(store));
+  const id = String(Math.max(0, ...(progressOf("code").works ?? []).map(w => Number(w.id))) + 1);
+  change("code", s => { (s.works ??= []).push({ id, lang, name }); s.code[id] = code; });
   location.hash = `#code/${id}`;
 }
 
@@ -47,7 +43,10 @@ function showCode(id) {
     return;
   }
   const name = make("input", { type: "text", value: work.name, ariaLabel: "ชื่องาน", className: "name" });
-  name.oninput = () => { work.name = name.value.trim() || "งานไม่มีชื่อ"; save(); };
+  name.oninput = () => {
+    work.name = name.value.trim() || "งานไม่มีชื่อ";
+    change("code", s => { const w = s.works?.find(w => w.id === id); if (w) w.name = work.name; });
+  };
   const keep = make("button", { textContent: "บันทึกเป็นไฟล์" });
   keep.onclick = () => {
     const url = URL.createObjectURL(new Blob([saved.code[id]], { type: "text/plain" }));
@@ -57,9 +56,7 @@ function showCode(id) {
   const drop = make("button", { textContent: "ลบงานนี้" });
   drop.onclick = () => {
     if (!confirm(`ลบ "${work.name}" ถาวรใช่ไหม กู้คืนไม่ได้`)) return;
-    saved.works = saved.works.filter(w => w !== work);
-    delete saved.code[id];
-    save();
+    change("code", s => { s.works = s.works?.filter(w => w.id !== id); delete s.code[id]; });
     location.hash = "#code";
   };
   const aside = asideOf(work.lang);
@@ -75,7 +72,9 @@ const ROUND = 10;
 const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
 const reviewStore = () => JSON.parse(localStorage.getItem("review") || "{}");
 function remember(id, right) {
-  const store = reviewStore(), step = right ? Math.min((store[id]?.[1] ?? -1) + 1, GAPS.length - 1) : 0;
+  const store = reviewStore();
+  if (right && store[id]?.[0] > today()) return;  // ยังไม่ถึงกำหนด ตอบถูกซ้ำวันเดียวกันไม่ได้แปลว่าจำได้นาน
+  const step = right ? Math.min((store[id]?.[1] ?? -1) + 1, GAPS.length - 1) : 0;
   store[id] = [today() + GAPS[step], step];
   localStorage.setItem("review", JSON.stringify(store));
 }

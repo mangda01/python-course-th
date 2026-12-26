@@ -1,5 +1,6 @@
 // รัน SQL ด้วย SQLite ในเบราว์เซอร์ ทุกครั้งที่รันเริ่มจากฐานข้อมูลร้านค้าชุดเดิมเสมอ
-const SQLJS = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/";
+// ลองใหม่ครั้งคี่ (?1 ?3) ใช้เซิร์ฟเวอร์สำรองที่มีไฟล์เดียวกัน
+const SQLJS = `https://${/[13579]$/.test(location.search) ? "fastly" : "cdn"}.jsdelivr.net/npm/sql.js@1.17.0/dist/`;
 importScripts(SQLJS + "sql-wasm.js");
 
 const SHOP = `

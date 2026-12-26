@@ -66,8 +66,8 @@ function engine(file, name, type = "classic", limits = [45, 120]) {
 }
 
 const ENGINES = {
-  python: engine("worker.js", "Python", "module"),
-  sql: engine("sql-worker.js", "ฐานข้อมูล"),
+  python: engine("worker.js", "Python", "module", [180, 180]),  // worker.js เฝ้าการค้างเองแล้ว เวลานี้เผื่อเน็ตช้า
+  sql: engine("sql-worker.js", "ฐานข้อมูล", "classic", [20, 90]),
   ts: engine("ts-worker.js", "TypeScript"),
   sh: engine("shell-worker.js", "Terminal"),
 };
@@ -433,8 +433,17 @@ function pageHarness(source, check, sameLines) {
 
   addEventListener("load", async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
+    // innerWidth เปลี่ยนก่อนที่เบราว์เซอร์จะจัดหน้าเสร็จ ช่วงนั้นทุกกล่องวัดได้ 0 หรือได้ขนาดเก่า
+    const ready = async want => {
+      for (const end = Date.now() + 5000; Date.now() < end;) {
+        const root = document.documentElement, px = want ?? innerWidth;
+        if (innerWidth === px && root.clientWidth <= px && root.clientWidth > px - 30 && root.getBoundingClientRect().width) return true;
+        await wait(10);
+      }
+    };
     await wait(30);
     if (!check) {
+      await ready();
       send({ height: document.documentElement.offsetHeight });
       await wait(150);
       send({ settled: { out: logs.join("\n"), error: failure || null } });
@@ -465,12 +474,10 @@ function pageHarness(source, check, sameLines) {
       field.dispatchEvent(new Event("input", { bubbles: true }));
       field.dispatchEvent(new Event("change", { bubbles: true }));
     };
-    const width = async px => {
-      send({ width: px });
-      for (let i = 0; i < 100 && innerWidth !== px; i++) await wait(10);
-    };
+    const width = async px => { send({ width: px }); await ready(px); };
     if (failure) return send({ settled: { passed: false, error: failure } });
-    for (let i = 0; i < 300 && !innerWidth; i++) await wait(10); // เครื่องช้า กรอบอาจยังไม่ได้ขนาด
+    // 800 คือความกว้างของ .offstage ถ้าเบราว์เซอร์ไม่ยอมจัดหน้า เช่นสลับไปแท็บอื่น ห้ามตัดสินจากค่าที่วัดผิด
+    if (!await ready(800)) return send({ settled: { passed: false, message: "เบราว์เซอร์ยังแสดงหน้าไม่เสร็จ จึงยังตรวจไม่ได้ เปิดหน้านี้ค้างไว้แล้วกดตรวจอีกครั้ง" } });
     const result = await judge(check, {
       ...tools, $, all, css, color, type, width, wait, logs, code: source,
       focused: () => focused,

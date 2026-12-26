@@ -280,7 +280,13 @@ const unitOf = id => COURSES[id].unit ?? "บท";
 const EMPTY = '{"quiz":{},"done":{},"code":{}}';
 const progressOf = id => JSON.parse(localStorage.getItem(id + "-course") || EMPTY);
 let course, saved;
-const save = () => localStorage.setItem(course + "-course", JSON.stringify(saved));
+// อ่านของล่าสุดก่อนเขียนเสมอ เพราะอาจเปิดไว้หลายแท็บ หรือผลตรวจมาถึงหลังย้ายไปวิชาอื่นแล้ว
+function change(id, edit) {
+  const store = progressOf(id);
+  edit(store);
+  localStorage.setItem(id + "-course", JSON.stringify(store));
+  if (id === course) saved = store;
+}
 const byId = id => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -387,9 +393,10 @@ function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
     code.oninput();
     run.click();
   };
-  let turn = 0;
+  let turn = 0, ran;
   const help = async ({ error, message, out: printed }) => {
     const mine = turn, text = code.value;
+    if (text !== ran) return;  // แก้โค้ดไปแล้วระหว่างรอ คำแนะนำของโค้ดเก่าจะชี้ผิดบรรทัด
     const trouble = error ?? (lang === "sql" && /near "|no such |ambiguous|misuse of|unrecognized|incomplete/.test(message ?? "") ? message : null);
     const found = await diagnose({ lang, code: text, error: trouble, out: printed });
     if (mine !== turn || (!found && !trouble)) return;
@@ -428,6 +435,7 @@ function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
   };
   const busy = async (button, work, show) => {
     turn++;
+    ran = code.value;
     doc.hidden = true;
     steps.replaceChildren();
     number();
@@ -440,7 +448,10 @@ function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
     const retry = () => { if (engine?.retrying() && !engine.loaded()) out.replaceChildren(wait()); };
     out.replaceChildren(wait());
     addEventListener("engine-retry", retry);
-    const result = await work();
+    const result = await work().catch(e => {
+      console.error(e);
+      return { error: "โหลดไฟล์ที่ต้องใช้ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดใหม่อีกครั้ง" };
+    });
     removeEventListener("engine-retry", retry);
     button.disabled = false;
     out.replaceChildren(...show(result));
@@ -475,24 +486,30 @@ function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
   };
   if (lang === "python") {
     const see = make("button", { textContent: "ดูทีละบรรทัด", className: walk ? "main" : "" });
-    see.onclick = () => busy(see, () => runCode({ lang, code: code.value, stdin: input.value + "\n", trace: true }), r => {
-      if (r.steps?.length) steps.replaceChildren(stepper(code.value, r));
-      return r.error ? [bad(r.error)] : [];
-    });
+    see.onclick = () => {
+      const text = code.value;
+      busy(see, () => runCode({ lang, code: text, stdin: input.value + "\n", trace: true }), r => {
+        if (r.steps?.length) steps.replaceChildren(stepper(text, r));
+        return r.error ? [bad(r.error)] : [];
+      });
+    };
     bar.append(see);
   }
   if (onCheck) {
     const check = make("button", { className: "main", textContent: "ตรวจคำตอบ" });
-    check.onclick = () => busy(check, () => runCode({ lang, code: code.value, task, at: onCheck.at }), r => {
-      if (r.passed) { onCheck.passed(code.value); return [make("div", { className: "comfort good" }, cat("happy"), "✓ ผ่านแล้ว เก่งมาก")]; }
-      return [bad("ยังไม่ผ่าน\n" + (r.message || r.error)), make("div", { className: "comfort" }, cat("think"), comfort([onCheck.at.course, onCheck.at.lesson + 1, onCheck.at.task + 1].join("/"), lang))];
-    });
+    check.onclick = () => {
+      const text = code.value;
+      busy(check, () => runCode({ lang, code: text, task, at: onCheck.at }), r => {
+        if (r.passed) { onCheck.passed(text); return [make("div", { className: "comfort good" }, cat("happy"), "✓ ผ่านแล้ว เก่งมาก")]; }
+        return [bad("ยังไม่ผ่าน\n" + (r.message || r.error)), make("div", { className: "comfort" }, cat("think"), comfort([onCheck.at.course, onCheck.at.lesson + 1, onCheck.at.task + 1].join("/"), lang))];
+      });
+    };
     bar.append(check);
   }
   const reset = make("button", { textContent: "คืนโค้ดเดิม" });
   reset.onclick = () => { code.value = start; code.oninput(); };
   bar.append(reset);
-  code.oninput = () => { fit(); steps.replaceChildren(); if (key) { saved.code[key] = code.value; save(); } };
+  code.oninput = () => { fit(); steps.replaceChildren(); if (key) change(course, s => { s.code[key] = code.value; }); };
   code.onkeydown = e => {
     if (e.key === "Enter" && e.ctrlKey) { e.preventDefault(); run.click(); }
     // กด Esc ก่อนแล้วค่อย Tab เพื่อออกจากช่องด้วยคีย์บอร์ด
@@ -545,8 +562,8 @@ function quizCard(n) {
     finish(marks) {
       const score = marks.filter(Boolean).length / quiz.length;
       marks.forEach((right, q) => remember(`${id}/${n + 1}/${q}`, right));
-      saved.quiz[n] = Math.max(saved.quiz[n] || 0, score);
-      save(); menu();
+      change(id, s => { s.quiz[n] = Math.max(s.quiz[n] || 0, score); });
+      menu();
       if (score >= PASS) celebrate(card, `${id}/${n + 1}/quiz`, passed(n));
       return score >= PASS ? "ผ่านแบบทดสอบแล้ว" : "ต้องได้อย่างน้อย 80% ลองทบทวนแล้วทำใหม่";
     },
@@ -555,32 +572,36 @@ function quizCard(n) {
 }
 
 function taskCard(n, t) {
-  const task = lessons[n].tasks[t], key = `${n}.${t}`, before = `${n}.${t - 1}`, lang = task.lang ?? COURSES[course].lang;
-  const title = make("h3"), name = task.carry || lessons[n].tasks[t + 1]?.carry ? "ขั้นที่" : "โจทย์";
+  const id = course, task = lessons[n].tasks[t], next = lessons[n].tasks[t + 1], key = `${n}.${t}`, before = `${n}.${t - 1}`, lang = task.lang ?? COURSES[course].lang;
+  const title = make("h3"), name = task.carry || next?.carry ? "ขั้นที่" : "โจทย์";
   const label = () => { title.textContent = `${name} ${t + 1}: ${task.title}${saved.done[key] ? " ✓" : ""}`; };
   label();
   const again = () => byId("task" + t).replaceWith(taskCard(n, t));
   // ขั้นต่อของโปรเจกต์เริ่มจากโค้ดที่ผู้เรียนทำผ่านแล้วในขั้นก่อน
   if (task.carry && !saved.done[before] && saved.code[key] === undefined) {
     const skip = make("button", { textContent: "ข้ามมาทำขั้นนี้ โดยใช้เฉลยของขั้นก่อน" });
-    skip.onclick = () => { saved.code[key] = task.start; save(); again(); };
+    skip.onclick = () => { change(id, s => { s.code[key] = task.start; }); again(); };
     return make("section", { className: "card", id: "task" + t }, title, make("p", { textContent: "ผ่านขั้นก่อนหน้าแล้วขั้นนี้จะเปิด พร้อมโค้ดที่คุณเขียนไว้" }), skip);
   }
   const pass = code => {
-    saved.done[key] = true;
-    const next = lessons[n].tasks[t + 1];
-    if (next?.carry && saved.code[`${n}.${t + 1}`] === undefined) saved.code[`${n}.${t + 1}`] = code;
-    save(); label(); menu();
-    celebrate(byId("task" + t), `${course}/${n + 1}/${t + 1}`, passed(n));
-    if (next?.carry) byId("task" + (t + 1)).replaceWith(taskCard(n, t + 1));
+    change(id, s => {
+      s.done[key] = true;
+      if (next?.carry) s.code[`${n}.${t + 1}`] ??= code;
+    });
+    // ย้ายไปหน้าอื่นก่อนผลออก: จดผลไว้พอ ห้ามแตะหน้าที่กำลังเปิดอยู่
+    const here = card.isConnected;
+    if (here) { label(); menu(); }
+    celebrate(card, `${id}/${n + 1}/${t + 1}`, here && passed(n));
+    if (here && next?.carry) byId("task" + (t + 1)).replaceWith(taskCard(n, t + 1));
   };
   const own = make("button", { textContent: "เอาโค้ดนี้ไปต่อยอดเอง" });
   own.onclick = () => newWork(lang, lessons[n].title, saved.code[key] ?? task.start);
-  return make("section", { className: "card", id: "task" + t }, title, md(task.ask),
-    editor(task.carry ? saved.code[before] ?? task.start : task.start, { key, task, lang, stdin: task.stdin || "", onCheck: { at: { course, lesson: n, task: t }, passed: pass } }),
+  const card = make("section", { className: "card", id: "task" + t }, title, md(task.ask),
+    editor(task.carry ? saved.code[before] ?? task.start : task.start, { key, task, lang, stdin: task.stdin || "", onCheck: { at: { course: id, lesson: n, task: t }, passed: pass } }),
     make("details", {}, make("summary", { textContent: "คำใบ้" }), md(task.hint)),
     make("details", {}, make("summary", { textContent: "ดูเฉลย (ลองเองก่อนนะ)" }), make("pre", { textContent: task.solution })),
-    task.carry && !lessons[n].tasks[t + 1] ? own : "");
+    task.carry && !next ? own : "");
+  return card;
 }
 
 const passedIn = (list, store, n) => (!list[n].quiz.length || (store.quiz[n] || 0) >= PASS) && list[n].tasks.every((_, t) => store.done[`${n}.${t}`]);
@@ -622,7 +643,7 @@ function showCourse(n) {
 // ที่อยู่: # หน้ารวม, #code/2 งานของฉัน, #review ทบทวน, #js/3 คอร์สและบท, #3 ลิงก์แบบเดิมของคอร์ส Python
 async function route() {
   const [, id = "python", number = 1] = /^#(?:([a-z]+)\/?)?(\d+)?$/.exec(location.hash) ?? [];
-  const own = id === "code" || id === "review", home = location.hash.length < 2 || own || !COURSES[id];
+  const at = location.hash, own = id === "code" || id === "review", home = location.hash.length < 2 || own || !COURSES[id];
   document.body.classList.toggle("home", home);
   document.body.dataset.c = home ? "" : id;
   topBar();
@@ -631,6 +652,7 @@ async function route() {
     else if (home) await showHome();
     else {
       const list = await load(id);
+      if (location.hash !== at) return;  // เปลี่ยนใจกดหน้าอื่นระหว่างรอโหลด
       course = id;
       saved = progressOf(id);
       lessons = list;
@@ -639,6 +661,7 @@ async function route() {
     }
   } catch (e) {
     console.error(e);
+    if (location.hash !== at) return;
     byId("main").textContent = LOCAL ? "โหลดบทเรียนไม่ได้ ให้ดับเบิลคลิก เริ่มเรียน.bat แล้วเปิดใหม่" : "โหลดบทเรียนไม่ได้ ตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่";
   }
   scrollTo(0, 0);
