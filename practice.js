@@ -39,7 +39,7 @@ function showCode(id) {
       make("h3", { textContent: "งานของฉัน" }),
       saved.works.length ? make("ul", { className: "courses" }, ...[...saved.works].reverse().map(w => make("li", {}, make("a", { href: `#code/${w.id}` }, make("h3", { textContent: w.name }), make("small", { textContent: LANG_NAME[w.lang] })))))
         : make("p", { textContent: "ยังไม่มีงาน เลือกภาษาด้านบนเพื่อเริ่ม" }),
-      md("> งานเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์งานจะหาย งานสำคัญให้กด **บันทึกเป็นไฟล์** เก็บไว้ด้วย"));
+      md("> งานเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์งานจะหาย งานสำคัญให้กด **บันทึกเป็นไฟล์** เก็บไว้ด้วย หรือสำรองทุกอย่างพร้อมกันได้ที่ท้ายหน้าแรก"));
     return;
   }
   const name = make("input", { type: "text", value: work.name, ariaLabel: "ชื่องาน", className: "name" });

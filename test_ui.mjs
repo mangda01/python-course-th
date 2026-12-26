@@ -152,6 +152,49 @@ async function warm({ go, until, ok }) {
   ok("โหลดตัวรันครบ", true);
 }
 
+async function backup({ ev, until, go, ok, sleep }) {
+  const btn = text => `[...document.querySelectorAll('#backup button')].find(b=>b.textContent==='${text}')`;
+  const all = "JSON.stringify(allSaved())", said = "document.querySelector('#backup [aria-live]').textContent";
+  const give = async text => {
+    await ev(`(()=>{const d=new DataTransfer();d.items.add(new File([${text}],'x.json'));const i=document.querySelector('#backup input');i.files=d.files;i.dispatchEvent(new Event('change'))})()`);
+    await sleep(700);
+  };
+  await go("");
+  await ev(`(()=>{change('python',s=>{s.done['0.0']=true;s.quiz[0]=1;s.code['0.0']='print("สวัสดี 😀")'});newWork('js','งานหนึ่ง','console.log(1)');remember('python/1/0',true);mark('python/1/1')})()`);
+  await go("#"); await until("document.querySelector('#backup')"); await sleep(300);
+  await ev("(()=>{window.asked=[];window.confirm=t=>{asked.push(t);return window.yes};const c=URL.createObjectURL;URL.createObjectURL=b=>{window.blob=b;return c(b)};HTMLAnchorElement.prototype.click=function(){window.named=this.download}})()");
+  const before = await ev(all);
+  await ev(btn("บันทึกความคืบหน้าเป็นไฟล์") + ".click()"); await ev("blob.text().then(t=>{window.file=t})");
+  ok("ชื่อไฟล์มีวันที่", /^ความคืบหน้า-\d{4}-\d\d-\d\d\.json$/.test(await ev("named")));
+
+  await ev("localStorage.clear()"); await ev("change('sql',s=>{s.done['0.0']=s.done['0.1']=true}); showHome()"); const other = await ev(all);
+  await ev("window.yes=false"); await give("file");
+  ok("ถามก่อน และบอกจำนวนทั้งสองฝั่ง", await ev("asked.length===1 && asked[0].includes('ในไฟล์: ผ่านโจทย์ 1 ข้อ') && asked[0].includes('ในเครื่องนี้: ผ่านโจทย์ 2 ข้อ')"));
+  ok("ตอบไม่ ข้อมูลเดิมอยู่ครบ", await ev(all) === other);
+  await ev("window.yes=true"); await give("file"); await until(btn("ย้อนกลับเป็นของเดิม"));
+  ok("นำเข้าแล้วได้ทุกอย่างกลับมา", await ev(all) === before);
+  ok("หน้าแรกแสดงของที่นำเข้า", await ev("document.querySelector('.hero .btn.main').getAttribute('href')==='#python/1' && document.querySelector('.chip').textContent==='เรียนมา 1 วัน'"));
+  await ev("window.yes=false"); await ev(btn("ย้อนกลับเป็นของเดิม") + ".click()"); await sleep(300);
+  ok("ย้อนกลับถามก่อน ตอบไม่แล้วไม่เปลี่ยน", await ev(all) === before);
+  await ev("window.yes=true"); await ev(btn("ย้อนกลับเป็นของเดิม") + ".click()"); await sleep(500);
+  ok("ย้อนกลับได้ของเดิม", await ev(all) === other && await ev("!" + btn("ย้อนกลับเป็นของเดิม")));
+
+  const spoil = change => `(()=>{const f=JSON.parse(file);(${change})(f.data,f);return JSON.stringify(f)})()`;
+  for (const [what, text] of [
+    ["ไม่ใช่ JSON", "'สวัสดี'"], ["ไฟล์ว่าง", "''"], ["null", "'null'"], ["JSON ของที่อื่น", "'{\"a\":1}'"], ["ไฟล์ขาดครึ่ง", "file.slice(0,file.length/2)"],
+    ["วิชาล่าสุดไม่มีจริง", spoil("d=>{d.habit.last=['zzz',0]}")], ["วิชาล่าสุดเป็นชื่อพิเศษ", spoil("d=>{d.habit.last=['constructor',0]}")], ["วันเรียนผิดรูป", spoil("d=>{d.habit.days={1:5}}")],
+    ["โค้ดไม่ใช่ข้อความ", spoil("d=>{d['python-course'].code['0.0']={}}")], ["ไม่มีช่อง done", spoil("d=>{delete d['python-course'].done}")], ["คอร์สเป็น null", spoil("d=>{d['js-course']=null}")],
+    ["ภาษาไม่มีจริง", spoil("d=>{d['code-course'].works[0].lang='zz'}")], ["งานไม่มีโค้ด", spoil("d=>{d['code-course'].code={}}")], ["ทบทวนผิดรูป", spoil("d=>{d.review.x='y'}")], ["วันที่เสีย", spoil("(d,f)=>{f.saved='x'}")],
+  ]) {
+    await ev("asked.length=0"); await give(text);
+    ok("ไม่รับไฟล์เสีย: " + what, await ev(all) === other && await ev(`!asked.length && ${said}.includes('ใช้ไม่ได้')`));
+  }
+  await give(spoil("(d,f)=>{d.แปลก='x'}")); ok("ส่วนที่ไม่รู้จักถูกข้าม ไม่ถูกเขียนลงเครื่อง", await ev("localStorage.getItem('แปลก')===null") && await ev(all) === before);
+  await ev("putAll(JSON.parse(" + JSON.stringify(other) + "))");
+  await ev("(()=>{const s=Storage.prototype.setItem;let n=0;Storage.prototype.setItem=function(...a){if(++n===2)throw new DOMException('full','QuotaExceededError');return s.apply(this,a)}})()"); await give("file");
+  ok("ที่เก็บเต็มกลางทาง ของเดิมไม่หาย", await ev(all) === other && await ev(`${said}.includes('เต็ม')`));
+}
+
 async function drive(name, scenario, base, { width = 1280, height = 900, mobile, scheme = "light", from, keep } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "course-ui-"));
   if (from) cpSync(from, dir, { recursive: true });
@@ -214,7 +257,7 @@ const first = await drive("เตรียมตัวรัน", warm, base, { 
 const phone = { mobile: true, from };
 for (const batch of [
   [["จอคอม", usage, { from }], ["มือถือ", usage, { ...phone, width: 375, height: 812, scheme: "dark" }],
-    ["มือถือจอเล็ก", usage, { ...phone, width: 320, height: 640 }], ["กดเร็วและเน็ตไม่ดี", races, { from }]],
+    ["มือถือจอเล็ก", usage, { ...phone, width: 320, height: 640 }], ["กดเร็วและเน็ตไม่ดี", races, { from }], ["สำรองความคืบหน้า", backup, { from }]],
   ["python,load", "html,js,ts", "react,node,sql,git", "bugs,projects,work,doctor"].map(groups => [groups, suite(groups), { from }]),
 ]) all.push(...await Promise.all(batch.map(([name, scenario, options]) => drive(name, scenario, base, options))));
 first.remove();

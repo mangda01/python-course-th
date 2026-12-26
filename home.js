@@ -276,6 +276,82 @@ function badgeCard(s) {
     make("li", { className: s.habit.badges[id] ? "won" : "" }, icon(pic), make("div", {}, make("strong", { textContent: name }), make("small", { textContent: (s.habit.badges[id] ? "ได้แล้ว: " : "") + how }))))));
 }
 
+// ---------- สำรองความคืบหน้าเป็นไฟล์ และนำกลับเข้ามา ----------
+const KEPT = () => [...Object.keys(COURSES), "code"].map(id => id + "-course").concat("habit", "review");
+const allSaved = () => Object.fromEntries(KEPT().map(key => [key, JSON.parse(localStorage.getItem(key))]).filter(([, value]) => value));
+const passedCount = data => Object.entries(data).reduce((sum, [key, value]) => sum + (key.endsWith("-course") ? Object.keys(value.done).length : 0), 0);
+
+// ไฟล์อาจเสียหรือไม่ใช่ของเว็บนี้ ข้อมูลผิดรูปเพียงจุดเดียวทำให้หน้าแรกเปิดไม่ขึ้นได้ จึงตรวจทุกส่วนก่อนรับ
+function readBackup(text) {
+  const map = (v, test) => v !== null && typeof v === "object" && !Array.isArray(v) && Object.values(v).every(test);
+  const number = v => typeof v === "number", string = v => typeof v === "string";
+  const works = (list, code) => Array.isArray(list) && list.every(w => /^\d+$/.test(w?.id) && string(w.id) && Object.hasOwn(LANG_NAME, w.lang) && string(w.name) && string(code[w.id]));
+  const progress = v => map(v?.quiz, number) && map(v.done, d => d === true) && map(v.code, string) && (v.works === undefined || works(v.works, v.code));
+  const tests = {
+    review: v => map(v, r => Array.isArray(r) && r.length === 2 && r.every(number)),
+    habit: v => map(v, () => true) && map(v.days ?? {}, d => Array.isArray(d) && d.every(string)) && [undefined, 1, 2, 4].includes(v.goal) && map(v.badges ?? {}, number) && map(v.fails ?? {}, number)
+      && (v.track === undefined || Object.hasOwn(TRACKS, v.track)) && (v.last === undefined || Array.isArray(v.last) && Object.hasOwn(COURSES, v.last[0]) && number(v.last[1])),
+  };
+  try {
+    const { app, saved, data } = JSON.parse(text);
+    if (app !== "python-course-th" || isNaN(new Date(saved)) || !map(data, () => true)) return null;
+    const known = Object.fromEntries(KEPT().filter(key => Object.hasOwn(data, key)).map(key => [key, data[key]]));
+    return Object.entries(known).every(([key, value]) => (tests[key] ?? progress)(value)) ? { saved: new Date(saved), data: known } : null;
+  } catch {
+    return null;
+  }
+}
+
+function putAll(data) {
+  for (const key of KEPT()) if (data[key]) localStorage.setItem(key, JSON.stringify(data[key])); else localStorage.removeItem(key);
+}
+
+let replaced;  // ของเดิมก่อนนำไฟล์เข้ามา เก็บไว้ให้ย้อนกลับจนกว่าจะปิดหน้า
+function backupCard() {
+  const said = make("p");
+  said.setAttribute("aria-live", "polite");
+  const keep = make("button", { textContent: "บันทึกความคืบหน้าเป็นไฟล์" });
+  keep.onclick = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: "python-course-th", saved: new Date(), data: allSaved() })], { type: "application/json" }));
+    make("a", { href: url, download: `ความคืบหน้า-${new Date().toLocaleDateString("sv")}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    said.textContent = "บันทึกแล้ว ไฟล์อยู่ในโฟลเดอร์ดาวน์โหลด";
+  };
+  const file = make("input", { type: "file", accept: ".json,application/json", hidden: true });
+  file.onchange = async () => {
+    const backup = readBackup(await file.files[0].text());
+    file.value = "";
+    if (!backup) { said.textContent = "ไฟล์นี้ใช้ไม่ได้ ต้องเป็นไฟล์ที่บันทึกจากหน้านี้และไม่ถูกแก้ ความคืบหน้าในเครื่องยังเหมือนเดิม"; return; }
+    const old = allSaved(), day = backup.saved.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" });
+    if (!confirm(`แทนที่ความคืบหน้าในเครื่องนี้ด้วยไฟล์ใช่ไหม\n\nในไฟล์: ผ่านโจทย์ ${passedCount(backup.data)} ข้อ (บันทึกเมื่อ ${day})\nในเครื่องนี้: ผ่านโจทย์ ${passedCount(old)} ข้อ`)) return;
+    try {
+      putAll(backup.data);
+    } catch (e) {
+      console.error(e);
+      putAll(old);
+      said.textContent = "ที่เก็บของเบราว์เซอร์เต็ม จึงนำเข้าไม่ได้ ความคืบหน้าในเครื่องยังเหมือนเดิม";
+      return;
+    }
+    replaced = old;
+    await showHome();
+    byId("backup").scrollIntoView({ block: "center" });
+  };
+  const bring = make("button", { textContent: "นำไฟล์กลับเข้ามา" });
+  bring.onclick = () => file.click();
+  const undo = make("button", { textContent: "ย้อนกลับเป็นของเดิม" });
+  undo.onclick = async () => {
+    if (!confirm(`กลับไปใช้ของเดิมก่อนนำไฟล์เข้ามาใช่ไหม (ผ่านโจทย์ ${passedCount(replaced)} ข้อ)\n\nสิ่งที่เรียนหลังนำไฟล์เข้ามาจะหายไป`)) return;
+    putAll(replaced);
+    replaced = undefined;
+    await showHome();
+    byId("backup").scrollIntoView({ block: "center" });
+  };
+  if (replaced) said.textContent = "นำไฟล์เข้ามาแล้ว ถ้าเลือกผิดไฟล์ กดย้อนกลับได้จนกว่าจะปิดหน้านี้";
+  return make("section", { id: "backup" }, make("h3", { textContent: "สำรองความคืบหน้า" }),
+    make("p", { textContent: "บทที่ผ่าน โค้ด วันเรียน และเหรียญ เก็บอยู่ในเบราว์เซอร์นี้เท่านั้น บันทึกเป็นไฟล์ไว้กันหาย หรือส่งไฟล์ไปเปิดในเครื่องอื่นเพื่อเรียนต่อ" }),
+    make("div", { className: "bar plain" }, keep, bring, replaced ? undo : "", file), said);
+}
+
 async function showHome() {
   const at = location.hash;
   document.title = "เรียนเขียนโปรแกรม 0–100";
@@ -300,6 +376,7 @@ async function showHome() {
       tile("code", "code", "#code", "เขียนโค้ดเอง", "หน้าว่างให้เขียนอะไรก็ได้ 8 ภาษา โค้ดพังมีตัวช่วยบอกจุดผิด", works ? `มี ${works} งาน` : "เริ่มงานแรก"),
       tile("review", "review", "#review", "ทบทวนวันนี้", "คำถามจากบทที่เรียนแล้ว กลับมาถามก่อนที่จะลืม", due ? `ถึงกำหนด ${due} ข้อ` : "ยังไม่มีข้อที่ถึงกำหนด")),
     badgeCard(s),
+    backupCard(),
     md(`## เรียนอย่างไรให้ทำเป็น
 1. **เรียนวันละบท** พิมพ์ตัวอย่างเอง แล้วแก้ให้ต่างจากเดิมก่อนไปต่อ อย่าคัดลอกวาง
 2. **ทบทวนทุกวัน** วันละ 10 ข้อ ใช้เวลาไม่ถึง 5 นาที
