@@ -4,23 +4,41 @@ const LOCAL = location.host === "127.0.0.1:8765";
 const TIMEOUT = 10;
 const LATE = { error: `โค้ดรันเกิน ${TIMEOUT} วินาทีจึงถูกหยุด มักเกิดจากลูปที่ไม่มีวันจบ` };
 
-function limit(promise) {
+function limit(promise, seconds = TIMEOUT) {
   let timer;
-  const late = new Promise(resolve => { timer = setTimeout(resolve, TIMEOUT * 1000, "late"); });
+  const late = new Promise(resolve => { timer = setTimeout(resolve, seconds * 1000, "late"); });
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
 
 // ---------- Python, SQL และตัวตรวจชนิดของ TypeScript อยู่ใน worker ที่เปิดค้างไว้ ----------
-function engine(file, name, type = "classic") {
-  let current, queue = Promise.resolve();
+// การโหลดอาจค้างเงียบ ๆ จึงมีเวลาจำกัด ครั้งที่สองให้นานกว่าเผื่อเน็ตช้าจริง
+function engine(file, name, type = "classic", limits = [45, 120]) {
+  let current, failures = 0, queue = Promise.resolve();
   function start() {
-    const worker = new Worker(file, { type });
+    let worker;
     const next = () => new Promise((resolve, reject) => {
       worker.onmessage = e => resolve(e.data);
       worker.onerror = reject;
     });
-    const me = current = { loaded: false, stop: () => worker.terminate() };
-    me.ready = next().then(m => { if (m !== "ready") throw new Error(m); me.loaded = true; });
+    const me = current = { loaded: false, retrying: false, stop: () => worker.terminate() };
+    const load = async () => {
+      let m;
+      for (const seconds of limits) {
+        if (m) {
+          me.retrying = true;
+          dispatchEvent(new Event("engine-retry"));
+        }
+        // ที่อยู่เดิมจะรอคิวต่อจากคำขอที่ค้างอยู่ จึงต้องใช้ที่อยู่ใหม่ทุกครั้งที่ลองอีก
+        worker = new Worker(failures ? `${file}?${failures}` : file, { type });
+        m = await limit(next(), seconds).catch(e => e.message || "worker error");
+        if (m === "ready") { me.loaded = true; return; }
+        worker.terminate();
+        failures++;
+      }
+      current = null;  // กดรันครั้งหน้าจะเริ่มโหลดใหม่
+      throw new Error(`${name}: ${m}`);
+    };
+    me.ready = load();
     me.ready.catch(console.error);
     me.run = job => { const answer = next(); worker.postMessage(job); return answer; };
   }
@@ -29,8 +47,6 @@ function engine(file, name, type = "classic") {
     try {
       await current.ready;
     } catch {
-      current.stop();
-      current = null;
       return { error: `โหลด ${name} ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกดใหม่อีกครั้ง` };
     }
     const answer = await limit(current.run(job)).catch(() => "crash");
@@ -44,6 +60,7 @@ function engine(file, name, type = "classic") {
     name,
     start: () => { if (!current) start(); },
     loaded: () => !!current?.loaded,
+    retrying: () => !!current?.retrying,
     run: job => queue = queue.then(() => once(job)),
   };
 }

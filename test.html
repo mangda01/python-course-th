@@ -11,13 +11,24 @@
 <script>
 // รันทุกเฉลย โค้ดตั้งต้น และตัวอย่าง ด้วยตัวรันเดียวกับหน้าเรียน: เฉลยต้องผ่าน โค้ดตั้งต้นต้องไม่ผ่าน ตัวอย่างต้องรันได้
 const LANGS = { python: "python", html: "html", js: "js", ts: "ts", react: "jsx", node: "node", sql: "sql", git: "sh", bugs: "", projects: "", work: "" };
-const only = location.search.length > 1 ? location.search.slice(1).split(",") : [...Object.keys(LANGS), "doctor"];
+const only = location.search.length > 1 ? location.search.slice(1).split(",") : [...Object.keys(LANGS), "doctor", "load"];
+// ตัวรันปลอมที่โหลดค้าง พัง หรือพร้อมใช้ ตามลำดับที่กำหนด ทุกครั้งที่เปิด worker ใหม่ใช้ตัวถัดไป
+const FAKE = { hang: "", broken: "throw 1", ready: "postMessage('ready'); onmessage = () => postMessage({ out: 'ok' })" };
+const fake = (...plan) => engine({ toString: () => `data:text/javascript,${FAKE[plan.shift()]}//` }, "ตัวรันปลอม", "classic", [1, 1]);
+const answers = async (e, n) => { const all = []; while (n--) { const r = await e.run({}); all.push(r.out ?? (r.error.includes("ไม่สำเร็จ") ? "บอกว่าโหลดไม่ได้" : r.error)); } return all.join(); };
+const LOAD = [
+  ["ค้างแล้วลองใหม่เอง", async () => { let told = 0; addEventListener("engine-retry", () => told++); const e = fake("hang", "ready"), a = await answers(e, 1); return `${a} ${e.retrying()} ${told > 0}`; }, "ok true true"],
+  ["พังแล้วลองใหม่เอง", () => answers(fake("broken", "ready"), 1), "ok"],
+  ["ค้างตลอดต้องบอก แล้วกดใหม่ได้", () => answers(fake("hang", "hang", "ready"), 2), "บอกว่าโหลดไม่ได้,ok"],
+  ["พังไปก่อนกดรัน กดครั้งแรกต้องได้", async () => { const e = fake("broken", "broken", "ready"); e.start(); await new Promise(r => setTimeout(r, 1500)); return answers(e, 1); }, "ok"],
+];
 const T = { total: 0, done: 0, bad: [], outputs: {} };
 const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.failed ? "error" : "ok";
 (async () => {
   const jobs = [];
   for (const id of only) {
     if (id === "doctor") { jobs.push(...BROKEN.map((b, i) => [`หมอโค้ด ${i + 1}`, b])); continue; }
+    if (id === "load") { jobs.push(...LOAD.map(([name, work, want]) => [`โหลด: ${name}`, work, want])); continue; }
     const list = await (await fetch(id === "python" ? "lessons.json" : id + ".json")).json();
     list.forEach((l, n) => {
       l.tasks.forEach((task, t) => {
@@ -35,6 +46,12 @@ const got = (r, check) => check ? (r.passed ? "pass" : "fail") : r.error || r.fa
     for (let job; job = jobs.shift();) {
       const [name, work, want] = job;
       if (!want) { await examine(name, work); continue; }
+      if (typeof work === "function") {
+        const r = await Promise.race([work(), new Promise(r => setTimeout(r, 8000, "ค้างไม่จบ"))]);
+        if (r !== want) T.bad.push(`${name}: ได้ ${r} ควรเป็น ${want}`);
+        show();
+        continue;
+      }
       const r = await runCode(work);
       T.outputs[name] = r;
       if (got(r, work.task) !== want) T.bad.push(`${name}: ควรเป็น ${want}\n${r.message ?? r.error ?? r.failed ?? r.out}`);

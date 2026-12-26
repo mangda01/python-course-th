@@ -88,7 +88,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.reply(json.dumps(load_lessons()).encode())
         elif self.path[1:-5] in COURSES and self.path.endswith(".json"):
             self.reply(json.dumps(load_course(self.path[1:-5])).encode())
-        elif (file := ROOT / self.path[1:]).parent == ROOT and file.suffix in STATIC and file.is_file():
+        elif (file := ROOT / self.path[1:].split("?")[0]).parent == ROOT and file.suffix in STATIC and file.is_file():
             self.reply(file.read_bytes(), STATIC[file.suffix])
         else:
             self.send_error(404)

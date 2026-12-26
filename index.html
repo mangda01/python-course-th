@@ -433,8 +433,15 @@ function editor(start, { lang, stdin = "", key, task, onCheck, walk } = {}) {
     number();
     const engine = engineOf(lang);
     button.disabled = true;
-    out.replaceChildren(!engine || engine.loaded() ? "กำลังรัน…" : `กำลังโหลด ${engine.name} ครั้งแรก รอสักครู่…`);
+    const wait = () => {
+      if (!engine || engine.loaded()) return "กำลังรัน…";
+      return engine.retrying() ? `โหลด ${engine.name} นานผิดปกติ กำลังลองใหม่ให้เอง โค้ดที่เขียนไว้ยังอยู่ รออีกสักครู่…` : `กำลังโหลด ${engine.name} ครั้งแรก รอสักครู่…`;
+    };
+    const retry = () => { if (engine?.retrying() && !engine.loaded()) out.replaceChildren(wait()); };
+    out.replaceChildren(wait());
+    addEventListener("engine-retry", retry);
     const result = await work();
+    removeEventListener("engine-retry", retry);
     button.disabled = false;
     out.replaceChildren(...show(result));
     // หน้าเว็บรู้ผลหลังโหลดเสร็จ จึงให้ showView เป็นคนเรียกตัวช่วยเอง
